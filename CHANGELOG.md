@@ -12,6 +12,7 @@ Added
 - Stand `net`: one server and several clients on one machine.
 - `MeteredScheduler` times every system and the tick boundary; `sample()` returns average, p95 and max per window.
 - Protocol: ping/pong round-trip time, `NetHost.close(reason)` that drops every guest at once, `MESSAGE` for project data both ways; `NetGuest.silence()`; `NetLink.sample()` traffic counters.
+- Touch in `IntentInputs`: `Zones` in the bindings blueprint — stick, button, drag and point (selective mouse emulation), one finger per zone.
 - Journal: a note is an entity with `Note` ([level, text]) and `Transient`; `Journaling`/`FileJournal` appends it to the `Journal` buffer and to a file.
 - `NetGuest.departed` reports a lost or unreachable host, so the project can react.
 
