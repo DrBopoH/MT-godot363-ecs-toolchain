@@ -340,3 +340,14 @@ func test_silence_resets_on_traffic() -> bool:
 	var silent: bool = side.guest.silence() >= 5000
 	tick(2)
 	return silent and side.guest.silence() < 1000
+
+func test_state_splits_into_small_packets() -> bool:
+	open_host(false)
+	join()
+	for i in 20: server.composer.spawn([Pos.new(0.0), NetId.new(0)])
+	host.wire[NetWire.OUTBOX].clear()
+	server.update(0.1)
+	var unreliable: int = 0
+	for packet in host.wire[NetWire.OUTBOX]:
+		if not packet[NetWire.RELIABLE]: unreliable+= 1
+	return unreliable == 3

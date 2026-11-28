@@ -4,15 +4,13 @@
 extends Spatial
 
 const Polygon = preload("Polygon.gd")
-const WINDOW: float = 5.0
+const Meter = preload("Meter.gd")
 
 var polygon = Polygon.new()
 var scheduler: MeteredScheduler = MeteredScheduler.new()
+var meter = Meter.new(scheduler, "solo")
 var inputs: IntentInputs
 var journal: Array = []
-var window: float = 0.0
-var frames: Array = []
-var rows: Array = []
 
 
 func _ready() -> void:
@@ -28,27 +26,16 @@ func _ready() -> void:
 
 func _unhandled_input(event: InputEvent) -> void: inputs.capture(event)
 
-func _process(_delta: float) -> void: frames.append(Engine.get_frames_per_second())
+func _process(_delta: float) -> void: meter.frame()
 
 func _physics_process(delta: float) -> void:
 	scheduler.update(delta)
-	window+= delta
-	if window >= WINDOW: measure()
-	for line in journal: print("%d %s" % [line[0], line[2]])
+	var line: String = meter.tick(delta, Polygon.PHASES[min(polygon.phases.index, Polygon.PHASES.size() - 1)].name, {})
+	if not line.empty(): scheduler.composer.spawn([Note.new([Note.INFO, line]), Transient.new(true)])
+	for entry in journal: print("%d %s" % [entry[0], entry[2]])
 	journal.clear()
+	if polygon.phases.done: finish()
 
-func measure() -> void:
-	window = 0.0
-	var sample: Dictionary = scheduler.sample()
-	var phase: String = Polygon.PHASES[min(polygon.phases.index, Polygon.PHASES.size() - 1)].name
-	var tick: int = 0
-	var worst: Dictionary = {}
-	for row in sample.systems:
-		tick+= row.avg
-		if worst.empty() or row.avg > worst.avg: worst = row
-	var fps: float = 0.0
-	for value in frames: fps+= value
-	fps/= max(frames.size(), 1)
-	frames.clear()
-	rows.append([phase, fps, tick, worst.name, worst.avg, sample.births, sample.deaths])
-	scheduler.composer.spawn([Note.new([Note.INFO, "%s fps %.0f tick %d us worst %s %d us born %d died %d" % rows[-1]]), Transient.new(true)])
+func finish() -> void:
+	print(meter.report())
+	set_physics_process(false)

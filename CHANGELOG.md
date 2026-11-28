@@ -13,7 +13,8 @@ Added
 - `MeteredScheduler` times every system and the tick boundary; `sample()` returns average, p95 and max per window.
 - Protocol: ping/pong round-trip time, `NetHost.close(reason)` that drops every guest at once, `MESSAGE` for project data both ways; `NetGuest.silence()`; `NetLink.sample()` traffic counters.
 - `Pose` with `PoseReader` (body → data) and `PoseWriter` (data → node) for physics bodies; `Eye` marks a picking camera — `Picking` now needs it.
-- Stand `bench`: a proving ground that wires every system together under staged load (solo role so far).
+- `NetSnapshotSend` splits values into packets of 8 entities so unreliable snapshots stay under the MTU.
+- Stand `bench`: a proving ground that wires every system together under staged load (solo, host and guest roles).
 - `Launching`/`HeldLauncher` fires a template along the shooter's view while an intent is held; `Piloting`/`WanderPilot` is a seeded bot that presses intents on its own channel like a player.
 - Touch in `IntentInputs`: `Zones` in the bindings blueprint — stick, button, drag and point (selective mouse emulation), one finger per zone.
 - Journal: a note is an entity with `Note` ([level, text]) and `Transient`; `Journaling`/`FileJournal` appends it to the `Journal` buffer and to a file.

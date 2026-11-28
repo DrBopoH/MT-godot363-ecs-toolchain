@@ -26,6 +26,16 @@ class Kind:
 	func _init(_value: int) -> void: value = _value
 
 
+class Dress:
+	extends Functor
+	var scenes: Dictionary
+	func needs() -> Array: return [Kind]
+	func enter(entity: int) -> void:
+		var kind: int = tables[Kind][entity]
+		var look: int = BOT if kind == PILOT else -BODY if kind == BODY else kind
+		requests.appearing.append([entity, Scene.new(scenes[look])])
+
+
 class Phases:
 	extends Functor
 	var scenes: Dictionary
@@ -37,6 +47,7 @@ class Phases:
 	var bodies: Array = []
 	var channel: int = 1000
 	var done: bool = false
+	var running: bool = true
 	func needs() -> Array: return [Kind]
 	func uses() -> Array: return [Interval, Position]
 	func enter(entity: int) -> void:
@@ -47,7 +58,7 @@ class Phases:
 		bots.erase(entity)
 		bodies.erase(entity)
 	func update(delta: float) -> void:
-		if done: return
+		if done or not running: return
 		elapsed+= delta
 		if index == -1 or elapsed >= PHASES[index].time: advance()
 		for bot in bots:
@@ -90,6 +101,7 @@ func _init() -> void:
 	scenes[PILOT] = pack(camera_rig())
 	scenes[BOT] = pack(box(Vector3(0.6, 0.6, 0.6), Color(0.9, 0.5, 0.2)))
 	scenes[BODY] = pack(crate_body())
+	scenes[-BODY] = pack(box(Vector3(0.8, 0.8, 0.8), Color(0.7, 0.7, 0.75)))
 	scenes[SHELL] = pack(box(Vector3(0.15, 0.15, 0.4), Color(1, 0.9, 0.2)))
 	scenes[CRATE] = pack(box(Vector3(0.3, 0.3, 0.3), Color(0.4, 0.8, 0.4)))
 
@@ -151,7 +163,11 @@ func build(scheduler: Scheduler, root: Spatial, role: int, wire: Array, seed_val
 	if role == SOLO:
 		scheduler.open(Picking, RaycastPicker.new(), [Trigger.new(FIRE)])
 		scheduler.open(Pointing, CursorAnchor.new(), [])
-	if role == GUEST: scheduler.open(NetReceive, NetSnapshotReceive.new(), [NetWire.new(wire), NetIndex.new({}), fields])
+	if role == GUEST:
+		scheduler.open(NetReceive, NetSnapshotReceive.new(), [NetWire.new(wire), NetIndex.new({}), fields])
+		var dress: Dress = Dress.new()
+		dress.scenes = scenes
+		scheduler.open(Dress, dress, [])
 	if simulates: scheduler.open(Piloting, WanderPilot.new(), [Moves.new([FORWARD, LEFT, RIGHT, FIRE]), Interval.new(0.8), Rng.new(rng)])
 	scheduler.open(Resolution, Resolver.new(), [Mask.new(1 << FIRE), Threshold.new(0.3)])
 	scheduler.open(Conversion, DirectionFromIntents.new(), [Directions.new([RIGHT, LEFT, UP, DOWN, FORWARD, BACK])])

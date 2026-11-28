@@ -4,6 +4,8 @@
 class_name NetSnapshotSend
 extends NetSend
 
+const CHUNK: int = 8
+
 var events: Array = []
 
 
@@ -40,5 +42,9 @@ func update(_delta: float) -> void:
 	if not events.empty(): wire[NetWire.OUTBOX].append([NetWire.EVERYONE, true, events.duplicate()])
 	events.clear()
 	var state: Array = []
-	for subscriber in subscribers: state.append([NetWire.STATE, tables[NetId][subscriber], values(subscriber)])
-	wire[NetWire.OUTBOX].append([NetWire.EVERYONE, false, state])
+	for subscriber in subscribers:
+		state.append([NetWire.STATE, tables[NetId][subscriber], values(subscriber)])
+		if state.size() == CHUNK:
+			wire[NetWire.OUTBOX].append([NetWire.EVERYONE, false, state])
+			state = []
+	if not state.empty(): wire[NetWire.OUTBOX].append([NetWire.EVERYONE, false, state])

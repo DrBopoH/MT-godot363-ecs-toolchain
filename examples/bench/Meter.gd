@@ -1,0 +1,51 @@
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+# If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+extends Reference
+
+const WINDOW: float = 5.0
+
+var scheduler: MeteredScheduler
+var role: String
+var window: float = 0.0
+var frames: Array = []
+var rows: Array = []
+
+
+func _init(_scheduler: MeteredScheduler, _role: String) -> void:
+	scheduler = _scheduler
+	role = _role
+
+
+func frame() -> void: frames.append(Engine.get_frames_per_second())
+
+func tick(delta: float, phase: String, net: Dictionary) -> String:
+	window+= delta
+	if window < WINDOW: return ""
+	window = 0.0
+	var sample: Dictionary = scheduler.sample()
+	var total: int = 0
+	var worst: Dictionary = {"name": "-", "avg": 0}
+	for system in sample.systems:
+		total+= system.avg
+		if system.avg > worst.avg: worst = system
+	var fps: float = 0.0
+	for value in frames: fps+= value
+	fps/= max(frames.size(), 1)
+	frames.clear()
+	var row: Dictionary = {"phase": phase, "fps": fps, "tick": total, "worst": worst.name, "worst_us": worst.avg, "born": sample.births, "died": sample.deaths}
+	for key in net: row[key] = net[key]
+	rows.append(row)
+	var text: String = "%s fps %.0f tick %d us worst %s %d us born %d died %d" % [phase, fps, total, worst.name, worst.avg, sample.births, sample.deaths]
+	if net.has("rtt"): text+= " rtt %d us in %d B/s out %d B/s" % [net.rtt, net.bytes_in/WINDOW, net.bytes_out/WINDOW]
+	return text
+
+
+func device() -> String:
+	return "%s | %s | %d cores | %s | %dx%d | %d Hz" % [role, OS.get_model_name(), OS.get_processor_count(), VisualServer.get_video_adapter_name(), OS.window_size.x, OS.window_size.y, Engine.iterations_per_second]
+
+func report() -> String:
+	var lines: Array = [device(), "phase     fps   tick us  worst            born  died  rtt us  in B/s  out B/s"]
+	for row in rows:
+		lines.append("%-9s %5.0f %8d  %-14s %6d %5d %7d %7d %8d" % [row.phase, row.fps, row.tick, row.worst, row.born, row.died, row.get("rtt", 0), row.get("bytes_in", 0)/WINDOW, row.get("bytes_out", 0)/WINDOW])
+	return PoolStringArray(lines).join("\n")

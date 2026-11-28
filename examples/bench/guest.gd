@@ -1,0 +1,105 @@
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+# If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+extends Spatial
+
+const Polygon = preload("Polygon.gd")
+const Meter = preload("Meter.gd")
+const PORT: int = 19777
+
+var polygon = Polygon.new()
+var scheduler: MeteredScheduler = MeteredScheduler.new()
+var meter = Meter.new(scheduler, "guest")
+var wire: Array = [[], []]
+var guest: NetGuest
+var link: NetLink
+var inputs: IntentInputs
+var journal: Array = []
+var pilot: int = -1
+var own: int = -1
+var phase: int = -1
+var camera: Camera
+
+
+class Tee:
+	extends Reference
+	var sinks: Array
+	func _init(_sinks: Array) -> void: sinks = _sinks
+	func input(channel: int, intent: int, value) -> void:
+		for sink in sinks: sink.input(channel, intent, value)
+
+
+func _ready() -> void:
+	var address: String = "127.0.0.1"
+	var rate: int = 60
+	for argument in OS.get_cmdline_args():
+		if argument.begins_with("--host="): address = argument.split("=")[1]
+		if argument.begins_with("--rate="): rate = int(argument.split("=")[1])
+	Engine.iterations_per_second = rate
+	polygon.arena(self)
+	polygon.build(scheduler, self, Polygon.GUEST, wire, 42, journal, "user://bench/%d-guest-%d.log" % [OS.get_unix_time(), rate])
+	camera = Camera.new()
+	camera.translation = Vector3(0, 25, 30)
+	camera.rotation_degrees = Vector3(-40, 0, 0)
+	camera.far = 200.0
+	add_child(camera)
+	var peer: NetworkedMultiplayerENet = NetworkedMultiplayerENet.new()
+	peer.create_client(address, PORT)
+	guest = NetGuest.new(wire, OS.get_model_name())
+	guest.connect("message", self, "message")
+	guest.connect("departed", self, "departed")
+	link = NetLink.new(peer, guest)
+	inputs = IntentInputs.new(Tee.new([guest, scheduler]), Polygon.INTENTS, Polygon.BINDINGS, "user://settings/bindings.blueprint")
+	note(Note.INFO, "connecting to %s:%d" % [address, PORT])
+
+
+func note(level: int, text: String) -> void: scheduler.composer.spawn([Note.new([level, text]), Transient.new(true)])
+
+func message(payload) -> void:
+	if payload.has("pilot"): pilot = payload.pilot
+	if payload.has("phase"):
+		phase = payload.phase
+		if phase == Polygon.PHASES.size(): finish()
+
+func departed(_peer: int, reason: String) -> void:
+	note(Note.ERROR, "host gone: %s" % ("closed (%s)" % reason if not reason.empty() else "lost"))
+
+func finish() -> void:
+	guest.send(meter.report())
+	note(Note.INFO, "run finished, report sent")
+
+
+func adopt() -> void:
+	own = scheduler.composer.components.tables[NetIndex][scheduler.pipeline.systems[scheduler.pipeline.positions[NetReceive]].id].get(pilot, -1)
+	if own == -1: return
+	var proxy: Spatial = scheduler.composer.components.tables[Proxy][own]
+	if proxy == null:
+		own = -1
+		return
+	for component in [Controlled.new(0), Held.new(0), Pressed.new(0), Released.new(0), Axes.new({}), Durations.new({}), Clicked.new(0), Holding.new(0), Direction.new(Vector3.ZERO), Speed.new(6.0), Velocity.new(Vector3.ZERO)]:
+		scheduler.composer.add(own, component)
+	camera.get_parent().remove_child(camera)
+	proxy.add_child(camera)
+	camera.transform = Transform(Basis(Vector3(-0.35, 0, 0)), Vector3(0, 2.5, 5))
+	note(Note.INFO, "own pilot %d predicted locally" % pilot)
+
+
+func _unhandled_input(event: InputEvent) -> void: inputs.capture(event)
+
+func _process(_delta: float) -> void: meter.frame()
+
+func _physics_process(delta: float) -> void:
+	link.pump()
+	scheduler.update(delta)
+	if own == -1 and pilot != -1: adopt()
+	var traffic: Dictionary = {}
+	if meter.window + delta >= Meter.WINDOW:
+		traffic = link.sample()
+		var total: int = 0
+		for rtt in guest.rtts: total+= rtt
+		traffic["rtt"] = total/max(guest.rtts.size(), 1)
+		guest.rtts.clear()
+	var line: String = meter.tick(delta, Polygon.PHASES[clamp(phase, 0, Polygon.PHASES.size() - 1)].name, traffic)
+	if not line.empty(): note(Note.INFO, line)
+	for entry in journal: print("%d %s" % [entry[0], entry[2]])
+	journal.clear()
