@@ -3,7 +3,7 @@
 
 extends Node
 
-const suites: Array = [preload("SchedulerTest.gd"), preload("IntentInputsTest.gd"), preload("LatchTest.gd"), preload("ResolverTest.gd"), preload("DirectionTest.gd"), preload("ThrustTest.gd"), preload("LookTest.gd"), preload("ReplicationTest.gd"), preload("JournalTest.gd")]
+const suites: Array = [preload("SchedulerTest.gd"), preload("IntentInputsTest.gd"), preload("LatchTest.gd"), preload("ResolverTest.gd"), preload("DirectionTest.gd"), preload("ThrustTest.gd"), preload("LookTest.gd"), preload("ReplicationTest.gd"), preload("JournalTest.gd"), preload("PilotTest.gd")]
 
 
 func _ready() -> void:
