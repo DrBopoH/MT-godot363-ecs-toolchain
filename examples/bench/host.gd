@@ -27,6 +27,8 @@ func _ready() -> void:
 		if argument.begins_with("--rate="): rate = int(argument.split("=")[1])
 		if argument.begins_with("--autostart="): autostart = float(argument.split("=")[1])
 	Engine.iterations_per_second = rate
+	OS.vsync_enabled = false
+	Engine.target_fps = 144
 	session = "user://bench/%d-host-%d" % [OS.get_unix_time(), rate]
 	polygon.arena(self)
 	polygon.build(scheduler, self, Polygon.HOST, wire, 42, journal, session + ".log")

@@ -36,6 +36,8 @@ func _ready() -> void:
 		if argument.begins_with("--host="): address = argument.split("=")[1]
 		if argument.begins_with("--rate="): rate = int(argument.split("=")[1])
 	Engine.iterations_per_second = rate
+	OS.vsync_enabled = false
+	Engine.target_fps = 144
 	polygon.arena(self)
 	polygon.build(scheduler, self, Polygon.GUEST, wire, 42, journal, "user://bench/%d-guest-%d.log" % [OS.get_unix_time(), rate])
 	camera = Camera.new()
