@@ -36,7 +36,7 @@ func pump() -> void:
 	var outbox: Array = end.wire[NetWire.OUTBOX]
 	for packet in outbox:
 		var bytes: PoolByteArray = var2bytes(packet[NetWire.MESSAGES])
-		peer.transfer_mode = NetworkedMultiplayerPeer.TRANSFER_MODE_RELIABLE if packet[NetWire.RELIABLE] else NetworkedMultiplayerPeer.TRANSFER_MODE_UNRELIABLE_ORDERED
+		peer.transfer_mode = NetworkedMultiplayerPeer.TRANSFER_MODE_RELIABLE if packet[NetWire.RELIABLE] else NetworkedMultiplayerPeer.TRANSFER_MODE_UNRELIABLE
 		for target in end.targets(packet[NetWire.TARGET]):
 			peer.set_target_peer(target)
 			peer.put_packet(bytes)

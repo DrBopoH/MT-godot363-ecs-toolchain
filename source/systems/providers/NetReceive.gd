@@ -9,4 +9,4 @@ func needs() -> Array: return [NetId]
 
 func owns() -> Array: return [NetWire, NetIndex, NetFields]
 
-func uses() -> Array: return tables[NetFields][id]
+func uses() -> Array: return tables[NetFields][id] + [Predicted]

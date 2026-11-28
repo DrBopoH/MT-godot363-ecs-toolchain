@@ -34,6 +34,7 @@ func _ready() -> void:
 	polygon.build(scheduler, self, Polygon.HOST, wire, 42, journal, session + ".log")
 	polygon.phases.running = false
 	var peer: NetworkedMultiplayerENet = NetworkedMultiplayerENet.new()
+	peer.server_relay = false
 	peer.create_server(PORT, 8)
 	host = NetHost.new(scheduler, wire, NetTicket.new())
 	host.connect("admitted", self, "admitted")

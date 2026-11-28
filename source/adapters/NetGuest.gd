@@ -24,7 +24,8 @@ func _init(_wire: Array, _token: String) -> void:
 func joined(peer: int) -> void:
 	if peer == NetWire.HOST: wire[NetWire.OUTBOX].append([NetWire.HOST, true, [[NetWire.TICKET, token]]])
 
-func left(peer: int) -> void: emit_signal("departed", peer, "")
+func left(peer: int) -> void:
+	if peer == NetWire.HOST: emit_signal("departed", peer, "")
 
 
 func received(_peer: int, messages: Array) -> void:

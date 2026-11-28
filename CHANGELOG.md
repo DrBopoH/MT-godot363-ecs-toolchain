@@ -24,7 +24,12 @@ Changed
 - `IntentInputs` writes into any sink with `input(channel, intent, value)` — `Scheduler` or `NetGuest`.
 - `Scheduler.open` sets a system's parameters before binding, so its contract can depend on them.
 
+Added (bench fixes)
+- `Predicted` tolerance keeps a predicted replica's own values while they stay close to the host's; `SmoothTranslator` and `SmoothPoseWriter` (`Smoothing`) ease replicas between uneven snapshots.
+
 Fixed
+- Snapshot chunks travel unordered-unreliable, so a chunk arriving early no longer drops its neighbours.
+- `NetGuest.departed` fires only for the host, not for other guests.
 - A spawned entity is complete before any system subscribes: `enter` no longer sees half-built entities.
 - Adding a component an entity already has no longer subscribes systems twice.
 - Entities spawned from one blueprint no longer share mutable values.

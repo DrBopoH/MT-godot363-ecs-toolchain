@@ -101,7 +101,7 @@ var departures: Array = []
 var messages: Array = []
 
 
-func fields() -> NetFields: return NetFields.new([Pos, Bang, Holds, Transient, Way])
+func fields() -> NetFields: return NetFields.new([Pos, Bang, Holds, Transient, Way, Position])
 
 func token(player: String, match_id: String, life: int) -> String:
 	var payload: String = Marshalls.utf8_to_base64(to_json({"v": 1, "match": match_id, "player": player, "exp": OS.get_unix_time() + life}))
@@ -351,3 +351,18 @@ func test_state_splits_into_small_packets() -> bool:
 	for packet in host.wire[NetWire.OUTBOX]:
 		if not packet[NetWire.RELIABLE]: unreliable+= 1
 	return unreliable == 3
+
+func test_predicted_replica_keeps_close_values() -> bool:
+	open_host(false)
+	var side: Dictionary = join()
+	var probe: int = server.composer.spawn([Position.new(Vector3.ZERO), NetId.new(0)])
+	tick(2)
+	var copy: int = replica(side, probe)
+	var positions: Array = side.scheduler.composer.components.tables[Position]
+	side.scheduler.composer.add(copy, Predicted.new(0.5))
+	positions[copy] = Vector3(0.2, 0, 0)
+	tick(1)
+	var kept: bool = positions[copy] == Vector3(0.2, 0, 0)
+	positions[copy] = Vector3(2, 0, 0)
+	tick(1)
+	return kept and positions[copy] == Vector3.ZERO

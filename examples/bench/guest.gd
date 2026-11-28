@@ -78,7 +78,7 @@ func adopt() -> void:
 	if proxy == null:
 		own = -1
 		return
-	for component in [Controlled.new(0), Held.new(0), Pressed.new(0), Released.new(0), Axes.new({}), Durations.new({}), Clicked.new(0), Holding.new(0), Direction.new(Vector3.ZERO), Speed.new(6.0), Velocity.new(Vector3.ZERO)]:
+	for component in [Controlled.new(0), Held.new(0), Pressed.new(0), Released.new(0), Axes.new({}), Durations.new({}), Clicked.new(0), Holding.new(0), Direction.new(Vector3.ZERO), Speed.new(6.0), Velocity.new(Vector3.ZERO), Predicted.new(1.0)]:
 		scheduler.composer.add(own, component)
 	camera.get_parent().remove_child(camera)
 	proxy.add_child(camera)

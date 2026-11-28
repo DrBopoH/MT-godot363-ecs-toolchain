@@ -40,6 +40,12 @@ func update(_delta: float) -> void:
 							if not index.has(value): continue
 							value = index[value]
 						if tables[field][replica] == null: requests.appearing.append([replica, field.new(value)])
-						else: tables[field][replica] = value
+						elif not close(replica, tables[field][replica], value): tables[field][replica] = value
 	wire[NetWire.INBOX].clear()
 	for net in born: requests.spawning.append(born[net])
+
+
+func close(replica: int, mine, theirs) -> bool:
+	var tolerance = tables[Predicted][replica]
+	if tolerance == null or typeof(mine) != TYPE_VECTOR3: return false
+	return mine.distance_to(theirs) < tolerance
