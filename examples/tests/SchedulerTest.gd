@@ -265,3 +265,13 @@ func test_add_present_component_overwrites_without_resubscribe() -> bool:
 	var body: int = scheduler.composer.spawn([Pos.new(0.0), Pos.new(5.0)])
 	scheduler.update(0.1)
 	return shift.subscribers == [body] and scheduler.composer.components.tables[Pos][body] == 7.0
+
+func test_metered_scheduler_keeps_behavior_and_counts() -> bool:
+	var plain: Scheduler = Scheduler.new()
+	var metered: MeteredScheduler = MeteredScheduler.new()
+	for scheduler in [plain, metered]:
+		scheduler.open(Shift, Shift.new(), [Grav.new(2.0)])
+		scheduler.composer.spawn([Pos.new(0.0)])
+		for i in 3: scheduler.update(0.1)
+	var report: Dictionary = metered.sample()
+	return plain.composer.components.tables[Pos][1] == metered.composer.components.tables[Pos][1] and report.ticks == 3 and report.systems.size() == 2 and metered.sample().ticks == 0

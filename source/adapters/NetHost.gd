@@ -7,6 +7,7 @@ extends Reference
 signal admitted(peer, player)
 signal refused(peer)
 signal departed(peer)
+signal message(peer, payload)
 
 var sink: Object
 var wire: Array
@@ -37,6 +38,13 @@ func received(peer: int, messages: Array) -> void:
 		return
 	var rest: Array = []
 	for message in messages:
+		match message[0]:
+			NetWire.PING:
+				wire[NetWire.OUTBOX].append([peer, false, [[NetWire.PONG, message[1]]]])
+				continue
+			NetWire.MESSAGE:
+				emit_signal("message", peer, message[1])
+				continue
 		if message[0] != NetWire.INPUT:
 			rest.append(message)
 			continue
@@ -47,7 +55,8 @@ func received(peer: int, messages: Array) -> void:
 	if not rest.empty(): wire[NetWire.INBOX].append(rest)
 
 func admit(peer: int, messages: Array) -> void:
-	var player: String = ticket.verify(messages[0][1]) if messages[0][0] == NetWire.TICKET else ""
+	if messages[0][0] != NetWire.TICKET: return
+	var player: String = ticket.verify(messages[0][1])
 	if player.empty():
 		emit_signal("refused", peer)
 		return
@@ -55,6 +64,11 @@ func admit(peer: int, messages: Array) -> void:
 	held[peer] = {}
 	wire[NetWire.INBOX].append([[NetWire.JOIN, peer]])
 	emit_signal("admitted", peer, player)
+
+
+func send(peer: int, payload) -> void: wire[NetWire.OUTBOX].append([peer, true, [[NetWire.MESSAGE, payload]]])
+
+func close(reason: String) -> void: wire[NetWire.OUTBOX].append([NetWire.EVERYONE, true, [[NetWire.CLOSE, reason]]])
 
 
 func commit() -> void: return

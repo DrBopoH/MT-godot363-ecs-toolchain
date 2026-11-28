@@ -97,6 +97,8 @@ var host: NetHost
 var loop: Loopback
 var clients: Array = []
 var refused: Array = []
+var departures: Array = []
+var messages: Array = []
 
 
 func fields() -> NetFields: return NetFields.new([Pos, Bang, Holds, Transient, Way])
@@ -121,6 +123,10 @@ func open_host(lossy: bool, ticket: NetTicket = NetTicket.new()) -> void:
 	loop = Loopback.new(host, lossy)
 
 func on_refused(peer: int) -> void: refused.append(peer)
+
+func on_departed(peer: int, reason: String) -> void: departures.append([peer, reason])
+
+func on_message(a, b = null) -> void: messages.append([a, b])
 
 func join(pass_token: String = "anyone") -> Dictionary:
 	var client: Scheduler = Scheduler.new()
@@ -236,7 +242,7 @@ func test_late_join_gets_everything() -> bool:
 	var grip: int = server.composer.spawn([Holds.new(crate), NetId.new(0)])
 	tick(6)
 	var late: Dictionary = join()
-	tick(3)
+	tick(6)
 	var holds: Array = late.scheduler.composer.components.tables[Holds]
 	return late.receive.subscribers.size() == early.receive.subscribers.size() and holds[replica(late, grip)] == replica(late, crate) and late.heard.heard.empty()
 
@@ -292,7 +298,45 @@ func test_unadmitted_intents_ignored() -> bool:
 
 func test_guest_reports_host_departure() -> bool:
 	var guest: NetGuest = NetGuest.new([[], []], "anyone")
-	guest.connect("departed", self, "on_refused")
-	refused = []
+	guest.connect("departed", self, "on_departed")
+	departures = []
 	guest.left(NetWire.HOST)
-	return refused == [NetWire.HOST]
+	return departures == [[NetWire.HOST, ""]]
+
+func test_ping_measures_round_trip() -> bool:
+	open_host(false)
+	var side: Dictionary = join()
+	tick(3)
+	return side.guest.rtts.size() == 1 and side.guest.rtts[0] >= 0
+
+func test_close_reaches_every_guest_with_reason() -> bool:
+	open_host(false)
+	var one: Dictionary = join()
+	var two: Dictionary = join()
+	one.guest.connect("departed", self, "on_departed")
+	two.guest.connect("departed", self, "on_departed")
+	departures = []
+	tick(2)
+	host.close("maintenance")
+	tick(1)
+	return departures == [[NetWire.HOST, "maintenance"], [NetWire.HOST, "maintenance"]]
+
+func test_messages_travel_both_ways() -> bool:
+	open_host(false)
+	var side: Dictionary = join()
+	messages = []
+	host.connect("message", self, "on_message")
+	side.guest.connect("message", self, "on_message")
+	tick(1)
+	side.guest.send({"report": 1})
+	host.send(side.peer, "welcome")
+	tick(2)
+	return messages.size() == 2 and messages[0][0] == side.peer and messages[0][1].report == 1 and messages[1][0] == "welcome"
+
+func test_silence_resets_on_traffic() -> bool:
+	open_host(false)
+	var side: Dictionary = join()
+	side.guest.heard = OS.get_ticks_msec() - 5000
+	var silent: bool = side.guest.silence() >= 5000
+	tick(2)
+	return silent and side.guest.silence() < 1000

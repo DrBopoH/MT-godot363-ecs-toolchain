@@ -10,6 +10,8 @@ Added
 - Networking: `NetId` marks an entity for replication; `NetSend`/`NetSnapshotSend` and `NetReceive`/`NetSnapshotReceive` replicate the components listed in `NetFields` through the `NetWire` boundary (appearance and removal reliable, values unreliable, links translated, late joiners get everything).
 - Network adapters: `NetLink` pumps a `NetworkedMultiplayerPeer` (ENet, WebSocket…), `NetHost` admits peers by ticket and turns their intents into `Scheduler.input`, releasing held keys on disconnect; `NetGuest` sends intents and the ticket. `NetTicket` contract and `HMACTicket` (HMAC-SHA256).
 - Stand `net`: one server and several clients on one machine.
+- `MeteredScheduler` times every system and the tick boundary; `sample()` returns average, p95 and max per window.
+- Protocol: ping/pong round-trip time, `NetHost.close(reason)` that drops every guest at once, `MESSAGE` for project data both ways; `NetGuest.silence()`; `NetLink.sample()` traffic counters.
 - `NetGuest.departed` reports a lost or unreachable host, so the project can react.
 
 Changed
