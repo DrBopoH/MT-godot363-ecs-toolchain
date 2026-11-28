@@ -22,7 +22,7 @@ func _ready() -> void:
 	scheduler.composer.spawn([
 		Controlled.new(0), Held.new(0), Pressed.new(0), Released.new(0), Axes.new({}),
 		Direction.new(Vector3.ZERO), Speed.new(4.0), Velocity.new(Vector3.ZERO),
-		Position.new($camera.translation), Proxy.new($camera)
+		Position.new($camera.translation), Proxy.new($camera), Eye.new(true)
 	])
 	for body in $bodies.get_children(): scheduler.composer.spawn([Proxy.new(body)])
 
