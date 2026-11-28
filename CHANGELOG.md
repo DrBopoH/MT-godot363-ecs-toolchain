@@ -25,6 +25,7 @@ Changed
 - `Scheduler.open` sets a system's parameters before binding, so its contract can depend on them.
 
 Fixed
+- A spawned entity is complete before any system subscribes: `enter` no longer sees half-built entities.
 - Adding a component an entity already has no longer subscribes systems twice.
 - Entities spawned from one blueprint no longer share mutable values.
 

@@ -275,3 +275,19 @@ func test_metered_scheduler_keeps_behavior_and_counts() -> bool:
 		for i in 3: scheduler.update(0.1)
 	var report: Dictionary = metered.sample()
 	return plain.composer.components.tables[Pos][1] == metered.composer.components.tables[Pos][1] and report.ticks == 3 and report.systems.size() == 2 and metered.sample().ticks == 0
+
+class WholeWitness:
+	extends Functor
+	var seen: Array = []
+	func needs() -> Array: return [Pos]
+	func uses() -> Array: return [Grav]
+	func enter(entity: int) -> void: seen.append(tables[Grav][entity])
+
+func test_enter_sees_the_whole_spawned_entity() -> bool:
+	var scheduler: Scheduler = Scheduler.new()
+	var witness: WholeWitness = WholeWitness.new()
+	scheduler.open(WholeWitness, witness, [])
+	scheduler.composer.spawn([Pos.new(0.0), Grav.new(3.0)])
+	scheduler.composer.requests.spawning.append([Pos.new(1.0), Grav.new(4.0)])
+	scheduler.update(0.1)
+	return witness.seen == [3.0, 4.0]
