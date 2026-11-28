@@ -25,7 +25,13 @@ Changed
 - `Scheduler.open` sets a system's parameters before binding, so its contract can depend on them.
 
 Added (bench fixes)
-- `Predicted` tolerance keeps a predicted replica's own values while they stay close to the host's; `SmoothTranslator` and `SmoothPoseWriter` (`Smoothing`) ease replicas between uneven snapshots.
+- Each `STATE` carries the host tick; `NetSnapshotReceive` keeps a short `NetHistory` per replica and advances `NetClock`.
+- `Interpolation`/`NetInterpolate` shows replicas `NetDelay` ticks behind the newest snapshot, blending Vector3, Transform and float, so uneven arrival (0/1/2 per tick) no longer stutters.
+- Inputs are grouped by `SEQ`: `NetGuest` numbers every tick, `NetHost.step()` applies one group per host tick (catching up past 3) and records `acks`; replicate `Acked` to tell the guest which input the state includes.
+- `Reconciliation`/`NetReconcile` keeps a `NetTrail` of the predicted entity and shifts it by the host's error at the acknowledged input; `Predicted` is now a plain mark.
+
+Removed
+- `Smoothing`, `SmoothTranslator`, `SmoothPoseWriter` and the `Predicted` tolerance: they hid the timing errors instead of fixing them.
 
 Fixed
 - Snapshot chunks travel unordered-unreliable, so a chunk arriving early no longer drops its neighbours.

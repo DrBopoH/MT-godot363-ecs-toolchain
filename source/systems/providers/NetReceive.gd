@@ -7,6 +7,6 @@ extends Functor
 
 func needs() -> Array: return [NetId]
 
-func owns() -> Array: return [NetWire, NetIndex, NetFields]
+func owns() -> Array: return [NetWire, NetIndex, NetFields, NetClock]
 
-func uses() -> Array: return tables[NetFields][id] + [Predicted]
+func uses() -> Array: return tables[NetFields][id] + [NetHistory]

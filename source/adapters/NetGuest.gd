@@ -14,11 +14,14 @@ var batch: Array = []
 var heard: int = OS.get_ticks_msec()
 var pinged: int = OS.get_ticks_msec() - 1000
 var rtts: Array = []
+var seq: int = 0
 
 
 func _init(_wire: Array, _token: String) -> void:
 	wire = _wire
 	token = _token
+	wire.resize(3)
+	wire[NetWire.CLOCK] = 0
 
 
 func joined(peer: int) -> void:
@@ -49,8 +52,9 @@ func commit() -> void:
 	if OS.get_ticks_msec() - pinged >= 1000:
 		pinged = OS.get_ticks_msec()
 		wire[NetWire.OUTBOX].append([NetWire.HOST, false, [[NetWire.PING, OS.get_ticks_usec()]]])
-	if batch.empty(): return
-	wire[NetWire.OUTBOX].append([NetWire.HOST, true, batch])
+	seq+= 1
+	wire[NetWire.CLOCK] = seq
+	wire[NetWire.OUTBOX].append([NetWire.HOST, true, [[NetWire.SEQ, seq]] + batch])
 	batch = []
 
 func targets(target: int) -> Array: return [target]

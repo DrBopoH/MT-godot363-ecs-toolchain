@@ -18,8 +18,6 @@ func _ready() -> void:
 	for argument in OS.get_cmdline_args():
 		if argument.begins_with("--rate="): rate = int(argument.split("=")[1])
 	Engine.iterations_per_second = rate
-	OS.vsync_enabled = false
-	Engine.target_fps = 144
 	polygon.arena(self)
 	polygon.build(scheduler, self, Polygon.SOLO, [], 42, journal, "user://bench/%d-solo-%d.log" % [OS.get_unix_time(), rate])
 	scheduler.composer.spawn(polygon.pilot(0, true))

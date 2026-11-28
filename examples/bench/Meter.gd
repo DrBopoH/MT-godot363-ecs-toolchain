@@ -38,6 +38,7 @@ func tick(delta: float, phase: String, net: Dictionary) -> String:
 	rows.append(row)
 	var text: String = "%s fps %.0f tick %d us worst %s %d us born %d died %d" % [phase, fps, total, worst.name, worst.avg, sample.births, sample.deaths]
 	if net.has("rtt"): text+= " rtt %d us in %d B/s out %d B/s" % [net.rtt, net.bytes_in/WINDOW, net.bytes_out/WINDOW]
+	if net.has("fix"): text+= " fix max %.3f stalls %.1f%% arrivals %s" % [net.fix, net.stalls, net.arrivals]
 	return text
 
 

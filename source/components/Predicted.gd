@@ -4,7 +4,7 @@
 class_name Predicted
 extends Reference
 
-var value: float
+var value: bool
 
 
-func _init(_value: float) -> void: value = _value
+func _init(_value: bool) -> void: value = _value

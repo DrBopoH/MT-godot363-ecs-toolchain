@@ -153,10 +153,15 @@ func arena(root: Spatial) -> void:
 	root.add_child(light)
 
 
+var reconcile: NetReconcile
+var clock: Array = []
+
+
 func build(scheduler: Scheduler, root: Spatial, role: int, wire: Array, seed_value: int, journal: Array, path: String) -> void:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = seed_value
-	var fields: NetFields = NetFields.new([Kind, Position, Orientation, Pose, Transient])
+	var fields: NetFields = NetFields.new([Kind, Position, Orientation, Pose, Transient, Acked])
+	clock = [0, 0.0]
 	var simulates: bool = role != GUEST
 	scheduler.open(Intention, Latch.new(), [])
 	if simulates: scheduler.open(Sensing, PoseReader.new(), [])
@@ -164,7 +169,7 @@ func build(scheduler: Scheduler, root: Spatial, role: int, wire: Array, seed_val
 		scheduler.open(Picking, RaycastPicker.new(), [Trigger.new(FIRE)])
 		scheduler.open(Pointing, CursorAnchor.new(), [])
 	if role == GUEST:
-		scheduler.open(NetReceive, NetSnapshotReceive.new(), [NetWire.new(wire), NetIndex.new({}), fields])
+		scheduler.open(NetReceive, NetSnapshotReceive.new(), [NetWire.new(wire), NetIndex.new({}), fields, NetClock.new(clock)])
 		var dress: Dress = Dress.new()
 		dress.scenes = scenes
 		scheduler.open(Dress, dress, [])
@@ -174,6 +179,10 @@ func build(scheduler: Scheduler, root: Spatial, role: int, wire: Array, seed_val
 	scheduler.open(Looking, RelativeEuler.new(), [Trigger.new(LOOK), Sensitivity.new(0.005), PitchLimits.new(Vector2(-80, 80))])
 	scheduler.open(Thrust, LocalThrust.new(), [])
 	scheduler.open(Movement, LinearMovement.new(), [])
+	if role == GUEST:
+		scheduler.open(Interpolation, NetInterpolate.new(), [NetClock.new(clock), NetDelay.new(2), fields])
+		reconcile = NetReconcile.new()
+		scheduler.open(Reconciliation, reconcile, [NetWire.new(wire), fields])
 	if simulates:
 		scheduler.open(Launching, HeldLauncher.new(), [Trigger.new(FIRE), Interval.new(0.25), Template.new([Kind.new(SHELL), Scene.new(scenes[SHELL]), Lifetime.new(2.0), NetId.new(0)]), Speed.new(25.0)])
 		scheduler.open(Emission, Periodic.new(), [Interval.new(3600.0), Countdown.new(0.0), Template.new([Kind.new(CRATE), Scene.new(scenes[CRATE]), Position.new(Vector3(0, 0.15, -12)), Lifetime.new(3.0), NetId.new(0)])])
@@ -185,10 +194,9 @@ func build(scheduler: Scheduler, root: Spatial, role: int, wire: Array, seed_val
 		scheduler.open(Phases, phases, [])
 	if role == SOLO: scheduler.open(Springing, SpringFollow.new(), [Strength.new(25.0)])
 	scheduler.open(Embodiment, Instancer.new(), [Root.new(root)])
-	if role == GUEST: scheduler.open(Translator, SmoothTranslator.new(), [Smoothing.new(20.0)])
-	else: scheduler.open(Translator, DirectTranslator.new(), [])
+	scheduler.open(Translator, DirectTranslator.new(), [])
 	scheduler.open(Rotator, DirectRotator.new(), [])
-	if role == GUEST: scheduler.open(Posing, SmoothPoseWriter.new(), [Smoothing.new(20.0)])
+	if role == GUEST: scheduler.open(Posing, PoseWriter.new(), [])
 	if role == HOST: scheduler.open(NetSend, NetSnapshotSend.new(), [NetWire.new(wire), NetIssued.new(1), fields])
 	scheduler.open(Journaling, FileJournal.new(), [Journal.new(journal), JournalFile.new(path)])
 	scheduler.open(Transience, OneTick.new(), [])
@@ -197,6 +205,6 @@ func build(scheduler: Scheduler, root: Spatial, role: int, wire: Array, seed_val
 func pilot(channel: int, eye: bool) -> Array:
 	var components: Array = [Kind.new(PILOT), Controlled.new(channel), Held.new(0), Pressed.new(0), Released.new(0), Axes.new({}),
 		Durations.new({}), Clicked.new(0), Holding.new(0), Direction.new(Vector3.ZERO), Speed.new(6.0), Velocity.new(Vector3.ZERO),
-		Position.new(Vector3(0, 1.6, 12)), Orientation.new(Vector3.ZERO), Reload.new(0.0), NetId.new(0)]
+		Position.new(Vector3(0, 1.6, 12)), Orientation.new(Vector3.ZERO), Reload.new(0.0), NetId.new(0), Acked.new(0)]
 	if eye: components+= [Scene.new(scenes[PILOT]), Eye.new(true)]
 	return components

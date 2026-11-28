@@ -14,6 +14,8 @@ var wire: Array
 var ticket: NetTicket
 var players: Dictionary = {}
 var held: Dictionary = {}
+var queues: Dictionary = {}
+var acks: Dictionary = {}
 
 
 func _init(_sink: Object, _wire: Array, _ticket: NetTicket) -> void:
@@ -29,6 +31,8 @@ func left(peer: int) -> void:
 	for intent in held[peer]: sink.input(peer, intent, false)
 	held.erase(peer)
 	players.erase(peer)
+	queues.erase(peer)
+	acks.erase(peer)
 	emit_signal("departed", peer)
 
 
@@ -37,22 +41,31 @@ func received(peer: int, messages: Array) -> void:
 		admit(peer, messages)
 		return
 	var rest: Array = []
+	var queue: Array = queues[peer]
 	for message in messages:
 		match message[0]:
-			NetWire.PING:
-				wire[NetWire.OUTBOX].append([peer, false, [[NetWire.PONG, message[1]]]])
-				continue
-			NetWire.MESSAGE:
-				emit_signal("message", peer, message[1])
-				continue
-		if message[0] != NetWire.INPUT:
-			rest.append(message)
-			continue
-		if typeof(message[2]) == TYPE_BOOL:
-			if message[2]: held[peer][message[1]] = true
-			else: held[peer].erase(message[1])
-		sink.input(peer, message[1], message[2])
+			NetWire.PING: wire[NetWire.OUTBOX].append([peer, false, [[NetWire.PONG, message[1]]]])
+			NetWire.MESSAGE: emit_signal("message", peer, message[1])
+			NetWire.SEQ: queue.append([message[1], []])
+			NetWire.INPUT: queue[-1][1].append(message)
+			_: rest.append(message)
 	if not rest.empty(): wire[NetWire.INBOX].append(rest)
+
+func step() -> void:
+	for peer in queues:
+		var queue: Array = queues[peer]
+		var take: int = 1 if queue.size() <= 3 else queue.size() - 2
+		for i in min(take, queue.size()):
+			var group: Array = queue.pop_front()
+			for message in group[1]: apply(peer, message)
+			acks[peer] = group[0]
+
+func apply(peer: int, message: Array) -> void:
+	if typeof(message[2]) == TYPE_BOOL:
+		if message[2]: held[peer][message[1]] = true
+		else: held[peer].erase(message[1])
+	sink.input(peer, message[1], message[2])
+
 
 func admit(peer: int, messages: Array) -> void:
 	if messages[0][0] != NetWire.TICKET: return
@@ -62,6 +75,8 @@ func admit(peer: int, messages: Array) -> void:
 		return
 	players[peer] = player
 	held[peer] = {}
+	queues[peer] = []
+	acks[peer] = 0
 	wire[NetWire.INBOX].append([[NetWire.JOIN, peer]])
 	emit_signal("admitted", peer, player)
 

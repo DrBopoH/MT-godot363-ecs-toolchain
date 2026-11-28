@@ -7,6 +7,7 @@ extends NetSend
 const CHUNK: int = 8
 
 var events: Array = []
+var tick: int = 0
 
 
 func enter(entity: int) -> void:
@@ -41,9 +42,10 @@ func update(_delta: float) -> void:
 	wire[NetWire.INBOX].clear()
 	if not events.empty(): wire[NetWire.OUTBOX].append([NetWire.EVERYONE, true, events.duplicate()])
 	events.clear()
+	tick+= 1
 	var state: Array = []
 	for subscriber in subscribers:
-		state.append([NetWire.STATE, tables[NetId][subscriber], values(subscriber)])
+		state.append([NetWire.STATE, tables[NetId][subscriber], values(subscriber), tick])
 		if state.size() == CHUNK:
 			wire[NetWire.OUTBOX].append([NetWire.EVERYONE, false, state])
 			state = []

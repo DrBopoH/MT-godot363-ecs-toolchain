@@ -19,6 +19,13 @@ var pilot: int = -1
 var own: int = -1
 var phase: int = -1
 var camera: Camera
+var seen: int = 0
+var drive: int = -1
+var tee: Tee
+var last: Dictionary = {}
+var moving: int = 0
+var stalls: int = 0
+var arrivals: Dictionary = {}
 
 
 class Tee:
@@ -35,9 +42,8 @@ func _ready() -> void:
 	for argument in OS.get_cmdline_args():
 		if argument.begins_with("--host="): address = argument.split("=")[1]
 		if argument.begins_with("--rate="): rate = int(argument.split("=")[1])
+		if argument == "--drive": drive = 0
 	Engine.iterations_per_second = rate
-	OS.vsync_enabled = false
-	Engine.target_fps = 144
 	polygon.arena(self)
 	polygon.build(scheduler, self, Polygon.GUEST, wire, 42, journal, "user://bench/%d-guest-%d.log" % [OS.get_unix_time(), rate])
 	camera = Camera.new()
@@ -51,7 +57,8 @@ func _ready() -> void:
 	guest.connect("message", self, "message")
 	guest.connect("departed", self, "departed")
 	link = NetLink.new(peer, guest)
-	inputs = IntentInputs.new(Tee.new([guest, scheduler]), Polygon.INTENTS, Polygon.BINDINGS, "user://settings/bindings.blueprint")
+	tee = Tee.new([guest, scheduler])
+	inputs = IntentInputs.new(tee, Polygon.INTENTS, Polygon.BINDINGS, "user://settings/bindings.blueprint")
 	note(Note.INFO, "connecting to %s:%d" % [address, PORT])
 
 
@@ -78,7 +85,7 @@ func adopt() -> void:
 	if proxy == null:
 		own = -1
 		return
-	for component in [Controlled.new(0), Held.new(0), Pressed.new(0), Released.new(0), Axes.new({}), Durations.new({}), Clicked.new(0), Holding.new(0), Direction.new(Vector3.ZERO), Speed.new(6.0), Velocity.new(Vector3.ZERO), Predicted.new(1.0)]:
+	for component in [Controlled.new(0), Held.new(0), Pressed.new(0), Released.new(0), Axes.new({}), Durations.new({}), Clicked.new(0), Holding.new(0), Direction.new(Vector3.ZERO), Speed.new(6.0), Velocity.new(Vector3.ZERO), Predicted.new(true), NetTrail.new({})]:
 		scheduler.composer.add(own, component)
 	camera.get_parent().remove_child(camera)
 	proxy.add_child(camera)
@@ -86,13 +93,44 @@ func adopt() -> void:
 	note(Note.INFO, "own pilot %d predicted locally" % pilot)
 
 
+func watch() -> void:
+	var tables: Dictionary = scheduler.composer.components.tables
+	var now: Dictionary = {}
+	for entity in scheduler.composer.components.count:
+		if tables[NetHistory][entity] == null or tables[Predicted][entity] != null or tables[Position][entity] == null: continue
+		now[entity] = tables[Position][entity]
+		if not last.has(entity): continue
+		var was: Array = last[entity]
+		var moved: bool = was[0].distance_to(now[entity]) > 0.0001
+		if was[1]:
+			moving+= 1
+			if not moved: stalls+= 1
+		now[entity] = [now[entity], moved]
+	for entity in now:
+		if typeof(now[entity]) != TYPE_ARRAY: now[entity] = [now[entity], false]
+	last = now
+
+
+func steer() -> void:
+	drive+= 1
+	if drive%90 == 1: tee.input(0, Polygon.FORWARD, true)
+	if drive%90 == 46: tee.input(0, Polygon.FORWARD, false)
+	if drive%150 == 1: tee.input(0, Polygon.LEFT, true)
+	if drive%150 == 31: tee.input(0, Polygon.LEFT, false)
+
+
 func _unhandled_input(event: InputEvent) -> void: inputs.capture(event)
 
 func _process(_delta: float) -> void: meter.frame()
 
 func _physics_process(delta: float) -> void:
+	if drive >= 0 and own != -1: steer()
 	link.pump()
 	scheduler.update(delta)
+	watch()
+	var step: int = polygon.clock[0] - seen
+	seen = polygon.clock[0]
+	arrivals[step] = arrivals.get(step, 0) + 1
 	if own == -1 and pilot != -1: adopt()
 	var traffic: Dictionary = {}
 	if meter.window + delta >= Meter.WINDOW:
@@ -101,6 +139,15 @@ func _physics_process(delta: float) -> void:
 		for rtt in guest.rtts: total+= rtt
 		traffic["rtt"] = total/max(guest.rtts.size(), 1)
 		guest.rtts.clear()
+		var fix: float = 0.0
+		for shift in polygon.reconcile.corrections: fix = max(fix, shift)
+		polygon.reconcile.corrections.clear()
+		traffic["fix"] = fix
+		traffic["arrivals"] = arrivals
+		traffic["stalls"] = 100.0*stalls/max(moving, 1)
+		stalls = 0
+		moving = 0
+		arrivals = {}
 	var line: String = meter.tick(delta, Polygon.PHASES[clamp(phase, 0, Polygon.PHASES.size() - 1)].name, traffic)
 	if not line.empty(): note(Note.INFO, line)
 	for entry in journal: print("%d %s" % [entry[0], entry[2]])
