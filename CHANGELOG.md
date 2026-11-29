@@ -4,45 +4,44 @@
 
 Versions follow the sky scheme `vR.sB.C`: `a` marks an alpha build, `B` is the build number, `C` the commit count.
 
-## Unreleased
+## Build 5 alpha — Proving ground and lean replication (v1.a5.18)
 
 Added
-- Stand `bench`: `export/configure.gd` sets up the sandbox project (main scene, landscape, UI scale, touch, GLES2 fallback) and installs `export_presets.cfg` for Android (arm64) and Linux (single binary).
-- `Orbit` (center) with `Orbiting`/`CircleOrbit`: an entity circles the center at its `Speed` and faces it — menu and spectator cameras.
-- Stand `bench`: `bench.tscn` menu over the arena (tick rate, solo, server address, join, report with copy, exit) and a Minecraft-style `Overlay` for the journal; guests return to the menu with a modal when the host closes, goes silent for 3 s or is lost; the host reads `start`, `status`, `rate`, `kick`, `shutdown`, `help` from its console and accepts `--duration`. Nickname and cube color in the menu, shown to everyone.
-- Networking: `NetId` marks an entity for replication; `NetSend`/`NetSnapshotSend` and `NetReceive`/`NetSnapshotReceive` replicate the components listed in `NetFields` through the `NetWire` boundary (appearance and removal reliable, values unreliable, links translated, late joiners get everything).
-- Network adapters: `NetLink` pumps a `NetworkedMultiplayerPeer` (ENet, WebSocket…), `NetHost` admits peers by ticket and turns their intents into `Scheduler.input`, releasing held keys on disconnect; `NetGuest` sends intents and the ticket. `NetTicket` contract and `HMACTicket` (HMAC-SHA256).
-- Stand `net`: one server and several clients on one machine.
+- Stand `bench`: a proving ground that wires every system together under staged load (warmup, light, medium, heavy, cooldown) in solo, host and guest roles; a menu over the arena (`bench.tscn`: tick rate, nickname and cube color, solo, server address, join, report with copy, exit), a Minecraft-style journal `Overlay`, a server console (`start`, `status`, `rate`, `kick`, `shutdown`, `help`; `--autostart`, `--duration`), reports to a file and to the host, a modal on a closed, silent or lost host. Built for Android and Linux through the editor's export presets.
 - `MeteredScheduler` times every system and the tick boundary; `sample()` returns average, p95 and max per window.
-- Protocol: ping/pong round-trip time, `NetHost.close(reason)` that drops every guest at once, `MESSAGE` for project data both ways; `NetGuest.silence()`; `NetLink.sample()` traffic counters.
-- `Pose` with `PoseReader` (body → data) and `PoseWriter` (data → node) for physics bodies; `Eye` marks a picking camera — `Picking` now needs it.
-- `NetSnapshotSend` splits values into packets of 8 entities so unreliable snapshots stay under the MTU.
-- Stand `bench`: a proving ground that wires every system together under staged load (solo, host and guest roles).
+- Protocol: ping/pong round-trip time, `NetHost.close(reason)` drops every guest at once, `MESSAGE` carries project data both ways; `NetGuest.silence()`; `NetLink.sample()` traffic counters.
+- Smooth replicas: `STATE` carries the host tick, a per-tick `TICK` keeps the client clock, `APPEAR` carries its tick; `NetHistory`, `NetClock`, `NetDelay` and `Interpolation`/`NetInterpolate` show others a couple of ticks behind, blending Vector3, Transform and float, and hand a replica to `Movement` once past the last snapshot.
+- Own-entity prediction: inputs grouped by `SEQ`, `NetHost.step()` applies one group per host tick and records `acks`, replicated `Acked`; `Reconciliation`/`NetReconcile` keeps a `NetTrail` and shifts it by the host's error at the acknowledged input; `Predicted` marks the predicted entity.
+- `Pose` with `PoseReader` (body → data) and `PoseWriter` (data → node) for physics bodies; `Eye` marks a picking camera.
 - `Launching`/`HeldLauncher` fires a template along the shooter's view while an intent is held; `Piloting`/`WanderPilot` is a seeded bot that presses intents on its own channel like a player.
-- Touch in `IntentInputs`: `Zones` in the bindings blueprint — stick, button, drag and point (selective mouse emulation), one finger per zone.
+- Touch in `IntentInputs`: `Zones` in the bindings blueprint — stick, button, drag and point, one finger per zone; emulated mouse events count only inside `point` zones.
 - Journal: a note is an entity with `Note` ([level, text]) and `Transient`; `Journaling`/`FileJournal` appends it to the `Journal` buffer and to a file.
-- `NetGuest.departed` reports a lost or unreachable host, so the project can react.
+- `Orbit` (center) with `Orbiting`/`CircleOrbit`: an entity circles the center at its `Speed` and faces it.
 
 Changed
-- Replication sends only what a client cannot predict: `Position` when it drifts from `Position + Velocity·dt` since the last send, other values when they change, every entity in full once per `REFRESH` ticks, and a `TICK` clock message each tick; `APPEAR` carries its tick. `NetInterpolate` settles replicas once past the last snapshot and leaves them to `Movement`; links to entities not yet known are resolved a tick later.
-- Touch: `IntentInputs` relies on the engine's `emulate_mouse_from_touch` and ignores emulated mouse events outside `point` zones instead of re-injecting its own; set `screen` to the visible viewport size when the project stretches.
-- `NetSnapshotReceive` caches which slots are links and keeps only the latest entry for values that are not interpolated.
+- Replication sends only what a client cannot predict: `Position` when it drifts from `Position + Velocity·dt` since the last send, other values when they change, every entity in full once per `REFRESH` ticks. Measured on phones: heavy-phase traffic from ~3 MB/s to 0.1–0.5 MB/s per guest, guest tick 2–3× lower.
+- Snapshots go in packets of 8 entities to stay under the MTU, unordered and unreliable.
+- `NetSnapshotReceive` caches which slots are links, keeps only the latest entry for values that are not interpolated, and resolves links to entities not yet known a tick later.
+- `Picking` needs `Eye`.
+- Touch relies on the engine's `emulate_mouse_from_touch` instead of re-injecting mouse events; set `IntentInputs.screen` to the visible viewport size when the project stretches.
+
+Fixed
+- A spawned entity is complete before any system subscribes: `enter` no longer sees half-built entities.
+- `NetGuest.departed` fires only for the host, not for other guests.
+
+## Build 4 alpha — Replication and networking (v1.a4.7)
+
+Added
+- Networking: `NetId` marks an entity for replication; `NetSend`/`NetSnapshotSend` and `NetReceive`/`NetSnapshotReceive` replicate the components listed in `NetFields` through the `NetWire` boundary (appearance and removal reliable, values unreliable, links translated, late joiners get everything).
+- Network adapters: `NetLink` pumps a `NetworkedMultiplayerPeer` (ENet, WebSocket…), `NetHost` admits peers by ticket and turns their intents into `Scheduler.input`, releasing held keys on disconnect; `NetGuest` sends intents and the ticket. `NetTicket` contract and `HMACTicket` (HMAC-SHA256).
+- `NetGuest.departed` reports a lost or unreachable host, so the project can react.
+- Stand `net`: one server and several clients on one machine.
+
+Changed
 - `IntentInputs` writes into any sink with `input(channel, intent, value)` — `Scheduler` or `NetGuest`.
 - `Scheduler.open` sets a system's parameters before binding, so its contract can depend on them.
 
-Added (bench fixes)
-- Each `STATE` carries the host tick; `NetSnapshotReceive` keeps a short `NetHistory` per replica and advances `NetClock`.
-- `Interpolation`/`NetInterpolate` shows replicas `NetDelay` ticks behind the newest snapshot, blending Vector3, Transform and float, so uneven arrival (0/1/2 per tick) no longer stutters.
-- Inputs are grouped by `SEQ`: `NetGuest` numbers every tick, `NetHost.step()` applies one group per host tick (catching up past 3) and records `acks`; replicate `Acked` to tell the guest which input the state includes.
-- `Reconciliation`/`NetReconcile` keeps a `NetTrail` of the predicted entity and shifts it by the host's error at the acknowledged input; `Predicted` is now a plain mark.
-
-Removed
-- `Smoothing`, `SmoothTranslator`, `SmoothPoseWriter` and the `Predicted` tolerance: they hid the timing errors instead of fixing them.
-
 Fixed
-- Snapshot chunks travel unordered-unreliable, so a chunk arriving early no longer drops its neighbours.
-- `NetGuest.departed` fires only for the host, not for other guests.
-- A spawned entity is complete before any system subscribes: `enter` no longer sees half-built entities.
 - Adding a component an entity already has no longer subscribes systems twice.
 - Entities spawned from one blueprint no longer share mutable values.
 
