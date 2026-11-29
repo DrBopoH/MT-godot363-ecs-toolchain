@@ -4,6 +4,7 @@
 class_name IntentInputs
 extends Reference
 
+const TOUCH_MOUSE: int = -1
 const MOTION: int = -1
 const MOUSE: Dictionary = {
 	"Mouse_L": BUTTON_LEFT,
@@ -53,6 +54,7 @@ func layer(blueprint: Blueprint) -> Dictionary:
 
 
 func capture(event: InputEvent) -> void:
+	if event is InputEventMouse and event.device == TOUCH_MOUSE and zone_at(event.position).get("kind") != "point": return
 	if event is InputEventMouseMotion:
 		for intent in bindings.get(MOTION, []): sink.input(channel, intent, event.relative)
 	elif (event is InputEventKey and not event.echo) or event is InputEventMouseButton:
@@ -60,31 +62,32 @@ func capture(event: InputEvent) -> void:
 		for intent in bindings.get(code, []): sink.input(channel, intent, event.pressed)
 	elif event is InputEventScreenTouch:
 		if event.pressed: touch(event.index, event.position)
-		elif claims.has(event.index): lift(event.index, event.position)
+		elif claims.has(event.index): lift(event.index)
 	elif event is InputEventScreenDrag and claims.has(event.index):
 		drag(event.index, event.position, event.relative)
 
 
-func touch(index: int, position: Vector2) -> void:
+func zone_at(position: Vector2) -> Dictionary:
 	for zone in zones:
-		if not zone.rect.has_point(position/screen): continue
-		claims[index] = zone
-		origins[index] = position
-		pushed[index] = {}
-		match zone.kind:
-			"button":
-				for intent in zone.intents: sink.input(channel, intent, true)
-			"point": point(position, true)
-		return
+		if zone.rect.has_point(position/screen): return zone
+	return {}
 
-func lift(index: int, position: Vector2) -> void:
+func touch(index: int, position: Vector2) -> void:
+	var zone: Dictionary = zone_at(position)
+	if zone.empty(): return
+	claims[index] = zone
+	origins[index] = position
+	pushed[index] = {}
+	if zone.kind == "button":
+		for intent in zone.intents: sink.input(channel, intent, true)
+
+func lift(index: int) -> void:
 	var zone: Dictionary = claims[index]
 	match zone.kind:
 		"button":
 			for intent in zone.intents: sink.input(channel, intent, false)
 		"stick":
 			for intent in pushed[index]: sink.input(channel, intent, false)
-		"point": point(position, false)
 	claims.erase(index)
 	origins.erase(index)
 	pushed.erase(index)
@@ -95,12 +98,6 @@ func drag(index: int, position: Vector2, relative: Vector2) -> void:
 		"drag":
 			for intent in zone.intents: sink.input(channel, intent, relative)
 		"stick": steer(index, zone.intents, (position - origins[index])/(min(screen.x, screen.y)*RADIUS))
-		"point":
-			var motion: InputEventMouseMotion = InputEventMouseMotion.new()
-			motion.position = position
-			motion.global_position = position
-			motion.relative = relative
-			Input.parse_input_event(motion)
 
 func steer(index: int, intents: Array, stick: Vector2) -> void:
 	var wanted: Array = [stick.y < -DEADZONE, stick.y > DEADZONE, stick.x < -DEADZONE, stick.x > DEADZONE]
@@ -109,11 +106,3 @@ func steer(index: int, intents: Array, stick: Vector2) -> void:
 		if wanted[i]: pushed[index][intents[i]] = true
 		else: pushed[index].erase(intents[i])
 		sink.input(channel, intents[i], wanted[i])
-
-func point(position: Vector2, pressed: bool) -> void:
-	var button: InputEventMouseButton = InputEventMouseButton.new()
-	button.button_index = BUTTON_LEFT
-	button.pressed = pressed
-	button.position = position
-	button.global_position = position
-	Input.parse_input_event(button)

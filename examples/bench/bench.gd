@@ -186,22 +186,5 @@ func copy() -> void: OS.clipboard = report.text
 func quit() -> void: get_tree().quit()
 
 
-func _input(event: InputEvent) -> void:
-	if not (event is InputEventScreenTouch or event is InputEventScreenDrag) or event.index != 0: return
-	if run and not leaving.get_global_rect().has_point(event.position): return
-	var mouse: InputEventMouse
-	if event is InputEventScreenTouch:
-		mouse = InputEventMouseButton.new()
-		mouse.button_index = BUTTON_LEFT
-		mouse.pressed = event.pressed
-	else:
-		mouse = InputEventMouseMotion.new()
-		mouse.relative = event.relative
-		mouse.button_mask = BUTTON_MASK_LEFT
-	mouse.position = event.position
-	mouse.global_position = event.position
-	Input.parse_input_event(mouse)
-	get_tree().set_input_as_handled()
-
 func _physics_process(delta: float) -> void:
 	if not run: backdrop.update(delta)

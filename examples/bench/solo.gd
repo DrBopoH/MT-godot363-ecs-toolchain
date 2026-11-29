@@ -28,6 +28,7 @@ func _ready() -> void:
 	polygon.build(scheduler, self, Polygon.SOLO, [], 42, journal, "user://bench/%d-solo-%d.log" % [OS.get_unix_time(), rate])
 	scheduler.composer.spawn(polygon.pilot(0, true))
 	inputs = IntentInputs.new(scheduler, Polygon.INTENTS, Polygon.BINDINGS, "user://settings/bindings.blueprint")
+	inputs.screen = get_viewport().get_visible_rect().size
 
 
 func _unhandled_input(event: InputEvent) -> void: inputs.capture(event)

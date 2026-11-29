@@ -74,6 +74,7 @@ func _ready() -> void:
 	link = NetLink.new(peer, guest)
 	tee = Tee.new([guest, scheduler])
 	inputs = IntentInputs.new(tee, Polygon.INTENTS, Polygon.BINDINGS, "user://settings/bindings.blueprint")
+	inputs.screen = get_viewport().get_visible_rect().size
 	note(Note.INFO, "connecting to %s:%d" % [address, PORT])
 
 

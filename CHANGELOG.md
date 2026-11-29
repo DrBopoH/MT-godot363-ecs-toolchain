@@ -7,6 +7,7 @@ Versions follow the sky scheme `vR.sB.C`: `a` marks an alpha build, `B` is the b
 ## Unreleased
 
 Added
+- Stand `bench`: `export/configure.gd` sets up the sandbox project (main scene, landscape, UI scale, touch, GLES2 fallback) and installs `export_presets.cfg` for Android (arm64) and Linux (single binary).
 - `Orbit` (center) with `Orbiting`/`CircleOrbit`: an entity circles the center at its `Speed` and faces it — menu and spectator cameras.
 - Stand `bench`: `bench.tscn` menu over the arena (tick rate, solo, server address, join, report with copy, exit) and a Minecraft-style `Overlay` for the journal; guests return to the menu with a modal when the host closes, goes silent for 3 s or is lost; the host reads `start`, `status`, `rate`, `kick`, `shutdown`, `help` from its console and accepts `--duration`. Nickname and cube color in the menu, shown to everyone.
 - Networking: `NetId` marks an entity for replication; `NetSend`/`NetSnapshotSend` and `NetReceive`/`NetSnapshotReceive` replicate the components listed in `NetFields` through the `NetWire` boundary (appearance and removal reliable, values unreliable, links translated, late joiners get everything).
@@ -23,6 +24,7 @@ Added
 - `NetGuest.departed` reports a lost or unreachable host, so the project can react.
 
 Changed
+- Touch: `IntentInputs` relies on the engine's `emulate_mouse_from_touch` and ignores emulated mouse events outside `point` zones instead of re-injecting its own; set `screen` to the visible viewport size when the project stretches.
 - `NetSnapshotReceive` caches which slots are links and keeps only the latest entry for values that are not interpolated.
 - `IntentInputs` writes into any sink with `input(channel, intent, value)` — `Scheduler` or `NetGuest`.
 - `Scheduler.open` sets a system's parameters before binding, so its contract can depend on them.

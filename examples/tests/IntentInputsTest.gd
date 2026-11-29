@@ -125,3 +125,14 @@ func test_two_fingers_keep_their_zones() -> bool:
 	slide(pair[1], 1, Vector2(100, 350), Vector2(5, 0))
 	finger(pair[1], 0, Vector2(100, 350), false)
 	return pair[0].heard == [[0, 0, true], [0, 6, Vector2(5, 0)], [0, 0, false]]
+
+func test_emulated_mouse_counts_only_in_point_zone() -> bool:
+	var pair: Array = touchscreen()
+	for at in [Vector2(950, 450), Vector2(500, 100)]:
+		var event: InputEventMouseButton = InputEventMouseButton.new()
+		event.device = IntentInputs.TOUCH_MOUSE
+		event.button_index = BUTTON_LEFT
+		event.pressed = true
+		event.position = at
+		pair[1].capture(event)
+	return pair[0].heard == [[0, 4, true]]
