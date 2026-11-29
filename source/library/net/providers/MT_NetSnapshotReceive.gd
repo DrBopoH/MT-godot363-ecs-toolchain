@@ -7,6 +7,7 @@ extends MT_NetReception
 const KEEP: int = 16
 
 var links: Array = []
+var columns: Array = []
 var pending: Array = []
 
 
@@ -22,7 +23,10 @@ func update(_delta: float) -> void:
 	var clock: Array = tables[MT_NetClock][id]
 	if links.size() != fields.size():
 		links = []
-		for field in fields: links.append(field.get_base_script() == Link)
+		columns = []
+		for field in fields:
+			links.append(field.get_base_script() == Link)
+			columns.append(tables[field])
 	resolve(index, fields)
 	var born: Dictionary = {}
 	for packet in wire[MT_NetWire.INBOX]:
@@ -66,19 +70,21 @@ func state(replica: int, pairs: Array, tick: int, index: Dictionary, fields: Arr
 	var history: Dictionary = tables[MT_NetHistory][replica]
 	for pair in pairs:
 		var slot: int = pair[0]
-		var field: GDScript = fields[slot]
 		var value = pair[1]
 		if links[slot]:
 			if not index.has(value):
 				pending.append([tables[MT_NetId][replica], slot, value])
 				continue
 			value = index[value]
-		var smooth: bool = MT_NetInterpolate.smooth(value)
-		if not history.has(slot): history[slot] = [[tick, value]]
-		elif not smooth: keep(history[slot][0], tick, value)
-		else: record(history[slot], tick, value)
-		if tables[field][replica] == null: requests.appearing.append([replica, field.new(value)])
-		elif not smooth: tables[field][replica] = value
+		var kind: int = typeof(value)
+		var smooth: bool = kind == TYPE_VECTOR3 or kind == TYPE_TRANSFORM or kind == TYPE_REAL
+		var entries = history.get(slot)
+		if entries == null: history[slot] = [[tick, value]]
+		elif not smooth: keep(entries[0], tick, value)
+		else: record(entries, tick, value)
+		var column: Array = columns[slot]
+		if column[replica] == null: requests.appearing.append([replica, fields[slot].new(value)])
+		elif not smooth: column[replica] = value
 
 func keep(entry: Array, tick: int, value) -> void:
 	if tick < entry[0]: return

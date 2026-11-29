@@ -16,6 +16,11 @@ Changed
 - Families are process nouns: `Journaling` → `MT_Transcription`, `Echoing` → `MT_Echo`, `Looking` → `MT_Look`, `Orbiting` → `MT_Revolution`, `Following` → `MT_Attachment`, `Aging` → `MT_Decay`, `Launching` → `MT_Launch`, `Piloting` → `MT_Autopilot`, `Sensing` → `MT_Perception`, `Posing` → `MT_Placement`, `Translator` → `MT_Translation`, `Rotator` → `MT_Rotation`, `Picking` → `MT_Capture`, `Pointing` → `MT_Aim`, `Springing` → `MT_Traction`, `NetReceive` → `MT_NetReception`, `NetSend` → `MT_NetTransmission`, `NetEvents` → `MT_NetDispatch`, `Acking` → `MT_Acknowledgement`, `Seating` → `MT_Embarkation`, `Unseating` → `MT_Disembarkation`, `Seatkeeping` → `MT_Tally`, `Commanding` → `MT_Interpretation`.
 - Components and implementations: `Holding` → `MT_Sustained`, `Holder` → `MT_Grabber`, `Holds` → `MT_Grabbed`, `NetUnseat` → `MT_NetDisembark`, `ControlledSeats` → `MT_ControlledTally`.
 
+Performance
+- `MT_NetSnapshotSend` compares by column (tables fetched once per tick, no calls per value): host send in the heavy phase 3.2 → 1.1 ms, host tick 5.1 → 2.9 ms (headless, 2 guests, 250 replicated entities).
+- `MT_NetInterpolate` samples inline with cached columns: 1.7 → 1.1 ms on a guest in the heavy phase; `MT_NetSnapshotReceive` caches its columns. `MT_NetInterpolate.blend` is gone.
+- Deaths go in a batch (`Composer.bury`): links to all dying entities are cut in one pass. 400 deaths among 700 entities 48 → 4 ms; the host no longer stalls on phase changes, so guests stop getting multi-tick corrections from input catch-up (one run had 4.4 m).
+
 ## Build 6 alpha — Cassettes and runtime console (v1.a6.7)
 
 Added

@@ -17,8 +17,14 @@ func flush() -> void:
 	requests.spawning.clear()
 	for entry in requests.appearing: add(entry[0], entry[1])
 	requests.appearing.clear()
-	for id in requests.dying: kill(id)
+	if requests.dying.empty(): return
+	var vacant: Dictionary = {}
+	for id in components.free: vacant[id] = true
+	var doomed: Dictionary = {}
+	for id in requests.dying:
+		if not vacant.has(id): doomed[id] = true
 	requests.dying.clear()
+	bury(doomed)
 
 
 func adopt(system: Functor) -> void:
@@ -62,12 +68,16 @@ func remove(id: int, component: GDScript) -> void:
 	components.table(component)[id] = null
 
 func kill(id: int) -> void:
-	if components.free.has(id): return
+	if not components.free.has(id): bury({id: true})
+
+func bury(doomed: Dictionary) -> void:
 	for link in components.links:
 		var referrers: Array = components.tables[link]
 		for referrer in components.count:
-			if referrers[referrer] == id: remove(referrer, link)
-	for system in pipeline.systems:
-		if fits(system, id): unsubscribe(system, id)
-	for component in components.tables: components.tables[component][id] = null
-	components.release(id)
+			var target = referrers[referrer]
+			if target != null and doomed.has(target): remove(referrer, link)
+	for id in doomed:
+		for system in pipeline.systems:
+			if fits(system, id): unsubscribe(system, id)
+		for component in components.tables: components.tables[component][id] = null
+		components.release(id)

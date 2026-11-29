@@ -16,6 +16,11 @@
 - Сімейства — іменники-процеси: `Journaling` → `MT_Transcription`, `Echoing` → `MT_Echo`, `Looking` → `MT_Look`, `Orbiting` → `MT_Revolution`, `Following` → `MT_Attachment`, `Aging` → `MT_Decay`, `Launching` → `MT_Launch`, `Piloting` → `MT_Autopilot`, `Sensing` → `MT_Perception`, `Posing` → `MT_Placement`, `Translator` → `MT_Translation`, `Rotator` → `MT_Rotation`, `Picking` → `MT_Capture`, `Pointing` → `MT_Aim`, `Springing` → `MT_Traction`, `NetReceive` → `MT_NetReception`, `NetSend` → `MT_NetTransmission`, `NetEvents` → `MT_NetDispatch`, `Acking` → `MT_Acknowledgement`, `Seating` → `MT_Embarkation`, `Unseating` → `MT_Disembarkation`, `Seatkeeping` → `MT_Tally`, `Commanding` → `MT_Interpretation`.
 - Компоненти й реалізації: `Holding` → `MT_Sustained`, `Holder` → `MT_Grabber`, `Holds` → `MT_Grabbed`, `NetUnseat` → `MT_NetDisembark`, `ControlledSeats` → `MT_ControlledTally`.
 
+Продуктивність
+- `MT_NetSnapshotSend` порівнює за колонками (таблиці беруться раз за тік, без викликів на значення): надсилання хоста у важкій фазі 3,2 → 1,1 мс, тік хоста 5,1 → 2,9 мс (без вікна, 2 гості, 250 реплікованих сутностей).
+- `MT_NetInterpolate` вибирає значення в циклі з готовими колонками: 1,7 → 1,1 мс у гостя у важкій фазі; `MT_NetSnapshotReceive` кешує колонки. `MT_NetInterpolate.blend` прибрано.
+- Смерті йдуть пачкою (`Composer.bury`): посилання на всі сутності, що вмирають, знімаються одним проходом. 400 смертей серед 700 сутностей 48 → 4 мс; хост більше не завмирає на зміні фаз, і гості не отримують багатотікових поправок від наздоганяння вводу (в одному прогоні було 4,4 м).
+
 ## Build 6 alpha — Касети і консоль рантайму (v1.a6.7)
 
 Додано

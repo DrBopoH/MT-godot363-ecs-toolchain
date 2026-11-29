@@ -24,13 +24,9 @@ static func reckon(positions: Array, velocities: Array, moment: float, step: flo
 	var velocity: Vector3 = velocities[v][1] if v != -1 else Vector3.ZERO
 	return positions[p][1] + velocity*step*(moment - positions[p][0])
 
-static func blend(a, b, weight: float):
-	if typeof(a) == TYPE_TRANSFORM: return a.interpolate_with(b, weight)
-	return lerp(a, b, weight)
-
-
 var step: float = 0.0
 var motion: Array = [-1, -1]
+var columns: Array = []
 
 
 func update(delta: float) -> void:
@@ -39,17 +35,37 @@ func update(delta: float) -> void:
 	var target: float = clock[0] - tables[MT_NetDelay][id]
 	if clock[1] == 0.0 or abs(target - clock[1]) > 10.0: clock[1] = target
 	else: clock[1]+= 1.0 + clamp((target - clock[1])*0.05, -0.25, 0.25)
+	var render: float = clock[1]
 	var fields: Array = tables[MT_NetFields][id]
+	if columns.size() != fields.size():
+		columns = []
+		for field in fields: columns.append(tables[field])
 	motion = [fields.find(MT_Position), fields.find(MT_Velocity)]
+	var predicted: Array = tables[MT_Predicted]
+	var histories: Array = tables[MT_NetHistory]
 	for subscriber in subscribers:
-		if tables[MT_Predicted][subscriber] != null: continue
-		var history: Dictionary = tables[MT_NetHistory][subscriber]
+		if predicted[subscriber] != null: continue
+		var history: Dictionary = histories[subscriber]
 		for slot in history:
 			var entries: Array = history[slot]
 			var last: Array = entries[-1]
-			if last.size() == 3 or not smooth(last[1]): continue
-			if last[0] <= clock[1]: settle(subscriber, slot, fields[slot], history, clock[1])
-			else: sample(subscriber, fields[slot], entries, clock[1])
+			if last.size() == 3: continue
+			var kind: int = typeof(last[1])
+			if kind != TYPE_VECTOR3 and kind != TYPE_TRANSFORM and kind != TYPE_REAL: continue
+			if last[0] <= render:
+				settle(subscriber, slot, fields[slot], history, render)
+				continue
+			var before: int = -1
+			var count: int = entries.size()
+			while before + 1 < count and entries[before + 1][0] <= render: before+= 1
+			if before == -1:
+				columns[slot][subscriber] = entries[0][1]
+				continue
+			var a: Array = entries[before]
+			var b: Array = entries[before + 1]
+			var weight: float = (render - a[0])/float(b[0] - a[0])
+			columns[slot][subscriber] = a[1].interpolate_with(b[1], weight) if kind == TYPE_TRANSFORM else lerp(a[1], b[1], weight)
+			for k in before: entries.pop_front()
 
 func settle(entity: int, slot: int, field: GDScript, history: Dictionary, render: float) -> void:
 	var entries: Array = history[slot]
@@ -59,15 +75,3 @@ func settle(entity: int, slot: int, field: GDScript, history: Dictionary, render
 	last.append(true)
 	entries.resize(0)
 	entries.append(last)
-
-func sample(entity: int, field: GDScript, entries: Array, render: float) -> void:
-	var before: int = -1
-	for i in entries.size():
-		if entries[i][0] <= render: before = i
-	if before == -1:
-		tables[field][entity] = entries[0][1]
-		return
-	var a: Array = entries[before]
-	var b: Array = entries[before + 1]
-	tables[field][entity] = blend(a[1], b[1], (render - a[0])/float(b[0] - a[0]))
-	for i in before: entries.pop_front()

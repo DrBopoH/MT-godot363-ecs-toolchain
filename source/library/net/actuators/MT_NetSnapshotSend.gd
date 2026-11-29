@@ -11,106 +11,138 @@ const EPSILON: float = 0.01
 var events: Array = []
 var tick: int = 0
 var step: float = 0.0
-var sent: Dictionary = {}
-var based: Dictionary = {}
 var links: Array = []
+var kinds: Array = []
+var columns: Array = []
+var sent: Array = []
+var based: Array = []
 var motion: Array = [-1, -1]
 
 
 func enter(entity: int) -> void:
+	learn()
 	tables[MT_NetId][entity] = tables[MT_NetIssued][id]
 	tables[MT_NetIssued][id]+= 1
-	events.append(appear(entity))
-	remember(entity, values(entity))
+	if based.size() <= entity:
+		based.resize(columns[0].size())
+		for record in sent: record.resize(columns[0].size())
+	var pairs: Array = values(entity)
+	events.append([MT_NetWire.APPEAR, tables[MT_NetId][entity], pairs, tick])
+	for pair in pairs: sent[pair[0]][entity] = pair[1]
+	based[entity] = tick
 
 func exit(entity: int) -> void:
 	events.append([MT_NetWire.VANISH, tables[MT_NetId][entity]])
-	sent.erase(entity)
-	based.erase(entity)
+	for record in sent: record[entity] = null
 
 
-func appear(entity: int) -> Array: return [MT_NetWire.APPEAR, tables[MT_NetId][entity], values(entity), tick]
+func learn() -> void:
+	var fields: Array = tables[MT_NetFields][id]
+	if columns.size() == fields.size(): return
+	links = []
+	kinds = []
+	columns = []
+	sent = []
+	for field in fields:
+		links.append(field.get_base_script() == Link)
+		var kind: int = TYPE_NIL
+		for property in field.get_script_property_list():
+			if property.name == "value": kind = property.type
+		kinds.append(kind)
+		columns.append(tables[field])
+		var record: Array = []
+		record.resize(tables[field].size())
+		sent.append(record)
+	based.resize(columns[0].size() if not columns.empty() else 0)
+	motion = [fields.find(MT_Position), fields.find(MT_Velocity)]
+	if motion[0] == -1: motion[1] = -1
 
 func values(entity: int) -> Array:
-	var fields: Array = tables[MT_NetFields][id]
-	if links.size() != fields.size(): learn(fields)
+	var ids: Array = tables[MT_NetId]
 	var result: Array = []
-	for slot in fields.size():
-		var value = tables[fields[slot]][entity]
+	for slot in columns.size():
+		var value = columns[slot][entity]
 		if value == null: continue
-		if links[slot]: value = tables[MT_NetId][value]
+		if links[slot]: value = ids[value]
 		result.append([slot, value])
 	return result
-
-func learn(fields: Array) -> void:
-	links = []
-	for field in fields: links.append(field.get_base_script() == Link)
-	motion = [fields.find(MT_Position), fields.find(MT_Velocity)]
-
-func remember(entity: int, pairs: Array) -> void:
-	var record: Dictionary = sent.get(entity, {})
-	for pair in pairs:
-		record[pair[0]] = pair[1]
-		if pair[0] == motion[0]: based[entity] = tick
-	sent[entity] = record
-
-
-func changes(entity: int) -> Array:
-	var fields: Array = tables[MT_NetFields][id]
-	var record: Dictionary = sent[entity]
-	var refresh: bool = (tick + entity)%REFRESH == 0
-	var moved: bool = refresh or drifted(entity, record)
-	var result: Array = []
-	for slot in fields.size():
-		var value = tables[fields[slot]][entity]
-		if value == null: continue
-		if slot == motion[0] or slot == motion[1]:
-			if moved: result.append([slot, value])
-			continue
-		if links[slot]: value = tables[MT_NetId][value]
-		if refresh or not record.has(slot) or differs(record[slot], value): result.append([slot, value])
-	return result
-
-func drifted(entity: int, record: Dictionary) -> bool:
-	if motion[0] == -1: return false
-	var position = tables[MT_Position][entity]
-	if position == null: return false
-	if not record.has(motion[0]): return true
-	var velocity = tables[MT_Velocity][entity] if motion[1] != -1 else null
-	if (velocity != null) != record.has(motion[1]): return true
-	var guess: Vector3 = record[motion[0]]
-	if velocity != null: guess+= record[motion[1]]*step*(tick - based[entity])
-	return guess.distance_to(position) > EPSILON
-
-func differs(a, b) -> bool:
-	if typeof(a) != typeof(b): return true
-	match typeof(a):
-		TYPE_VECTOR3: return a.distance_to(b) > EPSILON
-		TYPE_TRANSFORM: return a.origin.distance_to(b.origin) > EPSILON or not a.basis.is_equal_approx(b.basis)
-		TYPE_REAL: return abs(a - b) > EPSILON
-	return a != b
 
 
 func update(delta: float) -> void:
 	step = delta
+	learn()
 	var wire: Array = tables[MT_NetWire][id]
+	var ids: Array = tables[MT_NetId]
 	for packet in wire[MT_NetWire.INBOX]:
 		for message in packet:
 			if message[0] != MT_NetWire.JOIN: continue
 			var burst: Array = []
-			for subscriber in subscribers: burst.append(appear(subscriber))
+			for subscriber in subscribers: burst.append([MT_NetWire.APPEAR, ids[subscriber], values(subscriber), tick])
 			wire[MT_NetWire.OUTBOX].append([message[1], true, burst])
 	wire[MT_NetWire.INBOX].clear()
 	if not events.empty(): wire[MT_NetWire.OUTBOX].append([MT_NetWire.EVERYONE, true, events.duplicate()])
 	events.clear()
 	tick+= 1
+	var changed: Dictionary = {}
+	if motion[0] != -1: moves(changed)
+	for slot in columns.size():
+		if slot == motion[0] or slot == motion[1]: continue
+		scan(slot, changed, ids)
 	var state: Array = [[MT_NetWire.TICK, tick]]
 	for subscriber in subscribers:
-		var pairs: Array = changes(subscriber)
-		if pairs.empty(): continue
-		remember(subscriber, pairs)
-		state.append([MT_NetWire.STATE, tables[MT_NetId][subscriber], pairs, tick])
+		if not changed.has(subscriber): continue
+		state.append([MT_NetWire.STATE, ids[subscriber], changed[subscriber], tick])
 		if state.size() == CHUNK:
 			wire[MT_NetWire.OUTBOX].append([MT_NetWire.EVERYONE, false, state])
 			state = []
 	if not state.empty(): wire[MT_NetWire.OUTBOX].append([MT_NetWire.EVERYONE, false, state])
+
+func moves(changed: Dictionary) -> void:
+	var at: int = motion[0]
+	var by: int = motion[1]
+	var positions: Array = columns[at]
+	var known: Array = sent[at]
+	var velocities: Array = columns[by] if by != -1 else []
+	var heard: Array = sent[by] if by != -1 else []
+	for subscriber in subscribers:
+		var position = positions[subscriber]
+		if position == null: continue
+		var velocity = velocities[subscriber] if by != -1 else null
+		var guess = known[subscriber]
+		var moved: bool = guess == null or (tick + subscriber)%REFRESH == 0
+		if not moved:
+			var last = heard[subscriber] if by != -1 else null
+			if (velocity != null) != (last != null): moved = true
+			else:
+				if last != null: guess+= last*step*(tick - based[subscriber])
+				moved = guess.distance_to(position) > EPSILON
+		if not moved: continue
+		known[subscriber] = position
+		based[subscriber] = tick
+		var pairs: Array = [[at, position]]
+		if velocity != null:
+			heard[subscriber] = velocity
+			pairs.append([by, velocity])
+		changed[subscriber] = pairs
+
+func scan(slot: int, changed: Dictionary, ids: Array) -> void:
+	var column: Array = columns[slot]
+	var record: Array = sent[slot]
+	var link: bool = links[slot]
+	var kind: int = kinds[slot]
+	for subscriber in subscribers:
+		var value = column[subscriber]
+		if value == null: continue
+		if link: value = ids[value]
+		var last = record[subscriber]
+		var send: bool = last == null or (tick + subscriber)%REFRESH == 0
+		if not send:
+			match kind:
+				TYPE_VECTOR3: send = last.distance_to(value) > EPSILON
+				TYPE_TRANSFORM: send = last.origin.distance_to(value.origin) > EPSILON or not last.basis.is_equal_approx(value.basis)
+				TYPE_REAL: send = abs(last - value) > EPSILON
+				_: send = typeof(last) != typeof(value) or last != value
+		if not send: continue
+		record[subscriber] = value
+		if changed.has(subscriber): changed[subscriber].append([slot, value])
+		else: changed[subscriber] = [[slot, value]]

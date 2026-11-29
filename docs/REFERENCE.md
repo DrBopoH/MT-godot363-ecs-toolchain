@@ -1,6 +1,6 @@
 # REFERENCE — справочник MT-godot363-ecs-toolchain
 
-Для того, кто пишет зерно, кассету или систему, и для заморозки имён на шаге 8. По состоянию на v1.7.4 (имена заморожены); путь класса — `source/library/<модуль>/<роль>/<Класс>.gd` (ядро — `source/`, кассеты — `content/cassettes/`).
+Для того, кто пишет зерно, кассету или систему, и для заморозки имён на шаге 8. По состоянию на v1.7.5 (имена заморожены); путь класса — `source/library/<модуль>/<роль>/<Класс>.gd` (ядро — `source/`, кассеты — `content/cassettes/`).
 Устройство и причины — [ARCHITECTURE.md](ARCHITECTURE.md); модули и зависимости — [PROJECT-GRAPH.md](PROJECT-GRAPH.md). Разделы идут по модулям реестра снизу вверх.
 
 Обозначения в таблицах систем: **needs** — подписка, **owns** — данные системы, **uses** — прочие таблицы; роль: P — provider, D — driver, A — actuator; ⏸ — работает на паузе (`always()`).
@@ -36,7 +36,7 @@
 | Класс | Члены |
 |---|---|
 | `Pipeline` | `positions` (семейство → индекс), `systems`; `open`, `close`, `swap`, `update(delta, paused)` |
-| `Composer` | `components`, `requests`; `flush`, `spawn([компоненты]) -> id`, `add(id, компонент)`, `remove(id, Компонент)`, `kill(id)`, `adopt(система)`, `fits`, `subscribe`, `unsubscribe` |
+| `Composer` | `components`, `requests`; `flush`, `spawn([компоненты]) -> id`, `add(id, компонент)`, `remove(id, Компонент)`, `kill(id)`, `bury({id: true})` (смерть пачкой: ссылки снимаются одним проходом), `adopt(система)`, `fits`, `subscribe`, `unsubscribe` |
 | `Components` | `tables` (Компонент → массив), `count`, `free`, `capacity` (1024, удваивается), `links`; `declare(Компонент)`, `table(Компонент)`, `spawn`, `release` |
 | `Functor` | `id`, `subscribers`, `tables`, `requests`; переопределяемые `needs`, `owns`, `uses`, `always`, `update(delta)`, `enter(id)`, `exit(id)` |
 | `Requests` | `spawning` (`[[компоненты]]`), `appearing` (`[[id, компонент]]`), `dying` (`[id]`), `inputs` (`[[канал, намерение, значение]]`) |
@@ -335,7 +335,7 @@
 | `MT_Reconciliation` / `MT_NetReconcile` | D | `MT_Predicted`, `MT_NetHistory`, `MT_NetTrail`, `MT_Position` | `MT_NetWire`, `MT_NetFields`, `MT_Corrections` | `MT_Acked`, `MT_Orientation` | сверка своей сущности на подтверждённом SEQ |
 | `MT_NetTransmission` / `MT_NetSnapshotSend` | A | `MT_NetId` | `MT_NetWire`, `MT_NetIssued`, `MT_NetFields` | поля | APPEAR/STATE/VANISH/TICK; новому пиру — весь мир |
 
-Константы `MT_NetSnapshotSend`: `CHUNK` 8, `REFRESH` 60, `EPSILON` 0.01. Статические `MT_NetInterpolate`: `smooth(значение)`, `at(записи, момент)`, `reckon(положения, скорости, момент, шаг)`, `blend(a, b, вес)`.
+Константы `MT_NetSnapshotSend`: `CHUNK` 8, `REFRESH` 60, `EPSILON` 0.01. Статические `MT_NetInterpolate`: `smooth(значение)`, `at(записи, момент)`, `reckon(положения, скорости, момент, шаг)`.
 
 ## pilot
 
