@@ -18,7 +18,7 @@ class Tag:
 	var value: bool
 	func _init(_value: bool) -> void: value = _value
 
-class Aim:
+class Mark:
 	extends Link
 	var value: int
 	func _init(_value: int) -> void: value = _value
@@ -26,8 +26,8 @@ class Aim:
 class Chase:
 	extends Functor
 	var released: Array = []
-	func needs() -> Array: return [Pos, Aim]
-	func exit(id: int) -> void: released.append([id, tables[Pos][tables[Aim][id]]])
+	func needs() -> Array: return [Pos, Mark]
+	func exit(id: int) -> void: released.append([id, tables[Pos][tables[Mark][id]]])
 
 class Bang:
 	extends Reference
@@ -204,12 +204,12 @@ func test_killing_a_target_cuts_links_to_it_first() -> bool:
 	var scheduler: Scheduler = Scheduler.new()
 	var chase: Chase = scheduler.open(Chase, [])
 	var anchor: int = scheduler.composer.spawn([Pos.new(4.0)])
-	var body: int = scheduler.composer.spawn([Pos.new(0.0), Aim.new(anchor)])
+	var body: int = scheduler.composer.spawn([Pos.new(0.0), Mark.new(anchor)])
 	var bystander: int = scheduler.composer.spawn([Pos.new(1.0)])
 	var linked: bool = chase.subscribers == [body]
 	scheduler.composer.kill(anchor)
 	var reborn: int = scheduler.composer.spawn([Pos.new(9.0)])
-	return linked and chase.released == [[body, 4.0]] and chase.subscribers.empty() and scheduler.composer.components.table(Aim)[body] == null and scheduler.composer.components.table(Pos)[body] == 0.0 and reborn == anchor
+	return linked and chase.released == [[body, 4.0]] and chase.subscribers.empty() and scheduler.composer.components.table(Mark)[body] == null and scheduler.composer.components.table(Pos)[body] == 0.0 and reborn == anchor
 
 func test_tables_double_when_ids_run_out() -> bool:
 	var scheduler: Scheduler = Scheduler.new()
@@ -318,7 +318,7 @@ func test_find_and_family_and_ambient() -> bool:
 	scheduler.open(Instancer, [])
 	var placed: bool = scheduler.find(Root) == root and scheduler.pipeline.positions.has(Embodiment)
 	root.free()
-	return grav == 1.0 and placed and scheduler.find(Aim) == null
+	return grav == 1.0 and placed and scheduler.find(Mark) == null
 
 func test_intents_numbered_by_declaration() -> bool:
 	var host: Scheduler = Scheduler.new()

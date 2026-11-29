@@ -1,11 +1,11 @@
 # REFERENCE — справочник MT-godot363-ecs-toolchain
 
-Для того, кто пишет зерно, кассету или систему, и для заморозки имён на шаге 8. По состоянию на v1.6.6 (Build 6 alpha).
+Для того, кто пишет зерно, кассету или систему, и для заморозки имён на шаге 8. По состоянию на v1.7.2 (имена заморожены); путь класса — `source/library/<модуль>/<роль>/<Класс>.gd` (ядро — `source/`, кассеты — `content/cassettes/`).
 Устройство и причины — [ARCHITECTURE.md](ARCHITECTURE.md); модули и зависимости — [PROJECT-GRAPH.md](PROJECT-GRAPH.md). Разделы идут по модулям реестра снизу вверх.
 
 Обозначения в таблицах систем: **needs** — подписка, **owns** — данные системы, **uses** — прочие таблицы; роль: P — provider, D — driver, A — actuator; ⏸ — работает на паузе (`always()`).
 
-Содержание: [core](#core) · [blueprint](#blueprint) · [journal](#journal) · [input](#input) · [motion](#motion) · [console](#консоль) · [life](#life) · [render](#render) · [net](#net) · [pilot](#pilot) · [grab](#grab) · [seats](#seats) · [netconsole](#netconsole) · [examples](#examples)
+Содержание: [core](#core) · [time](#time) · [blueprint](#blueprint) · [journal](#journal) · [input](#input) · [motion](#motion) · [console](#консоль) · [life](#life) · [render](#render) · [net](#net) · [pilot](#pilot) · [grab](#grab) · [seats](#seats) · [netconsole](#netconsole) · [examples](#examples)
 
 ## core
 
@@ -49,17 +49,25 @@
 |---|---|---|
 | `Root` | `Node` | узел, куда добавляются экземпляры сцен; заполняется из окружения |
 | `Transient` | `bool` | одноразовая сущность (событие) |
+| `Proxy` | `Spatial` | узел сущности |
 
 | Семейство / реализация | Роль | needs | owns | uses | Поведение |
 |---|---|---|---|---|---|
 | `Transience` / `OneTick` | D ⏸ | `Transient` | — | — | убивает подписчиков в следующем тике после рождения |
+
+## time
+
+| Компонент | value | Смысл |
+|---|---|---|
+| `Interval` | `float` | период, с |
+| `Countdown` | `float` | до следующего срабатывания, с |
 
 ## blueprint
 
 | Класс | Что делает |
 |---|---|
 | `Blueprint` | ресурс со списком носителей; при обходе (`for c in blueprint`) массивы и словари копируются |
-| `BlueprintLoader` | загрузчик `*.blueprint` (JSON: имя класса → значение); `decode(Компонент, raw)` по типу `value`: `Vector3` из `[x, y, z]`, `int`, `float`, `bool`, ресурс по пути, прочее как есть |
+| `BlueprintLoader` | загрузчик `*.blueprint` (JSON: имя класса → значение); статическая `decode(Компонент, raw)` по типу `value`: `Vector3` из `[x, y, z]`, `int`, `float`, `bool`, ресурс по пути, прочее как есть |
 | `BlueprintSaver` | обратная запись; `Vector3` → массив, ресурс → путь |
 
 | Компонент | value | Смысл |
@@ -76,8 +84,8 @@
 
 | Семейство / реализация | Роль | needs | owns | uses | Поведение |
 |---|---|---|---|---|---|
-| `Journaling` / `FileJournal` | A | `Note` | `Journal`, `JournalFile` | — | запись в кольцо и строкой в файл (`мс УРОВЕНЬ текст`) |
-| `Echoing` / `PrintNotes` | A | `Note` | — | — | печать в терминал (`мс текст`) |
+| `Transcription` / `FileJournal` | A | `Note` | `Journal`, `JournalFile` | — | запись в кольцо и строкой в файл (`мс УРОВЕНЬ текст`) |
+| `Echo` / `PrintNotes` | A | `Note` | — | — | печать в терминал (`мс текст`) |
 
 ## input
 
@@ -105,7 +113,7 @@
 | `Bindings` | `Dictionary` | имя намерения → список клавиш |
 | `Zones` | `Array` | зоны касания |
 | `Durations` | `Dictionary` | намерение → секунд удержания |
-| `Clicked`, `Holding` | `int` | биты: короткий клик в этом тике / удержание дольше порога |
+| `Clicked`, `Sustained` | `int` | биты: короткий клик в этом тике / удержание дольше порога |
 | `Mask` | `int` | биты намерений, которые различает `Resolver` |
 | `Threshold` | `float` | порог удержания, с |
 | `Direction` | `Vector3` | направление из намерений (−1…1 по осям) |
@@ -116,7 +124,7 @@
 | Семейство / реализация | Роль | needs | owns | uses | Поведение |
 |---|---|---|---|---|---|
 | `Intention` / `Latch` | P | `Controlled`, `Held`, `Pressed`, `Released`, `Axes` | — | — | раскладывает `Requests.inputs` по каналу; отпускание в тике нажатия переносит на следующий тик |
-| `Resolution` / `Resolver` | D | `Held`, `Released`, `Durations`, `Clicked`, `Holding` | `Mask`, `Threshold` | — | клик против удержания по порогу |
+| `Resolution` / `Resolver` | D | `Held`, `Released`, `Durations`, `Clicked`, `Sustained` | `Mask`, `Threshold` | — | клик против удержания по порогу |
 | `Conversion` / `DirectionFromIntents` | D | `Held`, `Direction` | `Directions` | — | биты → `Direction` |
 
 ## motion
@@ -138,9 +146,9 @@
 | `Thrust` / `DirectThrust` | D | `Direction`, `Speed`, `Velocity` | — | `Orientation` | скорость = направление·скорость в мировых осях |
 | `Thrust` / `LocalThrust` | D | то же | — | `Orientation` | то же в осях сущности по горизонтали |
 | `Movement` / `LinearMovement` | D | `Position`, `Velocity` | — | — | `Position += Velocity·dt` |
-| `Looking` / `RelativeEuler` | D | `Axes`, `Orientation` | `Trigger`, `Sensitivity`, `PitchLimits` | — | поворот по оси `Trigger`, наклон в пределах |
-| `Orbiting` / `CircleOrbit` | D | `Orbit`, `Speed`, `Position`, `Orientation` | — | — | движение по кругу вокруг центра лицом к нему |
-| `Following` / `AnchorFollow` | D | `Position`, `Target`, `Offset` | — | — | положение = цель + смещение |
+| `Look` / `RelativeEuler` | D | `Axes`, `Orientation` | `Trigger`, `Sensitivity`, `PitchLimits` | — | поворот по оси `Trigger`, наклон в пределах |
+| `Revolution` / `CircleOrbit` | D | `Orbit`, `Speed`, `Position`, `Orientation` | — | — | движение по кругу вокруг центра лицом к нему |
+| `Attachment` / `AnchorFollow` | D | `Position`, `Target`, `Offset` | — | — | положение = цель + смещение |
 
 ## Консоль
 
@@ -165,7 +173,7 @@
 
 | Семейство / реализация | Роль | needs | owns | uses | Поведение |
 |---|---|---|---|---|---|
-| `Commanding` / `ConsoleCommands` | P ⏸ | — | `ConsoleWire` | — | строки → `[Command, Transient]` |
+| `Interpretation` / `ConsoleCommands` | P ⏸ | — | `ConsoleWire` | — | строки → `[Command, Transient]` |
 | `ConsoleSession` | D | `Command` | `ConsoleWire`, `Usage` | `Journal` | `help`, `who`, `quit`, `log`, `tail` |
 | `ConsolePipeline` | D | `Command` | `ConsoleWire`, `Usage`, `Deck` | — | `systems`, `cassettes`, `count`, `query`, `inspect`, `find` |
 | `ConsoleDebug` | D | `Command` | `ConsoleWire`, `Usage`, `Deck` | — | команды отладки |
@@ -175,10 +183,13 @@
 
 ### Кассеты
 
+Декларации лежат в `content/cassettes/` (модуль `cassettes`).
+
 | Кассета | Открывает |
 |---|---|
 | `Console` | `ConsoleCommands`, `ConsoleSession`, `ConsolePipeline`, `ConsoleLog` и свой `ConsoleWire` |
 | `Debug` | `Console` и `ConsoleDebug` |
+| `NetConsole` | `Console` и `ConsoleNet` |
 
 ### Команды
 
@@ -214,32 +225,28 @@
 | Компонент | value | Смысл |
 |---|---|---|
 | `Lifetime` | `float` | сколько ещё жить, с |
-| `Interval` | `float` | период, с |
-| `Countdown` | `float` | до следующего срабатывания, с |
 | `Reload` | `float` | до готовности оружия, с |
 
 | Семейство / реализация | Роль | needs | owns | uses | Поведение |
 |---|---|---|---|---|---|
-| `Aging` / `Expiry` | D | `Lifetime` | — | — | убивает по истечении |
+| `Decay` / `Expiry` | D | `Lifetime` | — | — | убивает по истечении |
 | `Emission` / `Periodic` | D | — | `Interval`, `Countdown`, `Template` | — | сущность из шаблона раз в период |
-| `Launching` / `HeldLauncher` | D | `Held`, `Position`, `Orientation`, `Reload` | `Trigger`, `Interval`, `Template`, `Speed` | — | пока удержано `Trigger` и перезарядка прошла — снаряд из шаблона вперёд со скоростью |
+| `Launch` / `HeldLauncher` | D | `Held`, `Position`, `Orientation`, `Reload` | `Trigger`, `Interval`, `Template`, `Speed` | — | пока удержано `Trigger` и перезарядка прошла — снаряд из шаблона вперёд со скоростью |
 
 ## render
 
 | Компонент | value | Смысл |
 |---|---|---|
-| `Proxy` | `Spatial` | узел сущности |
 | `Scene` | `PackedScene` | из чего создать узел |
 | `Pose` | `Transform` | поза (для тел физики) |
-| `Eye` | `bool` | камера, из которой берут луч |
 
 | Семейство / реализация | Роль | needs | owns | uses | Поведение |
 |---|---|---|---|---|---|
-| `Sensing` / `PoseReader` | P | `Proxy`, `Pose` | — | — | поза узла → `Pose`; на входе ставит узел в `Pose` |
+| `Perception` / `PoseReader` | P | `Proxy`, `Pose` | — | — | поза узла → `Pose`; на входе ставит узел в `Pose` |
 | `Embodiment` / `Instancer` | A | `Scene` | `Root` | `Proxy` | экземпляр сцены под `Root` → `Proxy`; на выходе `queue_free` |
-| `Posing` / `PoseWriter` | A | `Pose`, `Proxy` | — | — | `Pose` → узел |
-| `Translator` / `DirectTranslator` | A | `Position`, `Proxy` | — | — | `Position` → `translation` |
-| `Rotator` / `DirectRotator` | A | `Orientation`, `Proxy` | — | — | `Orientation` → `rotation` |
+| `Placement` / `PoseWriter` | A | `Pose`, `Proxy` | — | — | `Pose` → узел |
+| `Displacement` / `DirectTranslator` | A | `Position`, `Proxy` | — | — | `Position` → `translation` |
+| `Rotation` / `DirectRotator` | A | `Orientation`, `Proxy` | — | — | `Orientation` → `rotation` |
 
 ## net
 
@@ -297,12 +304,12 @@
 
 | Семейство / реализация | Роль | needs | owns | uses | Поведение |
 |---|---|---|---|---|---|
-| `NetReceive` / `NetSnapshotReceive` | P | `NetId` | `NetWire`, `NetIndex`, `NetFields`, `NetClock` | поля + `NetHistory` | снимки → копии и история; ссылки на ещё не пришедших — на следующий тик |
-| `NetEvents` / `NetTransientEvents` | P | — | `NetWire` | — | EVENTS → `NetJoined`/`NetLeft`/`NetMessage` + `Transient` |
-| `Acking` / `NetAcks` | D | `Controlled`, `Acked` | `NetWire` | — | ACKS → `Acked` по каналу |
+| `NetReception` / `NetSnapshotReceive` | P | `NetId` | `NetWire`, `NetIndex`, `NetFields`, `NetClock` | поля + `NetHistory` | снимки → копии и история; ссылки на ещё не пришедших — на следующий тик |
+| `NetDispatch` / `NetTransientEvents` | P | — | `NetWire` | — | EVENTS → `NetJoined`/`NetLeft`/`NetMessage` + `Transient` |
+| `Acknowledgement` / `NetAcks` | D | `Controlled`, `Acked` | `NetWire` | — | ACKS → `Acked` по каналу |
 | `Interpolation` / `NetInterpolate` | D | `NetHistory` | `NetClock`, `NetDelay`, `NetFields` | поля + `Predicted` | показ на `NetDelay` позади; после последнего снимка — одно значение и передача движению |
 | `Reconciliation` / `NetReconcile` | D | `Predicted`, `NetHistory`, `NetTrail`, `Position` | `NetWire`, `NetFields`, `Corrections` | `Acked`, `Orientation` | сверка своей сущности на подтверждённом SEQ |
-| `NetSend` / `NetSnapshotSend` | A | `NetId` | `NetWire`, `NetIssued`, `NetFields` | поля | APPEAR/STATE/VANISH/TICK; новому пиру — весь мир |
+| `NetTransmission` / `NetSnapshotSend` | A | `NetId` | `NetWire`, `NetIssued`, `NetFields` | поля | APPEAR/STATE/VANISH/TICK; новому пиру — весь мир |
 
 Константы `NetSnapshotSend`: `CHUNK` 8, `REFRESH` 60, `EPSILON` 0.01. Статические `NetInterpolate`: `smooth(значение)`, `at(записи, момент)`, `reckon(положения, скорости, момент, шаг)`, `blend(a, b, вес)`.
 
@@ -315,24 +322,25 @@
 
 | Семейство / реализация | Роль | needs | owns | uses | Поведение |
 |---|---|---|---|---|---|
-| `Piloting` / `WanderPilot` | D | `Controlled`, `Held`, `Countdown` | `Moves`, `Interval`, `Rng` | — | раз в 0.5–1.5 интервала отпускает удержанные ходы и жмёт случайный набор (ход 70 %, поворот 50 %, дополнительное 30 %) через `Requests.inputs` |
+| `Autopilot` / `WanderPilot` | D | `Controlled`, `Held`, `Countdown` | `Moves`, `Interval`, `Rng` | — | раз в 0.5–1.5 интервала отпускает удержанные ходы и жмёт случайный набор (ход 70 %, поворот 50 %, дополнительное 30 %) через `Requests.inputs` |
 
 ## grab
 
 | Компонент | value | Смысл |
 |---|---|---|
-| `Holder` | `int` (ссылка) | кто держит (камера) |
-| `Holds` | `int` (ссылка) | что держит (тело) |
+| `Eye` | `bool` | камера, из которой берут луч |
+| `Grabber` | `int` (ссылка) | кто держит (камера) |
+| `Grabbed` | `int` (ссылка) | что держит (тело) |
 | `Grip` | `Vector3` | точка хвата в осях тела |
 | `Reach` | `float` | дальность хвата |
 | `Strength` | `float` | жёсткость пружины на единицу массы |
 
 | Семейство / реализация | Роль | needs | owns | uses | Поведение |
 |---|---|---|---|---|---|
-| `Picking` / `RaycastPicker` | P | `Pressed`, `Released`, `Proxy`, `Eye` | `Trigger` | `Holder` | луч из камеры по `Trigger`: попадание в `RigidBody` → сущность хвата; отпускание — убить хват |
-| `Pointing` / `CursorAnchor` | P | `Holder`, `Reach`, `Position` | — | `Proxy` | точка под курсором на дальности → `Position` хвата |
-| `Springing` / `SpringFollow` | A | `Holds`, `Grip`, `Position` | `Strength` | `Proxy` | критически демпфированная пружина силой |
-| `Springing` / `ImpulseSpringFollow` | A | то же | `Strength` | `Proxy` | то же импульсом |
+| `Capture` / `RaycastPicker` | P | `Pressed`, `Released`, `Proxy`, `Eye` | `Trigger` | `Grabber` | луч из камеры по `Trigger`: попадание в `RigidBody` → сущность хвата; отпускание — убить хват |
+| `Aim` / `CursorAnchor` | P | `Grabber`, `Reach`, `Position` | — | `Proxy` | точка под курсором на дальности → `Position` хвата |
+| `Traction` / `SpringFollow` | A | `Grabbed`, `Grip`, `Position` | `Strength` | `Proxy` | критически демпфированная пружина силой |
+| `Traction` / `ImpulseSpringFollow` | A | то же | `Strength` | `Proxy` | то же импульсом |
 
 ## seats
 
@@ -343,9 +351,9 @@
 
 | Семейство / реализация | Роль | needs | owns | uses | Поведение |
 |---|---|---|---|---|---|
-| `Seating` / `TemplateSeat` | D | `NetJoined` | `Template` | — | на входе — аватар из шаблона с `Controlled` и `Player` |
-| `Seatkeeping` / `ControlledSeats` | D | `Controlled`, `Player` | `Seats` | — | ведёт `Seats` (боты без `Player` не попадают) |
-| `Unseating` / `NetUnseat` | D | `NetLeft` | `Seats` | — | на выходе убивает аватар |
+| `Embarkation` / `TemplateSeat` | D | `NetJoined` | `Template` | — | на входе — аватар из шаблона с `Controlled` и `Player` |
+| `Tally` / `ControlledTally` | D | `Controlled`, `Player` | `Seats` | — | ведёт `Seats` (боты без `Player` не попадают) |
+| `Disembarkation` / `NetDisembark` | D | `NetLeft` | `Seats` | — | на выходе убивает аватар |
 
 ## netconsole
 
@@ -353,7 +361,7 @@
 |---|---|---|---|---|---|
 | `ConsoleNet` | D | `Command` | `ConsoleWire`, `Usage`, `NetWire`, `Seats` | `Player` | `peers`, `kick <пир> [причина]` (CLOSE пиру), `say <текст>` (MESSAGE `{"say": текст}` всем) |
 
-Кассета `NetConsole` = `Console` + `ConsoleNet`; `NetWire` и `Seats` берёт из уже открытых систем (`deck.find`), поэтому включается после сети и мест.
+Кассета `NetConsole` (`content/cassettes/`) = `Console` + `ConsoleNet`; `NetWire` и `Seats` берёт из уже открытых систем (`deck.find`), поэтому включается после сети и мест.
 
 ## examples
 

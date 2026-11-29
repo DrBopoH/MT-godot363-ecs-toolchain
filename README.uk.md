@@ -85,7 +85,7 @@ func _physics_process(delta: float) -> void: deck.update(delta)
 ## Система
 
 ```gdscript
-class_name Aging
+class_name Decay
 extends Functor
 
 
@@ -94,7 +94,7 @@ func needs() -> Array: return [Lifetime]
 
 ```gdscript
 class_name Expiry
-extends Aging
+extends Decay
 
 
 func update(delta: float) -> void:
@@ -109,7 +109,7 @@ func update(delta: float) -> void:
 Сервер авторитетний; мережа стоїть за однією межею `NetWire` (вхідні й вихідні), тому ті самі системи працюють на петлі в тестах і на ENet у грі.
 `NetId` позначає сутність для реплікації, `NetFields` перелічує компоненти, що передаються. Поява і зникнення йдуть надійно; значення — лише коли клієнт не вгадає їх сам: `Position` — коли вона відходить від `Position + Velocity·dt`, решта — при зміні, кожна сутність повністю раз на секунду.
 Клієнт показує чужі сутності на кілька тіків позаду (`NetInterpolate`) і передбачає свою, звіряючи її із сервером на підтвердженому вводі (`NetReconcile`).
-Адаптери: `NetLink` опитує будь-який `NetworkedMultiplayerPeer`, `NetHost` допускає пірів за квитком (`NetTicket`, `HMACTicket`), `NetGuest` надсилає наміри й повідомляє інтерфейс про закритий або втрачений хост. Адаптери не викликають код гри: входи, виходи й повідомлення лягають у `NetWire` і стають сутностями на один тік (`NetJoined`, `NetLeft`, `NetMessage`), на які підписується будь-яка система; місця (`TemplateSeat`, `ControlledSeats`, `NetUnseat`) дають кожному піру аватар і забирають його.
+Адаптери: `NetLink` опитує будь-який `NetworkedMultiplayerPeer`, `NetHost` допускає пірів за квитком (`NetTicket`, `HMACTicket`), `NetGuest` надсилає наміри й повідомляє інтерфейс про закритий або втрачений хост. Адаптери не викликають код гри: входи, виходи й повідомлення лягають у `NetWire` і стають сутностями на один тік (`NetJoined`, `NetLeft`, `NetMessage`), на які підписується будь-яка система; місця (`TemplateSeat`, `ControlledTally`, `NetDisembark`) дають кожному піру аватар і забирають його.
 
 ## Консоль
 
@@ -154,14 +154,15 @@ func _physics_process(delta: float) -> void:
 ## Структура
 
 ```
-source/        бібліотека: ядро і базовий набір (components/, systems/providers|drivers|actuators, adapters/, cassettes/)
-content/       дані, blueprints
+source/        ядро (Scheduler, Functor, Cassette… і його components/, drivers/)
+source/library/<модуль>/   базовий набір за модулями (time, blueprint, journal, input, motion, life, pilot, render, grab, net, seats, console, netconsole), усередині: components/, adapters/, providers/, drivers/, actuators/
+content/       дані й склади: blueprints/, settings/, cassettes/ (Console, Debug, NetConsole)
 examples/      стенди (stand_motion, dispenser, keyboard, look, grab, net, bench) і тести (examples/tests/seed.tscn)
 ```
 
 ## Плани
 
-Заморожування імен і розкладка `source/` і `content/` за доменами перед підключенням фреймворку в Overlive сабмодулем; полірування мережі (ціна надсилання, сплески на старті прогону, наздоганяння вводу).
+Деталі з prototype1 (OrbitLever, RaycastClamp, RangeStep) і полірування мережі (ціна надсилання, сплески на старті прогону, наздоганяння вводу) перед підключенням фреймворку в Overlive сабмодулем.
 
 ## Зміни
 

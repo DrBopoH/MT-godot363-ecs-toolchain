@@ -9,6 +9,11 @@ Versions follow the sky scheme `vR.sB.C`: `a` marks an alpha build, `B` is the b
 Added
 - `docs/`: `ARCHITECTURE.md` (principles, tick, subsystems, invariants, recipes), `PROJECT-GRAPH.md` (module registry with dependencies, levels, seed and open questions for the name freeze), `REFERENCE.md` (every class, component, system, adapter, cassette, console command and network message), in Russian.
 
+Changed
+- Name freeze and layout by module, breaking: the core stays in `source/`, the base set moves to `source/library/<module>/<role>/` (time, blueprint, journal, input, motion, life, pilot, render, grab, net, seats, console, netconsole), the library cassettes `Console`, `Debug`, `NetConsole` are compositions in `content/cassettes/`. `Countdown` and `Interval` form the `time` module, `Proxy` joins the core, `Eye` joins grab, `BlueprintLoader.decode` is static.
+- Families are process nouns: `Journaling` → `Transcription`, `Echoing` → `Echo`, `Looking` → `Look`, `Orbiting` → `Revolution`, `Following` → `Attachment`, `Aging` → `Decay`, `Launching` → `Launch`, `Piloting` → `Autopilot`, `Sensing` → `Perception`, `Posing` → `Placement`, `Translator` → `Displacement`, `Rotator` → `Rotation`, `Picking` → `Capture`, `Pointing` → `Aim`, `Springing` → `Traction`, `NetReceive` → `NetReception`, `NetSend` → `NetTransmission`, `NetEvents` → `NetDispatch`, `Acking` → `Acknowledgement`, `Seating` → `Embarkation`, `Unseating` → `Disembarkation`, `Seatkeeping` → `Tally`, `Commanding` → `Interpretation`.
+- Components and implementations: `Holding` → `Sustained`, `Holder` → `Grabber`, `Holds` → `Grabbed`, `NetUnseat` → `NetDisembark`, `ControlledSeats` → `ControlledTally`.
+
 ## Build 6 alpha — Cassettes and runtime console (v1.a6.7)
 
 Added

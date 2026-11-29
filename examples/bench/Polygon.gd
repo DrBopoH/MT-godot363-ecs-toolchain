@@ -146,7 +146,7 @@ class Phases:
 		var rng: RandomNumberGenerator = tables[Rng][id]
 		channel+= 1
 		return [Kind.new(BOT), Scene.new(SCENES[BOT]), Controlled.new(channel), Held.new(0), Pressed.new(0), Released.new(0), Axes.new({}),
-			Durations.new({}), Clicked.new(0), Holding.new(0), Direction.new(Vector3.ZERO), Speed.new(4.0), Velocity.new(Vector3.ZERO),
+			Durations.new({}), Clicked.new(0), Sustained.new(0), Direction.new(Vector3.ZERO), Speed.new(4.0), Velocity.new(Vector3.ZERO),
 			Position.new(Vector3(rng.randf_range(-ARENA, ARENA), 0.5, rng.randf_range(-ARENA, ARENA))), Orientation.new(Vector3(0, rng.randf_range(-PI, PI), 0)),
 			Reload.new(0.0), Countdown.new(0.0), NetId.new(0)]
 	func body() -> Array:
@@ -156,7 +156,7 @@ class Phases:
 	func note(level: int, text: String) -> void: requests.spawning.append(Journal.entry(level, text))
 	static func pilot() -> Array:
 		return [Kind.new(PILOT), Held.new(0), Pressed.new(0), Released.new(0), Axes.new({}),
-			Durations.new({}), Clicked.new(0), Holding.new(0), Direction.new(Vector3.ZERO), Speed.new(6.0), Velocity.new(Vector3.ZERO),
+			Durations.new({}), Clicked.new(0), Sustained.new(0), Direction.new(Vector3.ZERO), Speed.new(6.0), Velocity.new(Vector3.ZERO),
 			Position.new(Vector3(0, 1.6, 12)), Orientation.new(Vector3.ZERO), Reload.new(0.0), NetId.new(0), Acked.new(0)]
 	static func replicated() -> NetFields: return NetFields.new([Kind, Position, Velocity, Orientation, Pose, Transient, Acked, Tint, Player])
 	static func seeded(value: int) -> RandomNumberGenerator:
@@ -312,7 +312,7 @@ class Adopt:
 		var own: int = tables[NetIndex][id].get(run.pilot, -1)
 		if own == -1 or tables[Proxy][own] == null: return
 		run.own = own
-		for component in [Controlled.new(0), Held.new(0), Pressed.new(0), Released.new(0), Axes.new({}), Durations.new({}), Clicked.new(0), Holding.new(0), Direction.new(Vector3.ZERO), Speed.new(6.0), Velocity.new(Vector3.ZERO), Predicted.new(true), NetTrail.new({})]:
+		for component in [Controlled.new(0), Held.new(0), Pressed.new(0), Released.new(0), Axes.new({}), Durations.new({}), Clicked.new(0), Sustained.new(0), Direction.new(Vector3.ZERO), Speed.new(6.0), Velocity.new(Vector3.ZERO), Predicted.new(true), NetTrail.new({})]:
 			requests.appearing.append([own, component])
 		var eye: Camera = SCENES[PILOT].instance()
 		eye.transform = Transform(Basis(Vector3(-0.35, 0, 0)), Vector3(0, 2.5, 5))
@@ -409,8 +409,8 @@ class Host:
 
 	func drivers(deck: Scheduler) -> void:
 		deck.open(TemplateSeat, [Template.new(Phases.pilot())])
-		deck.open(ControlledSeats, [seats])
-		deck.open(NetUnseat, [seats])
+		deck.open(ControlledTally, [seats])
+		deck.open(NetDisembark, [seats])
 		deck.open(Greet, [])
 		deck.open(Farewell, [])
 		deck.open(Paintjob, [seats])

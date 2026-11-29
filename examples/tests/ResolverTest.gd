@@ -14,13 +14,13 @@ func rig() -> Array:
 	scheduler.open(Resolver, [Mask.new(1 << FIRE), Threshold.new(0.25)])
 	var pilot: int = scheduler.composer.spawn([
 		Controlled.new(0), Held.new(0), Pressed.new(0), Released.new(0), Axes.new({}),
-		Durations.new({}), Clicked.new(0), Holding.new(0)
+		Durations.new({}), Clicked.new(0), Sustained.new(0)
 	])
 	return [scheduler, pilot]
 
 func read(scheduler: Scheduler, id: int) -> Array:
 	var tables: Dictionary = scheduler.composer.components.tables
-	return [tables[Clicked][id], tables[Holding][id]]
+	return [tables[Clicked][id], tables[Sustained][id]]
 
 
 

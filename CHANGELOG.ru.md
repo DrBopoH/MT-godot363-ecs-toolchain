@@ -9,6 +9,11 @@
 Добавлено
 - `docs/`: `ARCHITECTURE.md` (принципы, тик, подсистемы, инварианты, рецепты), `PROJECT-GRAPH.md` (реестр модулей с зависимостями, уровнями, зерном и вопросами к заморозке имён), `REFERENCE.md` (каждый класс, компонент, система, адаптер, кассета, команда консоли и сетевое сообщение).
 
+Изменено
+- Заморозка имён и раскладка по модулям, ломающая: ядро остаётся в `source/`, базовый набор переезжает в `source/library/<модуль>/<роль>/` (time, blueprint, journal, input, motion, life, pilot, render, grab, net, seats, console, netconsole), кассеты библиотеки `Console`, `Debug`, `NetConsole` — составы в `content/cassettes/`. `Countdown` и `Interval` — модуль `time`, `Proxy` — в ядре, `Eye` — в grab, `BlueprintLoader.decode` статическая.
+- Семейства — существительные-процессы: `Journaling` → `Transcription`, `Echoing` → `Echo`, `Looking` → `Look`, `Orbiting` → `Revolution`, `Following` → `Attachment`, `Aging` → `Decay`, `Launching` → `Launch`, `Piloting` → `Autopilot`, `Sensing` → `Perception`, `Posing` → `Placement`, `Translator` → `Displacement`, `Rotator` → `Rotation`, `Picking` → `Capture`, `Pointing` → `Aim`, `Springing` → `Traction`, `NetReceive` → `NetReception`, `NetSend` → `NetTransmission`, `NetEvents` → `NetDispatch`, `Acking` → `Acknowledgement`, `Seating` → `Embarkation`, `Unseating` → `Disembarkation`, `Seatkeeping` → `Tally`, `Commanding` → `Interpretation`.
+- Компоненты и реализации: `Holding` → `Sustained`, `Holder` → `Grabber`, `Holds` → `Grabbed`, `NetUnseat` → `NetDisembark`, `ControlledSeats` → `ControlledTally`.
+
 ## Build 6 alpha — Кассеты и консоль рантайма (v1.a6.7)
 
 Добавлено

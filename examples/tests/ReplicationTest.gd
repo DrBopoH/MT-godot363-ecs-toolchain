@@ -101,7 +101,7 @@ var departures: Array = []
 var messages: Array = []
 
 
-func fields() -> NetFields: return NetFields.new([Pos, Bang, Holds, Transient, Way, Position, Acked, Velocity])
+func fields() -> NetFields: return NetFields.new([Pos, Bang, Grabbed, Transient, Way, Position, Acked, Velocity])
 
 func token(player: String, match_id: String, life: int) -> String:
 	var payload: String = Marshalls.utf8_to_base64(to_json({"v": 1, "match": match_id, "player": player, "exp": OS.get_unix_time() + life}))
@@ -217,9 +217,9 @@ func test_link_points_to_replica() -> bool:
 	var side: Dictionary = join()
 	var crate: int = server.composer.spawn([Pos.new(0.0), NetId.new(0)])
 	tick(2)
-	var grip: int = server.composer.spawn([Holds.new(crate), NetId.new(0)])
+	var grip: int = server.composer.spawn([Grabbed.new(crate), NetId.new(0)])
 	tick(3)
-	var holds: Array = side.scheduler.composer.components.tables[Holds]
+	var holds: Array = side.scheduler.composer.components.tables[Grabbed]
 	var grip_copy: int = replica(side, grip)
 	var points: bool = holds[grip_copy] == replica(side, crate)
 	server.composer.kill(crate)
@@ -246,11 +246,11 @@ func test_late_join_gets_everything() -> bool:
 	var early: Dictionary = join()
 	var crate: int = server.composer.spawn([Pos.new(0.0), NetId.new(0)])
 	tick(2)
-	var grip: int = server.composer.spawn([Holds.new(crate), NetId.new(0)])
+	var grip: int = server.composer.spawn([Grabbed.new(crate), NetId.new(0)])
 	tick(6)
 	var late: Dictionary = join()
 	tick(6)
-	var holds: Array = late.scheduler.composer.components.tables[Holds]
+	var holds: Array = late.scheduler.composer.components.tables[Grabbed]
 	return late.receive.subscribers.size() == early.receive.subscribers.size() and holds[replica(late, grip)] == replica(late, crate) and late.heard.heard.empty()
 
 func test_intents_drive_server_from_client() -> bool:

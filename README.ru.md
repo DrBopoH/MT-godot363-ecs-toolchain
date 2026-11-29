@@ -85,7 +85,7 @@ func _physics_process(delta: float) -> void: deck.update(delta)
 ## Система
 
 ```gdscript
-class_name Aging
+class_name Decay
 extends Functor
 
 
@@ -94,7 +94,7 @@ func needs() -> Array: return [Lifetime]
 
 ```gdscript
 class_name Expiry
-extends Aging
+extends Decay
 
 
 func update(delta: float) -> void:
@@ -109,7 +109,7 @@ func update(delta: float) -> void:
 Сервер авторитетен; сеть стоит за одной границей `NetWire` (входящие и исходящие), поэтому одни и те же системы работают на петле в тестах и на ENet в игре.
 `NetId` помечает сущность для репликации, `NetFields` перечисляет компоненты, которые передаются. Появление и пропажа идут надёжно; значения — только когда клиент не угадает их сам: `Position` — когда она уходит от `Position + Velocity·dt`, остальное — при изменении, каждая сущность целиком раз в секунду.
 Клиент показывает чужие сущности на пару тиков позади (`NetInterpolate`) и предсказывает свою, сверяя её с сервером на подтверждённом вводе (`NetReconcile`).
-Адаптеры: `NetLink` опрашивает любой `NetworkedMultiplayerPeer`, `NetHost` допускает пиров по билету (`NetTicket`, `HMACTicket`), `NetGuest` шлёт намерения и сообщает интерфейсу о закрытом или потерянном хосте. Адаптеры не вызывают код игры: входы, выходы и сообщения ложатся в `NetWire` и становятся сущностями на один тик (`NetJoined`, `NetLeft`, `NetMessage`), на которые подписывается любая система; места (`TemplateSeat`, `ControlledSeats`, `NetUnseat`) дают каждому пиру аватар и забирают его.
+Адаптеры: `NetLink` опрашивает любой `NetworkedMultiplayerPeer`, `NetHost` допускает пиров по билету (`NetTicket`, `HMACTicket`), `NetGuest` шлёт намерения и сообщает интерфейсу о закрытом или потерянном хосте. Адаптеры не вызывают код игры: входы, выходы и сообщения ложатся в `NetWire` и становятся сущностями на один тик (`NetJoined`, `NetLeft`, `NetMessage`), на которые подписывается любая система; места (`TemplateSeat`, `ControlledTally`, `NetDisembark`) дают каждому пиру аватар и забирают его.
 
 ## Консоль
 
@@ -154,14 +154,15 @@ func _physics_process(delta: float) -> void:
 ## Раскладка
 
 ```
-source/        библиотека: ядро и базовый набор (components/, systems/providers|drivers|actuators, adapters/, cassettes/)
-content/       данные, blueprints
+source/        ядро (Scheduler, Functor, Cassette… и его components/, drivers/)
+source/library/<модуль>/   базовый набор по модулям (time, blueprint, journal, input, motion, life, pilot, render, grab, net, seats, console, netconsole), внутри: components/, adapters/, providers/, drivers/, actuators/
+content/       данные и составы: blueprints/, settings/, cassettes/ (Console, Debug, NetConsole)
 examples/      стенды (stand_motion, dispenser, keyboard, look, grab, net, bench) и тесты (examples/tests/seed.tscn)
 ```
 
 ## Планы
 
-Заморозка имён и раскладка `source/` и `content/` по доменам перед подключением фреймворка в Overlive сабмодулем; полировка сети (цена отправки, всплески на старте прогона, догоняние ввода).
+Детали из prototype1 (OrbitLever, RaycastClamp, RangeStep) и полировка сети (цена отправки, всплески на старте прогона, догоняние ввода) перед подключением фреймворка в Overlive сабмодулем.
 
 ## Изменения
 

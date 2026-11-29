@@ -1,6 +1,6 @@
 # ARCHITECTURE — устройство MT-godot363-ecs-toolchain
 
-Для того, кто меняет код фреймворка или подключает его в игру. По состоянию на v1.6.6 (Build 6 alpha).
+Для того, кто меняет код фреймворка или подключает его в игру. По состоянию на v1.7.2 (имена заморожены, код разложен по модулям).
 Модули и зависимости — [PROJECT-GRAPH.md](PROJECT-GRAPH.md); каждый класс, компонент и команда — [REFERENCE.md](REFERENCE.md).
 
 Содержание: [Принципы](#принципы) · [Карта репозитория](#карта-репозитория) · [Тик](#тик) · [Ядро](#ядро) · [Кассеты и зерно](#кассеты-и-зерно) · [Ввод](#ввод) · [Сеть](#сеть) · [Консоль](#консоль) · [Данные](#данные) · [Тесты и проверки](#тесты-и-проверки) · [Инварианты и ловушки](#инварианты-и-ловушки) · [Рецепты](#рецепты)
@@ -20,15 +20,19 @@
 ## Карта репозитория
 
 ```
-source/                    библиотека (то, что войдёт в сабмодуль Overlive)
-  *.gd                     ядро: Scheduler, PerfScheduler, Pipeline, Composer, Components, Functor, Requests, Cassette, Link, Blueprint*
-  components/              все компоненты (класс с value)
-  systems/providers/       системы, приносящие мир в компоненты
-  systems/drivers/         системы-вычисления (и converters/ — DirectionFromIntents)
-  systems/actuators/       системы, пишущие наружу: узлы, файлы, сеть, консоль
-  adapters/                объекты зерна: IntentInputs, NetLink, NetHost, NetGuest, NetTicket, HMACTicket, ConsolePort
+source/                    алгоритмы: ядро в корне, библиотека в library/ (то, что войдёт в сабмодуль Overlive)
+  Scheduler.gd …           Scheduler, PerfScheduler, Pipeline, Composer, Components, Functor, Requests, Cassette, Link
+  components/ drivers/     компоненты и системы ядра: Root, Transient, Proxy; Transience, OneTick
+  library/                 модули: time, blueprint, journal, input, motion, life, pilot, render, grab, net, seats, console, netconsole
+    <модуль>/components/   компоненты модуля (класс с value)
+    <модуль>/adapters/     объекты зерна: IntentInputs, NetLink, NetHost, NetGuest, NetTicket, HMACTicket, ConsolePort
+    <модуль>/providers/    системы, приносящие мир в компоненты
+    <модуль>/drivers/      системы-вычисления
+    <модуль>/actuators/    системы, пишущие наружу: узлы, файлы, сеть, консоль
+content/                   данные и декларации составов
+  blueprints/              сущности
+  settings/                bindings.blueprint: привязки и зоны
   cassettes/               кассеты библиотеки: Console, Debug, NetConsole
-content/                   данные: blueprints/ (сущности), settings/bindings.blueprint (привязки и зоны)
 examples/                  зерно репозитория
   common/                  общие кассеты стендов: Controls (намерения), Walk (ходьба)
   stand_motion, dispenser, keyboard, look, grab, net/   маленькие стенды, по одному механизму
@@ -118,7 +122,7 @@ class Arena:
 
 ## Тесты и проверки
 
-- `examples/tests/seed.tscn` — все наборы; итог `passed: 81 failed: 0` на v1.6.6. Godot без окна: `godot --path <проект> addons/MT-godot363-ecs-toolchain/examples/tests/seed.tscn` (сцена не выходит сама).
+- `examples/tests/seed.tscn` — все наборы; итог `passed: 81 failed: 0` на v1.6.6 (Build 6). Godot без окна: `godot --path <проект> addons/MT-godot363-ecs-toolchain/examples/tests/seed.tscn` (сцена не выходит сама).
 - Сеть проверяется на петле (`ReplicationTest`), консоль — без порта и через TCP (`ConsoleTest`).
 - Ручные сценарии полигона: соло, сессия на нескольких клиентах, краш сервера, `shutdown` из консоли.
 - После добавления новых `class_name` — открыть и закрыть редактор дважды (`-e --quit`), иначе классы не зарегистрированы.
@@ -126,22 +130,22 @@ class Arena:
 ## Инварианты и ловушки
 
 - Ввод гостя попадает в приёмник до `NetLink.pump()`: `pump` упаковывает пакет под текущий `SEQ`, поздний ввод уходит в следующий и даёт ошибку ровно в один тик.
-- На хосте `Acked` пишется после `host.step()` и до `update`; системы движения стоят до `NetSend`.
+- На хосте `Acked` пишется после `host.step()` и до `update`; системы движения стоят до `NetTransmission`.
 - Всё, что двигает узлы, — в `_physics_process` (включена `physics_interpolation`); `enter` у actuator-ов ставит узел и сбрасывает интерполяцию.
 - Изменение пайплайна во время тика — только через `defer`.
 - Имена команд консоли уникальны в составе: два обработчика с одним именем ответят оба.
-- GDScript 3: скрипт не может ссылаться на свой `class_name` (циклическая зависимость); словари сравниваются по ссылке; статическая функция не знает класс вызова; глобальный класс нельзя положить в `const`; внутренний класс не видит функций внешнего и не имеет имени для `ProjectSettings` (в консоли — «inner»); поле родителя нельзя переобъявить; `World` и `Listener` — имена движка; в `if x: a(); b()` `b()` выполняется всегда.
+- GDScript 3: скрипт не может ссылаться на свой `class_name` (циклическая зависимость); словари сравниваются по ссылке; статическая функция не знает класс вызова; глобальный класс нельзя положить в `const`; внутренний класс не видит функций внешнего и не имеет имени для `ProjectSettings` (в консоли — «inner»); поле родителя нельзя переобъявить; `World`, `Listener` и `Translation` — имена движка; в `if x: a(); b()` `b()` выполняется всегда.
 - Значения массивов и словарей из шаблона копируются (`Template.instance`, обход `Blueprint`), иначе сущности делят один массив.
 - Флаг `--debug` командной строки забирает Godot; свои флаги стендов — с другим именем.
 
 ## Рецепты
 
-**Новая система.** Если семейство есть — наследник с `update`/`enter`/`exit`, `deck.open(Реализация, [данные])`. Если нет — база от `Functor` с `needs`/`owns`/`uses`, реализация от неё; класс в каталог своей роли, строка в [PROJECT-GRAPH.md](PROJECT-GRAPH.md) и [REFERENCE.md](REFERENCE.md), тест в `examples/tests`.
+**Новая система.** Если семейство есть — наследник с `update`/`enter`/`exit`, `deck.open(Реализация, [данные])`. Если нет — база от `Functor` с `needs`/`owns`/`uses`, реализация от неё; класс в `source/library/<модуль>/<роль>/`, строка в [PROJECT-GRAPH.md](PROJECT-GRAPH.md) и [REFERENCE.md](REFERENCE.md), тест в `examples/tests`.
 
-**Новый компонент.** Файл в `source/components/`: `class_name`, `extends Reference` (или `Link` для ссылки на сущность), `var value: Тип`, `_init(_value)`. Дважды редактор.
+**Новый компонент.** Файл в `source/library/<модуль>/components/`: `class_name`, `extends Reference` (или `Link` для ссылки на сущность), `var value: Тип`, `_init(_value)`. Дважды редактор.
 
 **Новое событие.** Компонент события; провайдер кладёт `[Событие.new(...), Transient.new(true)]` в `requests.spawning`; обработчики — системы с `needs [Событие]` и логикой в `enter`. В составе должен быть `OneTick`.
 
 **Новая команда консоли.** Система с `needs [Command]`, `owns [ConsoleWire, Usage, …]`, константой `MANUAL` (`[имя, синтаксис, описание]`) и методами `run_<имя>(client, words)`; открыть с `Usage.new(MANUAL)` и общим `ConsoleWire` (`deck.find(ConsoleWire)`) в кассете, которой эта команда разрешена.
 
-**Новая кассета.** Класс от `Cassette`, поля — данные, `pipeline(deck)` или блоки `providers`/`drivers`/`actuators`; подключение `deck.include(Кассета)`.
+**Новая кассета.** Декларация в `content/cassettes/` (у игры — в её контенте): класс от `Cassette`, поля — данные, `pipeline(deck)` или блоки `providers`/`drivers`/`actuators`; подключение `deck.include(Кассета)`.

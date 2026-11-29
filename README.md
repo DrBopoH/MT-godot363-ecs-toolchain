@@ -85,7 +85,7 @@ func _physics_process(delta: float) -> void: deck.update(delta)
 ## A system
 
 ```gdscript
-class_name Aging
+class_name Decay
 extends Functor
 
 
@@ -94,7 +94,7 @@ func needs() -> Array: return [Lifetime]
 
 ```gdscript
 class_name Expiry
-extends Aging
+extends Decay
 
 
 func update(delta: float) -> void:
@@ -109,7 +109,7 @@ func update(delta: float) -> void:
 The server is authoritative; the network stays behind one boundary, `NetWire` (inbox and outbox), so the same systems run on a loopback in tests and on ENet in a game.
 `NetId` marks an entity for replication, `NetFields` lists the components that travel. Appearance and removal go reliably; values go only when a client cannot predict them — `Position` when it drifts from `Position + Velocity·dt`, other values when they change, every entity in full once per second.
 Clients show others a couple of ticks behind (`NetInterpolate`) and predict their own entity, reconciling it with the server at the acknowledged input (`NetReconcile`).
-Adapters: `NetLink` pumps any `NetworkedMultiplayerPeer`, `NetHost` admits peers by ticket (`NetTicket`, `HMACTicket`), `NetGuest` sends intents and tells the interface about a closed or lost host. Adapters never call game code: joins, leaves and messages land in `NetWire` and become one-tick entities (`NetJoined`, `NetLeft`, `NetMessage`) that any system can subscribe to; seats (`TemplateSeat`, `ControlledSeats`, `NetUnseat`) give each peer an avatar and take it away.
+Adapters: `NetLink` pumps any `NetworkedMultiplayerPeer`, `NetHost` admits peers by ticket (`NetTicket`, `HMACTicket`), `NetGuest` sends intents and tells the interface about a closed or lost host. Adapters never call game code: joins, leaves and messages land in `NetWire` and become one-tick entities (`NetJoined`, `NetLeft`, `NetMessage`) that any system can subscribe to; seats (`TemplateSeat`, `ControlledTally`, `NetDisembark`) give each peer an avatar and take it away.
 
 ## Console
 
@@ -154,14 +154,15 @@ Architecture, module graph and full reference: [docs/ARCHITECTURE.md](docs/ARCHI
 ## Layout
 
 ```
-source/        the library: core and the base set (components/, systems/providers|drivers|actuators, adapters/, cassettes/)
-content/       data, blueprints
+source/        the core (Scheduler, Functor, Cassette… and its components/, drivers/)
+source/library/<module>/   the base set by module (time, blueprint, journal, input, motion, life, pilot, render, grab, net, seats, console, netconsole), inside: components/, adapters/, providers/, drivers/, actuators/
+content/       data and compositions: blueprints/, settings/, cassettes/ (Console, Debug, NetConsole)
 examples/      stands (stand_motion, dispenser, keyboard, look, grab, net, bench) and tests (examples/tests/seed.tscn)
 ```
 
 ## Roadmap
 
-Freezing names and splitting `source/` and `content/` by domain before the framework goes into Overlive as a submodule; network polish (send cost, start-of-run bursts, input catch-up).
+Details from prototype1 (OrbitLever, RaycastClamp, RangeStep) and network polish (send cost, start-of-run bursts, input catch-up) before the framework goes into Overlive as a submodule.
 
 ## Changes
 
