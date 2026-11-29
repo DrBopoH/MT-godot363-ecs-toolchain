@@ -17,7 +17,7 @@
 - `NetHost` більше не надсилає сигнали `admitted`, `departed` і `message`, `NetGuest` — `message`: ядро читає їх як події. `NetGuest.departed` лишається для інтерфейсу. `NetWire.fill` доповнює провід усіма слотами.
 - `MeteredScheduler` тепер `PerfScheduler`. Ламальне.
 - `Scheduler.new(root)` віддає кореневий вузол кожній системі, що володіє `Root` і не отримала його, — `Instancer` більше не потребує `Root` у даних.
-- Стенд `bench`: сцени — файли `.tscn` у `content/`, у зернах лишилися тільки адаптери; входи, виходи, кольори, звіти, свій пілот і фази йдуть через системи (`TemplateSeat`, `Paintjob`, `Reports`, `Announce`, `Hearing`, `Adopt`, `Greet`, `Farewell`). Стенд `net` садить гравців місцями з бібліотеки.
+- Стенд `bench`: сцени — файли `.tscn` у `content/`, у зернах лишилися тільки адаптери; входи, виходи, кольори, звіти, свій пілот і фази йдуть через системи (`TemplateSeat`, `Paintjob`, `Reports`, `Announce`, `Hearing`, `Adopt`, `Greet`, `Farewell`); проби заміру — окрема касета `Probes` (система `Watch`), тож їхня ціна тепер видна в тіку. Стенд `net` садить гравців місцями з бібліотеки.
 - Стенди переведено на нову форму; `dispenser` — зерно з касетою, `bench` зібраний з касет (`Motion`, `Simulation`, `Render`, `Tail`, ролі `Solo`, `Host`, `Guest`, меню `Backdrop`).
 
 Виправлено

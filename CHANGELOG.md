@@ -17,7 +17,7 @@ Changed
 - `NetHost` no longer emits `admitted`, `departed` and `message`, `NetGuest` no longer emits `message`: the core reads them as events. `NetGuest.departed` stays for the interface. `NetWire.fill` completes a wire with all slots.
 - `MeteredScheduler` is now `PerfScheduler`. Breaking.
 - `Scheduler.new(root)` gives the root node to every system that owns `Root` and got none — `Instancer` no longer needs `Root` in its data.
-- Stand `bench`: scenes are `.tscn` files in `content/`, seeds keep only adapters; joins, leaves, colors, reports, the own pilot and phases go through systems (`TemplateSeat`, `Paintjob`, `Reports`, `Announce`, `Hearing`, `Adopt`, `Greet`, `Farewell`). Stand `net` seats players with the library seats.
+- Stand `bench`: scenes are `.tscn` files in `content/`, seeds keep only adapters; joins, leaves, colors, reports, the own pilot and phases go through systems (`TemplateSeat`, `Paintjob`, `Reports`, `Announce`, `Hearing`, `Adopt`, `Greet`, `Farewell`); measuring probes are a separate cassette `Probes` (system `Watch`), so their cost now shows in the tick. Stand `net` seats players with the library seats.
 - Stands use the new form; `dispenser` is a seed with a cassette, `bench` is built from cassettes (`Motion`, `Simulation`, `Render`, `Tail`, roles `Solo`, `Host`, `Guest`, menu `Backdrop`).
 
 Fixed

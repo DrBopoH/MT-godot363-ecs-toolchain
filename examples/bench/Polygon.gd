@@ -62,6 +62,14 @@ class ReportFile:
 
 
 
+class Probe:
+	extends Reference
+	var value: Dictionary
+	func _init(_value: Dictionary) -> void: value = _value
+
+
+
+
 class Paint:
 	extends Functor
 	func needs() -> Array: return [Tint, Proxy]
@@ -184,6 +192,33 @@ class Reports:
 		file.store_line("== peer %d\n%s" % message)
 		file.close()
 		requests.spawning.append([Note.new([Note.INFO, "report from %d saved" % message[0]]), Transient.new(true)])
+
+
+class Watch:
+	extends Functor
+	var last: Dictionary = {}
+	var seen: int = 0
+	func needs() -> Array: return [NetHistory, Position]
+	func owns() -> Array: return [NetClock, Corrections, Probe]
+	func uses() -> Array: return [Predicted]
+	func exit(entity: int) -> void: last.erase(entity)
+	func update(_delta: float) -> void:
+		var probe: Dictionary = tables[Probe][id]
+		var clock: Array = tables[NetClock][id]
+		var step: int = clock[0] - seen
+		seen = clock[0]
+		probe.arrivals[step] = probe.arrivals.get(step, 0) + 1
+		var corrections: Array = tables[Corrections][id]
+		for shift in corrections: probe.fix = max(probe.fix, shift)
+		corrections.clear()
+		for subscriber in subscribers:
+			if tables[Predicted][subscriber] != null: continue
+			var at: Vector3 = tables[Position][subscriber]
+			var moved: bool = last.has(subscriber) and last[subscriber][0].distance_to(at) > 0.0001
+			if last.has(subscriber) and last[subscriber][1]:
+				probe.moving+= 1
+				if not moved: probe.stalls+= 1
+			last[subscriber] = [at, moved]
 
 
 class Greet:
@@ -376,6 +411,14 @@ class Guest:
 		deck.open(Tag, [])
 		deck.open(PoseWriter, [])
 		deck.include(Tail)
+
+
+class Probes:
+	extends Cassette
+
+	var probe: Probe = Probe.new({"moving": 0, "stalls": 0, "arrivals": {}, "fix": 0.0})
+
+	func pipeline(deck: Scheduler) -> void: deck.open(Watch, [NetClock.new(deck.find(NetClock)), Corrections.new(deck.find(Corrections)), probe])
 
 
 class Backdrop:

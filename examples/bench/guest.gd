@@ -11,8 +11,7 @@ var deck: PerfScheduler
 var perf
 var run: Dictionary
 var wire: Array
-var clock: Array
-var corrections: Array
+var probe: Dictionary
 var guest: NetGuest
 var link: NetLink
 var inputs: IntentInputs
@@ -30,13 +29,8 @@ signal noted(entry)
 signal ended(report, problem)
 
 const SILENCE: int = 3000
-var seen: int = 0
 var drive: int = -1
 var tee: Tee
-var last: Dictionary = {}
-var moving: int = 0
-var stalls: int = 0
-var arrivals: Dictionary = {}
 
 
 class Tee:
@@ -61,8 +55,8 @@ func _ready() -> void:
 	deck.include(Polygon.Guest)
 	wire = deck.find(NetWire)
 	journal = deck.find(Journal)
-	clock = deck.find(NetClock)
-	corrections = deck.find(Corrections)
+	deck.include(Polygon.Probes)
+	probe = deck.find(Polygon.Probe)
 	run = deck.find(Polygon.Run)
 	camera = Camera.new()
 	camera.translation = Vector3(0, 25, 30)
@@ -117,24 +111,6 @@ func end(problem: String) -> void:
 	emit_signal("ended", report, problem)
 
 
-func watch() -> void:
-	var tables: Dictionary = deck.composer.components.tables
-	var now: Dictionary = {}
-	for entity in deck.composer.components.count:
-		if tables[NetHistory][entity] == null or tables[Predicted][entity] != null or tables[Position][entity] == null: continue
-		now[entity] = tables[Position][entity]
-		if not last.has(entity): continue
-		var was: Array = last[entity]
-		var moved: bool = was[0].distance_to(now[entity]) > 0.0001
-		if was[1]:
-			moving+= 1
-			if not moved: stalls+= 1
-		now[entity] = [now[entity], moved]
-	for entity in now:
-		if typeof(now[entity]) != TYPE_ARRAY: now[entity] = [now[entity], false]
-	last = now
-
-
 func steer() -> void:
 	drive+= 1
 	if drive%90 == 1: tee.input(0, Polygon.FORWARD, true)
@@ -160,10 +136,6 @@ func _physics_process(delta: float) -> void:
 		return
 	deck.update(delta)
 	if run.done and closing < 0.0: finish()
-	watch()
-	var step: int = clock[0] - seen
-	seen = clock[0]
-	arrivals[step] = arrivals.get(step, 0) + 1
 	var traffic: Dictionary = {}
 	if perf.window + delta >= Perf.WINDOW:
 		traffic = link.sample()
@@ -171,15 +143,13 @@ func _physics_process(delta: float) -> void:
 		for rtt in guest.rtts: total+= rtt
 		traffic["rtt"] = total/max(guest.rtts.size(), 1)
 		guest.rtts.clear()
-		var fix: float = 0.0
-		for shift in corrections: fix = max(fix, shift)
-		corrections.clear()
-		traffic["fix"] = fix
-		traffic["arrivals"] = arrivals
-		traffic["stalls"] = 100.0*stalls/max(moving, 1)
-		stalls = 0
-		moving = 0
-		arrivals = {}
+		traffic["fix"] = probe.fix
+		traffic["arrivals"] = probe.arrivals
+		traffic["stalls"] = 100.0*probe.stalls/max(probe.moving, 1)
+		probe.fix = 0.0
+		probe.arrivals = {}
+		probe.stalls = 0
+		probe.moving = 0
 	var line: String = perf.tick(delta, Polygon.PHASES[clamp(run.index, 0, Polygon.PHASES.size() - 1)].name, traffic)
 	if not line.empty(): note(Note.INFO, line)
 	for entry in journal:
