@@ -74,3 +74,65 @@ func test_blueprint_writes_and_reads_back() -> bool:
 	for carrier in read: values.append(carrier.value)
 	Directory.new().remove(path)
 	return values[0] == Vector3(1, 2, 3) and values[1] == 0.5 and values[2] == 7 and values[3].resource_path.ends_with("crate.tscn")
+
+
+func finger(inputs: IntentInputs, index: int, at: Vector2, pressed: bool) -> void:
+	var event: InputEventScreenTouch = InputEventScreenTouch.new()
+	event.index = index
+	event.position = at
+	event.pressed = pressed
+	inputs.capture(event)
+
+func slide(inputs: IntentInputs, index: int, at: Vector2, relative: Vector2) -> void:
+	var event: InputEventScreenDrag = InputEventScreenDrag.new()
+	event.index = index
+	event.position = at
+	event.relative = relative
+	inputs.capture(event)
+
+func touchscreen() -> Array:
+	var recorder: Recorder = Recorder.new()
+	var inputs: IntentInputs = IntentInputs.new(recorder, INTENTS, DEFAULTS, "user://tests/none.blueprint")
+	inputs.screen = Vector2(1000, 500)
+	return [recorder, inputs]
+
+func test_touch_button_presses_while_held() -> bool:
+	var pair: Array = touchscreen()
+	finger(pair[1], 0, Vector2(950, 450), true)
+	finger(pair[1], 0, Vector2(950, 450), false)
+	return pair[0].heard == [[0, 4, true], [0, 4, false]]
+
+func test_touch_stick_presses_by_direction() -> bool:
+	var pair: Array = touchscreen()
+	finger(pair[1], 1, Vector2(100, 400), true)
+	slide(pair[1], 1, Vector2(100, 360), Vector2(0, -40))
+	slide(pair[1], 1, Vector2(140, 360), Vector2(40, 0))
+	slide(pair[1], 1, Vector2(100, 400), Vector2(-40, 40))
+	finger(pair[1], 1, Vector2(100, 400), false)
+	return pair[0].heard == [[0, 0, true], [0, 3, true], [0, 0, false], [0, 3, false]]
+
+func test_touch_drag_gives_look_motion() -> bool:
+	var pair: Array = touchscreen()
+	finger(pair[1], 2, Vector2(800, 100), true)
+	slide(pair[1], 2, Vector2(810, 95), Vector2(10, -5))
+	return pair[0].heard == [[0, 6, Vector2(10, -5)]]
+
+func test_two_fingers_keep_their_zones() -> bool:
+	var pair: Array = touchscreen()
+	finger(pair[1], 0, Vector2(100, 400), true)
+	finger(pair[1], 1, Vector2(800, 100), true)
+	slide(pair[1], 0, Vector2(100, 350), Vector2(0, -50))
+	slide(pair[1], 1, Vector2(100, 350), Vector2(5, 0))
+	finger(pair[1], 0, Vector2(100, 350), false)
+	return pair[0].heard == [[0, 0, true], [0, 6, Vector2(5, 0)], [0, 0, false]]
+
+func test_emulated_mouse_counts_only_in_point_zone() -> bool:
+	var pair: Array = touchscreen()
+	for at in [Vector2(950, 450), Vector2(500, 100)]:
+		var event: InputEventMouseButton = InputEventMouseButton.new()
+		event.device = IntentInputs.TOUCH_MOUSE
+		event.button_index = BUTTON_LEFT
+		event.pressed = true
+		event.position = at
+		pair[1].capture(event)
+	return pair[0].heard == [[0, 4, true]]

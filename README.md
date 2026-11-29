@@ -16,6 +16,7 @@ git submodule add https://github.com/DrBopoH/MT-godot363-ecs-toolchain addons/MT
 
 Classes register through `class_name`; open the project once in the editor so Godot picks them up.
 To export `*.blueprint` files, add `*.blueprint` to the export filter for non-resource files.
+Project settings the framework expects: `physics/common/physics_interpolation` on (nodes move only on the physics tick); for touch, `input_devices/pointing/emulate_mouse_from_touch` on — `IntentInputs` keeps emulated clicks only inside `point` zones.
 
 ## Concepts
 
@@ -28,7 +29,7 @@ To export `*.blueprint` files, add `*.blueprint` to the export filter for non-re
 | `Composer` | entity composition: `spawn`, `add`, `remove`, `kill`; subscribes entities to systems by their components |
 | `Requests` | queues systems use to ask for changes (`spawning`, `appearing`, `dying`); applied after the physics tick |
 | `Link` | base for components that reference another entity; links are cut before the target dies |
-| `Event` | base for components of one-tick event entities |
+| `Transient` | marks an event entity; `Transience`/`OneTick` removes it at the end of the tick |
 | `Blueprint` | component values on disk (`*.blueprint`, JSON inside), loaded with `preload` |
 
 Roles of systems: providers bring the outside world into components, drivers are pure math over components, actuators write components into nodes.
@@ -82,17 +83,29 @@ func update(delta: float) -> void:
 		if lifetimes[subscriber] <= 0.0: requests.dying.append(subscriber)
 ```
 
+## Networking
+
+The server is authoritative; the network stays behind one boundary, `NetWire` (inbox and outbox), so the same systems run on a loopback in tests and on ENet in a game.
+`NetId` marks an entity for replication, `NetFields` lists the components that travel. Appearance and removal go reliably; values go only when a client cannot predict them — `Position` when it drifts from `Position + Velocity·dt`, other values when they change, every entity in full once per second.
+Clients show others a couple of ticks behind (`NetInterpolate`) and predict their own entity, reconciling it with the server at the acknowledged input (`NetReconcile`).
+Adapters: `NetLink` pumps any `NetworkedMultiplayerPeer`, `NetHost` admits peers by ticket (`NetTicket`, `HMACTicket`), `NetGuest` sends intents and reports a closed, silent or lost host.
+
+## Proving ground
+
+`examples/bench` wires every system together under staged load (warmup, light, medium, heavy, cooldown) and reports tick time per system, frames, traffic, round trip and prediction error.
+`bench.tscn` is a menu for solo runs and joining a server; `host.tscn` is the server, best run with the headless server build of Godot 3.6.3; it takes `start`, `status`, `rate <hz>`, `kick <peer>`, `shutdown [reason]` from its console.
+
 ## Layout
 
 ```
 source/        the library: core and the base set (components/, systems/actuators|drivers)
 content/       data, blueprints
-examples/      stands (stand_motion, dispenser, grab) and tests (examples/tests/seed.tscn)
+examples/      stands (stand_motion, dispenser, keyboard, look, grab, net, bench) and tests (examples/tests/seed.tscn)
 ```
 
 ## Roadmap
 
-Layered input with intents, networking, cassettes (declarative mounting of systems and entities).
+Cassettes (declarative mounting of systems and entities), then freezing names and layout before the framework goes into Overlive as a submodule.
 
 ## Changes
 

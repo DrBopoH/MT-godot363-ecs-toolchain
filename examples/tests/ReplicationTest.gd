@@ -97,23 +97,27 @@ var host: NetHost
 var loop: Loopback
 var clients: Array = []
 var refused: Array = []
+var departures: Array = []
+var messages: Array = []
 
 
-func fields() -> NetFields: return NetFields.new([Pos, Bang, Holds, Transient, Way])
+func fields() -> NetFields: return NetFields.new([Pos, Bang, Holds, Transient, Way, Position, Acked, Velocity])
 
 func token(player: String, match_id: String, life: int) -> String:
 	var payload: String = Marshalls.utf8_to_base64(to_json({"v": 1, "match": match_id, "player": player, "exp": OS.get_unix_time() + life}))
 	return payload + "." + HMACTicket.new(SECRET, MATCH).signature(payload)
 
-func open_host(lossy: bool, ticket: NetTicket = NetTicket.new()) -> void:
+func open_host(lossy: bool, ticket: NetTicket = NetTicket.new(), before: Array = []) -> void:
 	server = Scheduler.new()
 	clients = []
+	acking = {}
 	refused = []
 	var wire: Array = [[], []]
 	server.open(Intention, Latch.new(), [])
 	server.open(Fire, Fire.new(), [Shots.new(0)])
 	server.open(Drift, Drift.new(), [])
 	server.open(Mover, Mover.new(), [])
+	for system in before: server.open(system[0], system[1], [])
 	server.open(Transience, OneTick.new(), [])
 	server.open(NetSend, NetSnapshotSend.new(), [NetWire.new(wire), NetIssued.new(1), fields()])
 	host = NetHost.new(server, wire, ticket)
@@ -122,12 +126,19 @@ func open_host(lossy: bool, ticket: NetTicket = NetTicket.new()) -> void:
 
 func on_refused(peer: int) -> void: refused.append(peer)
 
+func on_departed(peer: int, reason: String) -> void: departures.append([peer, reason])
+
+func on_message(a, b = null) -> void: messages.append([a, b])
+
 func join(pass_token: String = "anyone") -> Dictionary:
 	var client: Scheduler = Scheduler.new()
 	var wire: Array = [[], []]
 	var receive: NetSnapshotReceive = NetSnapshotReceive.new()
 	var heard: Heard = Heard.new()
-	client.open(NetReceive, receive, [NetWire.new(wire), NetIndex.new({}), fields()])
+	var clock: Array = [0, 0.0]
+	client.open(NetReceive, receive, [NetWire.new(wire), NetIndex.new({}), fields(), NetClock.new(clock)])
+	client.open(Movement, LinearMovement.new(), [])
+	client.open(Interpolation, NetInterpolate.new(), [NetClock.new(clock), NetDelay.new(2), fields()])
 	client.open(Heard, heard, [])
 	var side: Dictionary = {"scheduler": client, "receive": receive, "heard": heard, "guest": NetGuest.new(wire, pass_token), "peer": clients.size() + 2}
 	clients.append(side)
@@ -136,9 +147,13 @@ func join(pass_token: String = "anyone") -> Dictionary:
 
 func tick(times: int) -> void:
 	for i in times:
+		host.step()
+		for entity in acking: server.composer.components.tables[Acked][entity] = host.acks.get(acking[entity], 0)
 		server.update(0.1)
 		loop.pump()
 		for side in clients: side.scheduler.update(0.1)
+
+var acking: Dictionary = {}
 
 func net(entity: int) -> int:
 	return server.composer.components.tables[NetId][entity]
@@ -169,7 +184,7 @@ func test_replica_appears_and_follows() -> bool:
 	var body: int = server.composer.spawn([Pos.new(0.0), NetId.new(0)])
 	tick(4)
 	var lag: float = served(Pos, body) - value(side, Pos, body)
-	return net(body) == 1 and replica(side, body) != -1 and lag >= 0.0 and lag <= 2.0
+	return net(body) == 1 and replica(side, body) != -1 and lag >= 0.0 and lag <= 5.0
 
 func test_netid_never_reused() -> bool:
 	open_host(false)
@@ -222,7 +237,7 @@ func test_lossy_state_keeps_replicas_whole() -> bool:
 	var follows: bool = true
 	for body in bodies:
 		var lag: float = served(Pos, body) - value(side, Pos, body)
-		follows = follows and lag >= 0.0 and lag <= 3.0
+		follows = follows and lag >= 0.0 and lag <= 6.0
 	server.composer.kill(bodies[1])
 	server.composer.kill(bodies[3])
 	tick(10)
@@ -236,7 +251,7 @@ func test_late_join_gets_everything() -> bool:
 	var grip: int = server.composer.spawn([Holds.new(crate), NetId.new(0)])
 	tick(6)
 	var late: Dictionary = join()
-	tick(3)
+	tick(6)
 	var holds: Array = late.scheduler.composer.components.tables[Holds]
 	return late.receive.subscribers.size() == early.receive.subscribers.size() and holds[replica(late, grip)] == replica(late, crate) and late.heard.heard.empty()
 
@@ -292,7 +307,148 @@ func test_unadmitted_intents_ignored() -> bool:
 
 func test_guest_reports_host_departure() -> bool:
 	var guest: NetGuest = NetGuest.new([[], []], "anyone")
-	guest.connect("departed", self, "on_refused")
-	refused = []
+	guest.connect("departed", self, "on_departed")
+	departures = []
 	guest.left(NetWire.HOST)
-	return refused == [NetWire.HOST]
+	return departures == [[NetWire.HOST, ""]]
+
+func test_ping_measures_round_trip() -> bool:
+	open_host(false)
+	var side: Dictionary = join()
+	tick(3)
+	return side.guest.rtts.size() == 1 and side.guest.rtts[0] >= 0
+
+func test_close_reaches_every_guest_with_reason() -> bool:
+	open_host(false)
+	var one: Dictionary = join()
+	var two: Dictionary = join()
+	one.guest.connect("departed", self, "on_departed")
+	two.guest.connect("departed", self, "on_departed")
+	departures = []
+	tick(2)
+	host.close("maintenance")
+	tick(1)
+	return departures == [[NetWire.HOST, "maintenance"], [NetWire.HOST, "maintenance"]]
+
+func test_messages_travel_both_ways() -> bool:
+	open_host(false)
+	var side: Dictionary = join()
+	messages = []
+	host.connect("message", self, "on_message")
+	side.guest.connect("message", self, "on_message")
+	tick(1)
+	side.guest.send({"report": 1})
+	host.send(side.peer, "welcome")
+	tick(2)
+	return messages.size() == 2 and messages[0][0] == side.peer and messages[0][1].report == 1 and messages[1][0] == "welcome"
+
+func test_silence_resets_on_traffic() -> bool:
+	open_host(false)
+	var side: Dictionary = join()
+	side.guest.heard = OS.get_ticks_msec() - 5000
+	var silent: bool = side.guest.silence() >= 5000
+	tick(2)
+	return silent and side.guest.silence() < 1000
+
+func test_state_splits_into_small_packets() -> bool:
+	open_host(false)
+	join()
+	for i in 20: server.composer.spawn([Pos.new(0.0), NetId.new(0)])
+	host.wire[NetWire.OUTBOX].clear()
+	server.update(0.1)
+	var unreliable: int = 0
+	for packet in host.wire[NetWire.OUTBOX]:
+		if not packet[NetWire.RELIABLE]: unreliable+= 1
+	return unreliable == 3
+
+class Jitter:
+	extends Loopback
+	var held: Array = []
+	func _init(_host: NetHost).(_host, false) -> void: pass
+	func pump() -> void:
+		var outbox: Array = host.wire[NetWire.OUTBOX]
+		var fresh: Array = []
+		for packet in outbox:
+			if packet[NetWire.RELIABLE]: fresh.append(packet)
+			else: held.append(packet)
+		sent+= 1
+		if sent%2 == 0:
+			fresh+= held
+			held = []
+		host.wire[NetWire.OUTBOX] = fresh
+		.pump()
+
+func test_interpolation_hides_uneven_arrival() -> bool:
+	open_host(false)
+	loop = Jitter.new(host)
+	var side: Dictionary = join()
+	var body: int = server.composer.spawn([Pos.new(0.0), NetId.new(0)])
+	tick(10)
+	var steps: Array = []
+	var last: float = value(side, Pos, body)
+	for i in 10:
+		tick(1)
+		steps.append(value(side, Pos, body) - last)
+		last = value(side, Pos, body)
+	for step in steps:
+		if abs(step - 1.0) > 0.3: return false
+	return true
+
+
+class Step:
+	extends Functor
+	func needs() -> Array: return [Held, Position]
+	func update(_delta: float) -> void:
+		for subscriber in subscribers:
+			if tables[Held][subscriber] & 1: tables[Position][subscriber]+= Vector3(1, 0, 0)
+
+class Tee:
+	extends Reference
+	var sinks: Array
+	func _init(_sinks: Array) -> void: sinks = _sinks
+	func input(channel: int, intent: int, value) -> void:
+		for sink in sinks: sink.input(channel, intent, value)
+
+func test_reconcile_keeps_prediction_without_corrections() -> bool:
+	open_host(false, NetTicket.new(), [[Step, Step.new()]])
+	loop = Jitter.new(host)
+	var side: Dictionary = join()
+	var car: int = server.composer.spawn([Position.new(Vector3.ZERO), NetId.new(0), Acked.new(0), Controlled.new(side.peer), Held.new(0), Pressed.new(0), Released.new(0), Axes.new({})])
+	acking = {car: side.peer}
+	var client: Scheduler = side.scheduler
+	client.open(Intention, Latch.new(), [])
+	client.open(Step, Step.new(), [])
+	var reconcile: NetReconcile = NetReconcile.new()
+	client.open(Reconciliation, reconcile, [NetWire.new(side.guest.wire), fields()])
+	tick(4)
+	var own: int = replica(side, car)
+	for component in [Controlled.new(0), Held.new(0), Pressed.new(0), Released.new(0), Axes.new({}), Predicted.new(true), NetTrail.new({})]: client.composer.add(own, component)
+	var tee: Tee = Tee.new([side.guest, client])
+	tee.input(0, 0, true)
+	tick(12)
+	tee.input(0, 0, false)
+	tick(8)
+	var drift: float = 0.0
+	for shift in reconcile.corrections: drift = max(drift, shift)
+	var mine: Vector3 = client.composer.components.tables[Position][own]
+	var theirs: Vector3 = served(Position, car)
+	return reconcile.corrections.size() > 5 and drift < 0.001 and mine == theirs and mine.x > 5
+
+
+func test_reckoned_motion_and_rest_stay_silent() -> bool:
+	open_host(false, NetTicket.new(), [[Movement, LinearMovement.new()]])
+	var side: Dictionary = join()
+	var shell: int = server.composer.spawn([Position.new(Vector3.ZERO), Velocity.new(Vector3(6, 0, 0)), NetId.new(0)])
+	var crate: int = server.composer.spawn([Position.new(Vector3(1, 0, 1)), NetId.new(0)])
+	tick(20)
+	var slot: int = fields().value.find(Position)
+	var flying: Array = history(side, shell)[slot]
+	var resting: Array = history(side, crate)[slot]
+	var seen: Vector3 = value(side, Position, shell)
+	var quiet: bool = flying.size() == 1 and resting.size() == 1
+	var close: bool = seen.x < served(Position, shell).x and seen.x > served(Position, shell).x - 2*0.6 - 0.05
+	tick(NetSnapshotSend.REFRESH)
+	return quiet and close and history(side, crate)[slot][-1][0] > 0
+
+func history(side: Dictionary, entity: int) -> Dictionary:
+	return side.scheduler.composer.components.tables[NetHistory][replica(side, entity)]

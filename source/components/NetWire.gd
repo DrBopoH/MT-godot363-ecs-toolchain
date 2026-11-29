@@ -4,8 +4,8 @@
 class_name NetWire
 extends Reference
 
-enum {APPEAR, STATE, VANISH, JOIN, INPUT, TICKET}
-enum {INBOX, OUTBOX}
+enum {APPEAR, STATE, VANISH, JOIN, INPUT, TICKET, PING, PONG, CLOSE, MESSAGE, SEQ, TICK}
+enum {INBOX, OUTBOX, CLOCK}
 enum {TARGET, RELIABLE, MESSAGES}
 
 const HOST: int = 1

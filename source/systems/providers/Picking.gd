@@ -5,7 +5,7 @@ class_name Picking
 extends Functor
 
 
-func needs() -> Array: return [Pressed, Released, Proxy]
+func needs() -> Array: return [Pressed, Released, Proxy, Eye]
 
 func owns() -> Array: return [Trigger]
 

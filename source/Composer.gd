@@ -42,7 +42,9 @@ func unsubscribe(system: Functor, id: int) -> void:
 
 func spawn(values) -> int:
 	var id: int = components.spawn()
-	for component in values: add(id, component)
+	for component in values: components.declare(component.get_script())[id] = component.value
+	for system in pipeline.systems:
+		if fits(system, id): subscribe(system, id)
 	return id
 
 func add(id: int, component: Reference) -> void:
