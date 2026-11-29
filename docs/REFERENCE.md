@@ -195,7 +195,7 @@
 
 | Семейство / реализация | Роль | needs | owns | uses | Поведение |
 |---|---|---|---|---|---|
-| `MT_Sculpture` / `MT_VoxelBrush` | P | `MT_Pressed`, `MT_Held`, `Proxy`, `MT_Focus` | `MT_Intents` (place, erase, pin) | `MT_Cells`, `MT_Pins`, `MT_Step` | по нажатию place луч из камеры через курсор: поставить клетку на грань, с erase — убрать, с pin — поставить или снять пин на грани |
+| `MT_Sculpture` / `MT_VoxelBrush` | P | `MT_Pressed`, `MT_Held`, `Proxy`, `MT_Focus` | `MT_Intents` (place, erase, pin) | `MT_Cells`, `MT_Pins`, `MT_Step` | по нажатию place луч из камеры через курсор: поставить клетку на грань, с erase — убрать (и её пины), с pin — поставить или снять пин на грани; клетка, закрывшая грань с пином, снимает этот пин |
 
 Адаптеры (интерфейс, проекты заменяют своими):
 

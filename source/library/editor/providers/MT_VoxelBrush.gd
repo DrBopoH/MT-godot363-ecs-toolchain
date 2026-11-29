@@ -27,7 +27,7 @@ func apply(part: int, origin: Vector3, direction: Vector3, erase: bool, pin: boo
 	if hit.empty(): return
 	var at: Vector3 = hit.cell
 	if hit.get("ground", false):
-		if not erase and not pin: cells.append(MT_Cells.raw(at + hit.normal))
+		if not erase and not pin: place(part, at + hit.normal)
 		return
 	if pin:
 		if tables[MT_Pins][part] == null: return
@@ -36,8 +36,20 @@ func apply(part: int, origin: Vector3, direction: Vector3, erase: bool, pin: boo
 		for i in cells.size():
 			if MT_Cells.cell(cells[i]) == at:
 				cells.remove(i)
+				unpin(part, at, Vector3.ZERO)
 				return
-	else: cells.append(MT_Cells.raw(at + hit.normal))
+	else: place(part, at + hit.normal)
+
+func place(part: int, at: Vector3) -> void:
+	tables[MT_Cells][part].append(MT_Cells.raw(at))
+	unpin(part, Vector3.INF, at)
+
+func unpin(part: int, cell: Vector3, covered: Vector3) -> void:
+	var pins = tables[MT_Pins][part]
+	if pins == null: return
+	for i in range(pins.size() - 1, -1, -1):
+		var at: Vector3 = MT_Cells.cell(pins[i][0])
+		if at == cell or at + MT_Cells.cell(pins[i][1]) == covered: pins.remove(i)
 
 func toggle(pins: Array, pin: Array) -> void:
 	for i in pins.size():

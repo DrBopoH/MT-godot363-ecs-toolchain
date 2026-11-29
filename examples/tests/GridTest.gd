@@ -41,4 +41,8 @@ func test_brush_places_erases_and_pins() -> bool:
 	var pins: Array = deck.composer.components.table(MT_Pins)[part]
 	var pinned: bool = pins.size() == 1 and MT_Cells.cell(pins[0][1]) == Vector3.UP
 	brush.apply(part, Vector3(0, 5, 0), Vector3.DOWN, true, false)
-	return two and pinned and cells.size() == 1
+	var unpinned: bool = pins.empty()
+	brush.apply(part, Vector3(0, 5, 0), Vector3.DOWN, false, true)
+	var again: bool = pins.size() == 1
+	brush.apply(part, Vector3(0, 5, 0), Vector3.DOWN, false, false)
+	return two and pinned and cells.size() == 2 and unpinned and again and pins.empty()
