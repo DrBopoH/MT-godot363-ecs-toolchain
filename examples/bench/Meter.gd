@@ -46,7 +46,7 @@ func device() -> String:
 	return "%s | %s | %d cores | %s | %dx%d | %d Hz" % [role, OS.get_model_name(), OS.get_processor_count(), VisualServer.get_video_adapter_name(), OS.window_size.x, OS.window_size.y, Engine.iterations_per_second]
 
 func report() -> String:
-	var lines: Array = [device(), "phase     fps   tick us  worst            born  died  rtt us  in B/s  out B/s"]
+	var lines: Array = [device(), "phase     fps   tick us  worst            born  died  rtt us  in B/s  out B/s   fix  stall%"]
 	for row in rows:
-		lines.append("%-9s %5.0f %8d  %-14s %6d %5d %7d %7d %8d" % [row.phase, row.fps, row.tick, row.worst, row.born, row.died, row.get("rtt", 0), row.get("bytes_in", 0)/WINDOW, row.get("bytes_out", 0)/WINDOW])
+		lines.append("%-9s %5.0f %8d  %-14s %6d %5d %7d %7d %8d %5.2f %6.1f" % [row.phase, row.fps, row.tick, row.worst, row.born, row.died, row.get("rtt", 0), row.get("bytes_in", 0)/WINDOW, row.get("bytes_out", 0)/WINDOW, row.get("fix", 0.0), row.get("stalls", 0.0)])
 	return PoolStringArray(lines).join("\n")

@@ -7,6 +7,7 @@ Versions follow the sky scheme `vR.sB.C`: `a` marks an alpha build, `B` is the b
 ## Unreleased
 
 Added
+- Stand `bench`: `bench.tscn` menu over the arena (tick rate, solo, server address, join, report with copy, exit) and a Minecraft-style `Overlay` for the journal; guests return to the menu with a modal when the host closes, goes silent for 3 s or is lost; the host reads `start`, `status`, `rate`, `kick`, `shutdown`, `help` from its console and accepts `--duration`.
 - Networking: `NetId` marks an entity for replication; `NetSend`/`NetSnapshotSend` and `NetReceive`/`NetSnapshotReceive` replicate the components listed in `NetFields` through the `NetWire` boundary (appearance and removal reliable, values unreliable, links translated, late joiners get everything).
 - Network adapters: `NetLink` pumps a `NetworkedMultiplayerPeer` (ENet, WebSocket…), `NetHost` admits peers by ticket and turns their intents into `Scheduler.input`, releasing held keys on disconnect; `NetGuest` sends intents and the ticket. `NetTicket` contract and `HMACTicket` (HMAC-SHA256).
 - Stand `net`: one server and several clients on one machine.

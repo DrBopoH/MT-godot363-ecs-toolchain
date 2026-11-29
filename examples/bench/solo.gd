@@ -11,12 +11,16 @@ var scheduler: MeteredScheduler = MeteredScheduler.new()
 var meter = Meter.new(scheduler, "solo")
 var inputs: IntentInputs
 var journal: Array = []
+var rate: int = 0
+
+signal noted(entry)
+signal ended(report, problem)
 
 
 func _ready() -> void:
-	var rate: int = 60
 	for argument in OS.get_cmdline_args():
-		if argument.begins_with("--rate="): rate = int(argument.split("=")[1])
+		if argument.begins_with("--rate=") and rate == 0: rate = int(argument.split("=")[1])
+	if rate == 0: rate = 60
 	Engine.iterations_per_second = rate
 	polygon.arena(self)
 	polygon.build(scheduler, self, Polygon.SOLO, [], 42, journal, "user://bench/%d-solo-%d.log" % [OS.get_unix_time(), rate])
@@ -32,10 +36,20 @@ func _physics_process(delta: float) -> void:
 	scheduler.update(delta)
 	var line: String = meter.tick(delta, Polygon.PHASES[min(polygon.phases.index, Polygon.PHASES.size() - 1)].name, {})
 	if not line.empty(): scheduler.composer.spawn([Note.new([Note.INFO, line]), Transient.new(true)])
-	for entry in journal: print("%d %s" % [entry[0], entry[2]])
+	for entry in journal:
+		print("%d %s" % [entry[0], entry[2]])
+		emit_signal("noted", entry)
 	journal.clear()
 	if polygon.phases.done: finish()
 
 func finish() -> void:
-	print(meter.report())
 	set_physics_process(false)
+	var report: String = meter.report()
+	print(report)
+	var file: File = File.new()
+	file.open("user://bench/%d-solo-%d-report.txt" % [OS.get_unix_time(), rate], File.WRITE)
+	file.store_string(report)
+	file.close()
+	emit_signal("ended", report, "")
+
+func leave() -> void: emit_signal("ended", meter.report(), "")

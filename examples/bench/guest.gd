@@ -19,6 +19,16 @@ var pilot: int = -1
 var own: int = -1
 var phase: int = -1
 var camera: Camera
+var address: String = ""
+var rate: int = 0
+var report: String = ""
+var closing: float = -1.0
+var over: bool = false
+
+signal noted(entry)
+signal ended(report, problem)
+
+const SILENCE: int = 3000
 var seen: int = 0
 var drive: int = -1
 var tee: Tee
@@ -37,12 +47,12 @@ class Tee:
 
 
 func _ready() -> void:
-	var address: String = "127.0.0.1"
-	var rate: int = 60
 	for argument in OS.get_cmdline_args():
-		if argument.begins_with("--host="): address = argument.split("=")[1]
-		if argument.begins_with("--rate="): rate = int(argument.split("=")[1])
+		if argument.begins_with("--server=") and address.empty(): address = argument.split("=")[1]
+		if argument.begins_with("--rate=") and rate == 0: rate = int(argument.split("=")[1])
 		if argument == "--drive": drive = 0
+	if address.empty(): address = "127.0.0.1"
+	if rate == 0: rate = 60
 	Engine.iterations_per_second = rate
 	polygon.arena(self)
 	polygon.build(scheduler, self, Polygon.GUEST, wire, 42, journal, "user://bench/%d-guest-%d.log" % [OS.get_unix_time(), rate])
@@ -66,16 +76,43 @@ func note(level: int, text: String) -> void: scheduler.composer.spawn([Note.new(
 
 func message(payload) -> void:
 	if payload.has("pilot"): pilot = payload.pilot
+	if payload.has("rate"):
+		Engine.iterations_per_second = payload.rate
+		note(Note.WARN, "tick rate %d Hz" % payload.rate)
 	if payload.has("phase"):
 		phase = payload.phase
 		if phase == Polygon.PHASES.size(): finish()
 
 func departed(_peer: int, reason: String) -> void:
-	note(Note.ERROR, "host gone: %s" % ("closed (%s)" % reason if not reason.empty() else "lost"))
+	end("Server closed: %s" % reason if not reason.empty() else "Connection to the server lost")
 
 func finish() -> void:
-	guest.send(meter.report())
+	report = meter.report()
+	guest.send(report)
+	save()
 	note(Note.INFO, "run finished, report sent")
+	closing = 1.0
+
+func save() -> void:
+	var file: File = File.new()
+	file.open("user://bench/%d-guest-%d-report.txt" % [OS.get_unix_time(), Engine.iterations_per_second], File.WRITE)
+	file.store_string(report)
+	file.close()
+
+func leave() -> void: end("")
+
+func end(problem: String) -> void:
+	if over: return
+	over = true
+	if report.empty():
+		report = meter.report()
+		save()
+	if not problem.empty():
+		print(problem)
+		emit_signal("noted", [OS.get_ticks_msec(), Note.ERROR, problem])
+	(link.peer as NetworkedMultiplayerENet).close_connection()
+	set_physics_process(false)
+	emit_signal("ended", report, problem)
 
 
 func adopt() -> void:
@@ -125,7 +162,15 @@ func _process(_delta: float) -> void: meter.frame()
 
 func _physics_process(delta: float) -> void:
 	if drive >= 0 and own != -1: steer()
+	if closing > 0.0:
+		closing-= delta
+		if closing <= 0.0:
+			end("")
+			return
 	link.pump()
+	if own != -1 and guest.silence() > SILENCE:
+		end("Server not responding")
+		return
 	scheduler.update(delta)
 	watch()
 	var step: int = polygon.clock[0] - seen
@@ -150,5 +195,7 @@ func _physics_process(delta: float) -> void:
 		arrivals = {}
 	var line: String = meter.tick(delta, Polygon.PHASES[clamp(phase, 0, Polygon.PHASES.size() - 1)].name, traffic)
 	if not line.empty(): note(Note.INFO, line)
-	for entry in journal: print("%d %s" % [entry[0], entry[2]])
+	for entry in journal:
+		print("%d %s" % [entry[0], entry[2]])
+		emit_signal("noted", entry)
 	journal.clear()
