@@ -6,6 +6,8 @@ extends NetReceive
 
 const KEEP: int = 16
 
+var links: Array = []
+
 
 func enter(entity: int) -> void: tables[NetIndex][id][tables[NetId][entity]] = entity
 
@@ -17,6 +19,9 @@ func update(_delta: float) -> void:
 	var fields: Array = tables[NetFields][id]
 	var wire: Array = tables[NetWire][id]
 	var clock: Array = tables[NetClock][id]
+	if links.size() != fields.size():
+		links = []
+		for field in fields: links.append(field.get_base_script() == Link)
 	var born: Dictionary = {}
 	for packet in wire[NetWire.INBOX]:
 		for message in packet:
@@ -27,7 +32,7 @@ func update(_delta: float) -> void:
 					var components: Array = [NetId.new(net), NetHistory.new({})]
 					for pair in message[2]:
 						var field: GDScript = fields[pair[0]]
-						if field.get_base_script() != Link: components.append(field.new(pair[1]))
+						if not links[pair[0]]: components.append(field.new(pair[1]))
 						elif index.has(pair[1]): components.append(field.new(index[pair[1]]))
 					born[net] = components
 				NetWire.VANISH:
@@ -43,16 +48,28 @@ func update(_delta: float) -> void:
 func state(replica: int, pairs: Array, tick: int, index: Dictionary, fields: Array) -> void:
 	var history: Dictionary = tables[NetHistory][replica]
 	for pair in pairs:
-		var field: GDScript = fields[pair[0]]
+		var slot: int = pair[0]
+		var field: GDScript = fields[slot]
 		var value = pair[1]
-		if field.get_base_script() == Link:
+		if links[slot]:
 			if not index.has(value): continue
 			value = index[value]
-		var entries: Array = history.get(pair[0], [])
+		var smooth: bool = NetInterpolate.smooth(value)
+		if not history.has(slot): history[slot] = [[tick, value]]
+		elif not smooth: keep(history[slot][0], tick, value)
+		else: record(history[slot], tick, value)
+		if tables[field][replica] == null: requests.appearing.append([replica, field.new(value)])
+		elif not smooth: tables[field][replica] = value
+
+func keep(entry: Array, tick: int, value) -> void:
+	if tick < entry[0]: return
+	entry[0] = tick
+	entry[1] = value
+
+func record(entries: Array, tick: int, value) -> void:
+	if tick > entries[-1][0]: entries.append([tick, value])
+	else:
 		var at: int = entries.size()
 		while at > 0 and entries[at - 1][0] > tick: at-= 1
 		entries.insert(at, [tick, value])
-		if entries.size() > KEEP: entries.pop_front()
-		history[pair[0]] = entries
-		if tables[field][replica] == null: requests.appearing.append([replica, field.new(value)])
-		elif not NetInterpolate.smooth(value): tables[field][replica] = value
+	if entries.size() > KEEP: entries.pop_front()

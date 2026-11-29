@@ -26,6 +26,41 @@ class Kind:
 	func _init(_value: int) -> void: value = _value
 
 
+class Tint:
+	extends Reference
+	var value: Color
+	func _init(_value: Color) -> void: value = _value
+
+
+class Nick:
+	extends Reference
+	var value: String
+	func _init(_value: String) -> void: value = _value
+
+
+class Paint:
+	extends Functor
+	func needs() -> Array: return [Tint, Proxy]
+	func enter(entity: int) -> void:
+		var node: Node = tables[Proxy][entity]
+		if not node is MeshInstance: return
+		var material: SpatialMaterial = SpatialMaterial.new()
+		material.albedo_color = tables[Tint][entity]
+		node.material_override = material
+
+
+class Tag:
+	extends Functor
+	func needs() -> Array: return [Nick, Proxy]
+	func enter(entity: int) -> void:
+		var label: Label3D = Label3D.new()
+		label.text = tables[Nick][entity]
+		label.billboard = SpatialMaterial.BILLBOARD_ENABLED
+		label.pixel_size = 0.01
+		label.translation = Vector3(0, 0.8, 0)
+		tables[Proxy][entity].add_child(label)
+
+
 class Dress:
 	extends Functor
 	var scenes: Dictionary
@@ -160,7 +195,7 @@ var clock: Array = []
 func build(scheduler: Scheduler, root: Spatial, role: int, wire: Array, seed_value: int, journal: Array, path: String) -> void:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = seed_value
-	var fields: NetFields = NetFields.new([Kind, Position, Orientation, Pose, Transient, Acked])
+	var fields: NetFields = NetFields.new([Kind, Position, Orientation, Pose, Transient, Acked, Tint, Nick])
 	clock = [0, 0.0]
 	var simulates: bool = role != GUEST
 	scheduler.open(Intention, Latch.new(), [])
@@ -194,6 +229,9 @@ func build(scheduler: Scheduler, root: Spatial, role: int, wire: Array, seed_val
 		scheduler.open(Phases, phases, [])
 	if role == SOLO: scheduler.open(Springing, SpringFollow.new(), [Strength.new(25.0)])
 	scheduler.open(Embodiment, Instancer.new(), [Root.new(root)])
+	if role != HOST:
+		scheduler.open(Paint, Paint.new(), [])
+		scheduler.open(Tag, Tag.new(), [])
 	scheduler.open(Translator, DirectTranslator.new(), [])
 	scheduler.open(Rotator, DirectRotator.new(), [])
 	if role == GUEST: scheduler.open(Posing, PoseWriter.new(), [])

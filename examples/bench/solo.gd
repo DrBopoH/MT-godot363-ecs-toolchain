@@ -12,6 +12,7 @@ var meter = Meter.new(scheduler, "solo")
 var inputs: IntentInputs
 var journal: Array = []
 var rate: int = 0
+var nick: String = ""
 
 signal noted(entry)
 signal ended(report, problem)
@@ -22,6 +23,7 @@ func _ready() -> void:
 		if argument.begins_with("--rate=") and rate == 0: rate = int(argument.split("=")[1])
 	if rate == 0: rate = 60
 	Engine.iterations_per_second = rate
+	meter.name = nick if not nick.empty() else OS.get_model_name()
 	polygon.arena(self)
 	polygon.build(scheduler, self, Polygon.SOLO, [], 42, journal, "user://bench/%d-solo-%d.log" % [OS.get_unix_time(), rate])
 	scheduler.composer.spawn(polygon.pilot(0, true))

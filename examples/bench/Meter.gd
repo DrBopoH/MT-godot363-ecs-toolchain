@@ -10,6 +10,7 @@ var role: String
 var window: float = 0.0
 var frames: Array = []
 var rows: Array = []
+var name: String = ""
 
 
 func _init(_scheduler: MeteredScheduler, _role: String) -> void:
@@ -43,7 +44,7 @@ func tick(delta: float, phase: String, net: Dictionary) -> String:
 
 
 func device() -> String:
-	return "%s | %s | %d cores | %s | %dx%d | %d Hz" % [role, OS.get_model_name(), OS.get_processor_count(), VisualServer.get_video_adapter_name(), OS.window_size.x, OS.window_size.y, Engine.iterations_per_second]
+	return "%s | %s | %s | %d cores | %s | %dx%d | %d Hz" % [role, name, OS.get_model_name(), OS.get_processor_count(), VisualServer.get_video_adapter_name(), OS.window_size.x, OS.window_size.y, Engine.iterations_per_second]
 
 func report() -> String:
 	var lines: Array = [device(), "phase     fps   tick us  worst            born  died  rtt us  in B/s  out B/s   fix  stall%"]

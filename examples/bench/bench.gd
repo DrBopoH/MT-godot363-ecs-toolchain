@@ -14,6 +14,8 @@ var ui: CanvasLayer = CanvasLayer.new()
 var menu: Control
 var rates: OptionButton
 var address: LineEdit
+var nick: LineEdit
+var color: ColorPickerButton
 var report: TextEdit
 var leaving: Button
 var modal: AcceptDialog
@@ -71,6 +73,20 @@ func build() -> void:
 	for rate in RATES: rates.add_item("%d Hz" % rate)
 	rates.select(max(RATES.find(config.get_value("bench", "rate", 60)), 0))
 	column.add_child(rates)
+	var row: HBoxContainer = HBoxContainer.new()
+	nick = LineEdit.new()
+	nick.rect_min_size = Vector2(0, 64)
+	nick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	nick.placeholder_text = "nickname"
+	nick.max_length = 24
+	nick.text = config.get_value("bench", "nick", device())
+	color = ColorPickerButton.new()
+	color.rect_min_size = Vector2(96, 64)
+	color.edit_alpha = false
+	color.color = Color(config.get_value("bench", "color", "e67f33"))
+	row.add_child(nick)
+	row.add_child(color)
+	column.add_child(row)
 	column.add_child(button("Solo", "solo"))
 	address = LineEdit.new()
 	address.rect_min_size = Vector2(0, 64)
@@ -85,7 +101,7 @@ func build() -> void:
 	report.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	report.text = "No report yet"
 	column.add_child(report)
-	var row: HBoxContainer = HBoxContainer.new()
+	row = HBoxContainer.new()
 	var copy: Button = button("Copy report", "copy")
 	var close: Button = button("Exit", "quit")
 	copy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -93,6 +109,16 @@ func build() -> void:
 	row.add_child(copy)
 	row.add_child(close)
 	column.add_child(row)
+
+func device() -> String:
+	var found: String = OS.get_model_name()
+	if found != "GenericDevice": return found
+	var file: File = File.new()
+	if file.open("/etc/hostname", File.READ) == OK:
+		found = file.get_line().strip_edges()
+		file.close()
+		if not found.empty(): return found
+	return OS.get_environment("USER") if not OS.get_environment("USER").empty() else "guest"
 
 func scene() -> void:
 	scenery = Spatial.new()
@@ -105,15 +131,24 @@ func scene() -> void:
 func remember() -> void:
 	config.set_value("bench", "rate", RATES[rates.selected])
 	config.set_value("bench", "server", address.text.strip_edges())
+	config.set_value("bench", "nick", nickname())
+	config.set_value("bench", "color", color.color.to_html(false))
 	Directory.new().make_dir_recursive(SETTINGS.get_base_dir())
 	config.save(SETTINGS)
 
-func solo() -> void: begin(preload("solo.gd").new())
+func solo() -> void:
+	var made = preload("solo.gd").new()
+	made.nick = nickname()
+	begin(made)
 
 func join() -> void:
 	var made = preload("guest.gd").new()
 	made.address = address.text.strip_edges()
+	made.nick = nickname()
+	made.color = color.color
 	begin(made)
+
+func nickname() -> String: return nick.text.strip_edges() if not nick.text.strip_edges().empty() else device()
 
 func begin(made) -> void:
 	remember()
@@ -147,14 +182,20 @@ func quit() -> void: get_tree().quit()
 
 
 func _input(event: InputEvent) -> void:
-	if not (event is InputEventScreenTouch) or event.index != 0: return
+	if not (event is InputEventScreenTouch or event is InputEventScreenDrag) or event.index != 0: return
 	if run and not leaving.get_global_rect().has_point(event.position): return
-	var click: InputEventMouseButton = InputEventMouseButton.new()
-	click.button_index = BUTTON_LEFT
-	click.pressed = event.pressed
-	click.position = event.position
-	click.global_position = event.position
-	Input.parse_input_event(click)
+	var mouse: InputEventMouse
+	if event is InputEventScreenTouch:
+		mouse = InputEventMouseButton.new()
+		mouse.button_index = BUTTON_LEFT
+		mouse.pressed = event.pressed
+	else:
+		mouse = InputEventMouseMotion.new()
+		mouse.relative = event.relative
+		mouse.button_mask = BUTTON_MASK_LEFT
+	mouse.position = event.position
+	mouse.global_position = event.position
+	Input.parse_input_event(mouse)
 	get_tree().set_input_as_handled()
 
 func _process(delta: float) -> void:

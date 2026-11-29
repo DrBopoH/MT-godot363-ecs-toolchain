@@ -85,7 +85,7 @@ func command(line: String) -> void:
 func note(level: int, text: String) -> void: scheduler.composer.spawn([Note.new([level, text]), Transient.new(true)])
 
 func admitted(peer: int, player: String) -> void:
-	pilots[peer] = scheduler.composer.spawn(polygon.pilot(peer, false))
+	pilots[peer] = scheduler.composer.spawn(polygon.pilot(peer, false) + [Polygon.Nick.new(player)])
 	note(Note.INFO, "joined %d as %s" % [peer, player])
 
 func departed(peer: int) -> void:
@@ -95,6 +95,9 @@ func departed(peer: int) -> void:
 	note(Note.WARN, "left %d" % peer)
 
 func message(peer: int, payload) -> void:
+	if typeof(payload) == TYPE_DICTIONARY:
+		if payload.has("color") and pilots.has(peer): scheduler.composer.add(pilots[peer], Polygon.Tint.new(Color(payload.color)))
+		return
 	var file: File = File.new()
 	var path: String = session + "-reports.txt"
 	file.open(path, File.READ_WRITE if file.file_exists(path) else File.WRITE)
@@ -142,7 +145,7 @@ func _physics_process(delta: float) -> void:
 	for peer in pilots:
 		if announced.has(peer): continue
 		announced[peer] = true
-		host.send(peer, {"pilot": scheduler.composer.components.tables[NetId][pilots[peer]]})
+		host.send(peer, {"pilot": scheduler.composer.components.tables[NetId][pilots[peer]], "phase": phase})
 	if autostart > 0.0 and not pilots.empty():
 		autostart-= delta
 		if autostart <= 0.0: start()

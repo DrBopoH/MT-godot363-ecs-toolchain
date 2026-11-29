@@ -20,6 +20,8 @@ var own: int = -1
 var phase: int = -1
 var camera: Camera
 var address: String = ""
+var nick: String = ""
+var color: Color = Color(0.9, 0.5, 0.2)
 var rate: int = 0
 var report: String = ""
 var closing: float = -1.0
@@ -63,7 +65,10 @@ func _ready() -> void:
 	add_child(camera)
 	var peer: NetworkedMultiplayerENet = NetworkedMultiplayerENet.new()
 	peer.create_client(address, PORT)
-	guest = NetGuest.new(wire, OS.get_model_name())
+	if nick.empty(): nick = OS.get_model_name()
+	meter.name = nick
+	guest = NetGuest.new(wire, nick)
+	guest.send({"color": color.to_html(false)})
 	guest.connect("message", self, "message")
 	guest.connect("departed", self, "departed")
 	link = NetLink.new(peer, guest)
@@ -79,7 +84,7 @@ func message(payload) -> void:
 	if payload.has("rate"):
 		Engine.iterations_per_second = payload.rate
 		note(Note.WARN, "tick rate %d Hz" % payload.rate)
-	if payload.has("phase"):
+	if payload.has("phase") and payload.phase != phase:
 		phase = payload.phase
 		if phase == Polygon.PHASES.size(): finish()
 
