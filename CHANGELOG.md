@@ -4,7 +4,7 @@
 
 Versions follow the sky scheme `vR.sB.C`: `a` marks an alpha build, `B` is the build number, `C` the commit count.
 
-## Unreleased
+## Build 6 alpha — Cassettes and runtime console (v1.a6.7)
 
 Added
 - Cassettes: `Cassette` is a saved piece of pipeline — `pipeline(deck)` or the blocks `providers`, `drivers`, `actuators` it calls in that order; its fields are local data, fresh on every include. `Scheduler.include` mounts a cassette once (depth first), `exclude` takes back what it opened and the cassettes it brought in, counting shared ones; `close(position)` removes one system and lets its subscribers go; `find(Component)` returns the value a system holds, for adapters in the seed.

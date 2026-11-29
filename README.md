@@ -157,7 +157,7 @@ examples/      stands (stand_motion, dispenser, keyboard, look, grab, net, bench
 
 ## Roadmap
 
-Freezing names and layout before the framework goes into Overlive as a submodule; a runtime console over `Scheduler`.
+Freezing names and splitting `source/` and `content/` by domain before the framework goes into Overlive as a submodule; network polish (send cost, start-of-run bursts, input catch-up).
 
 ## Changes
 
