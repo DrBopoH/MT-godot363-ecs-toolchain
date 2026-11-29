@@ -111,15 +111,46 @@ The server is authoritative; the network stays behind one boundary, `NetWire` (i
 Clients show others a couple of ticks behind (`NetInterpolate`) and predict their own entity, reconciling it with the server at the acknowledged input (`NetReconcile`).
 Adapters: `NetLink` pumps any `NetworkedMultiplayerPeer`, `NetHost` admits peers by ticket (`NetTicket`, `HMACTicket`), `NetGuest` sends intents and tells the interface about a closed or lost host. Adapters never call game code: joins, leaves and messages land in `NetWire` and become one-tick entities (`NetJoined`, `NetLeft`, `NetMessage`) that any system can subscribe to; seats (`TemplateSeat`, `ControlledSeats`, `NetUnseat`) give each peer an avatar and take it away.
 
+## Console
+
+The console lives apart from the launch log, as in screeps: the game prints its journal, commands come from a second terminal.
+
+```
+nc 127.0.0.1 19778
+```
+
+`ConsolePort` is the adapter: the seed creates it with a port and pumps it every tick; lines become one-tick `Command` events, and any system with `needs [Command]` and a `Usage` table answers them with `ConsoleWire.reply`. `help` lists exactly what is mounted, so the composition is the access control:
+
+| Cassette | Commands |
+|---|---|
+| `Console` | `help`, `who`, `quit`, `log on [level]`/`log off`, `tail [n]`, `systems`, `cassettes`, `count`, `query <Component…>`, `inspect <id>`, `find <Component>` |
+| `Debug` | `Console` and `include`, `exclude`, `open`, `close`, `swap`, `param`, `pause`, `resume`, `step [n]`, `get`, `set`, `add`, `remove`, `spawn <path.blueprint>`, `kill` |
+| `NetConsole` | `Console` and `peers`, `kick <peer> [reason]`, `say <text>` |
+
+Values are written as in blueprints (JSON, otherwise a string). Changes to the pipeline wait for the end of the tick (`Scheduler.defer`); while paused only systems with `always()` run — the console and `OneTick`.
+
+```gdscript
+var deck: Scheduler = Scheduler.new(self)
+var port: ConsolePort
+
+func _ready() -> void:
+	deck.include(Debug)
+	port = ConsolePort.new(deck.find(ConsoleWire), 19778)
+
+func _physics_process(delta: float) -> void:
+	port.pump()
+	deck.update(delta)
+```
+
 ## Proving ground
 
 `examples/bench` wires every system together under staged load (warmup, light, medium, heavy, cooldown) and reports tick time per system, frames, traffic, round trip and prediction error.
-`bench.tscn` is a menu for solo runs and joining a server; `host.tscn` is the server, best run with the headless server build of Godot 3.6.3; it takes `start`, `status`, `rate <hz>`, `kick <peer>`, `shutdown [reason]` from its console.
+`bench.tscn` is a menu for solo runs and joining a server; `host.tscn` is the server, best run with the headless server build of Godot 3.6.3; its console (`--console=<port>`, 19778 by default) adds `start`, `status`, `rate <hz>`, `shutdown [reason]` to `NetConsole`; `--debug-console` mounts `Debug`.
 
 ## Layout
 
 ```
-source/        the library: core and the base set (components/, systems/actuators|drivers)
+source/        the library: core and the base set (components/, systems/providers|drivers|actuators, adapters/, cassettes/)
 content/       data, blueprints
 examples/      stands (stand_motion, dispenser, keyboard, look, grab, net, bench) and tests (examples/tests/seed.tscn)
 ```

@@ -14,7 +14,9 @@ func _init(root: Node = null).(root) -> void: pass
 
 
 func update(delta: float) -> void:
+	var paused: bool = halted()
 	for system in pipeline.systems:
+		if paused and not system.always(): continue
 		var start: int = OS.get_ticks_usec()
 		system.update(delta)
 		record(system, OS.get_ticks_usec() - start)
@@ -22,6 +24,7 @@ func update(delta: float) -> void:
 	deaths+= composer.requests.dying.size()
 	var start: int = OS.get_ticks_usec()
 	composer.flush()
+	settle()
 	record("flush", OS.get_ticks_usec() - start)
 	ticks+= 1
 

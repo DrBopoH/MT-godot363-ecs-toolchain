@@ -247,6 +247,44 @@ class Announce:
 	func send(target: int, payload: Dictionary) -> void: NetWire.message(tables[NetWire][id], target, payload)
 
 
+class BenchCommands:
+	extends Functor
+	const MANUAL: Array = [
+		["start", "start", "begin the staged run"],
+		["status", "status", "rate, phase and guests"],
+		["rate", "rate <hz>", "tick rate for everyone, only before start"],
+		["shutdown", "shutdown [reason]", "close every guest and quit"]
+	]
+	func needs() -> Array: return [Command]
+	func owns() -> Array: return [ConsoleWire, Usage, Run, Seats, NetWire]
+	func enter(event: int) -> void:
+		var command: Array = tables[Command][event]
+		if ConsoleWire.handles(tables[Usage][id], command[1]): call("run_" + command[1], command[0], command[2])
+	func say(client: int, text: String) -> void:
+		ConsoleWire.reply(tables[ConsoleWire][id], client, text)
+		requests.spawning.append(Journal.entry(Note.INFO, text))
+	func run_start(client: int, _words: Array) -> void:
+		var run: Dictionary = tables[Run][id]
+		if run.running: return
+		run.running = true
+		say(client, "run started with %d guests" % tables[Seats][id].size())
+	func run_status(client: int, _words: Array) -> void:
+		var run: Dictionary = tables[Run][id]
+		say(client, "%d Hz, phase %s, %s, guests %s" % [Engine.iterations_per_second, PHASES[clamp(run.index, 0, PHASES.size() - 1)].name, "running" if run.running else "waiting", tables[Seats][id].keys()])
+	func run_rate(client: int, words: Array) -> void:
+		if words.empty() or tables[Run][id].running:
+			say(client, "rate <hz>, only before start")
+			return
+		Engine.iterations_per_second = int(words[0])
+		NetWire.message(tables[NetWire][id], NetWire.EVERYONE, {"rate": int(words[0])})
+		say(client, "tick rate %d Hz" % int(words[0]))
+	func run_shutdown(client: int, words: Array) -> void:
+		var reason: String = ConsoleWire.text(words, 0) if not words.empty() else "shutdown"
+		NetWire.close(tables[NetWire][id], NetWire.EVERYONE, reason)
+		tables[Run][id].quit = true
+		say(client, "shutdown: %s" % reason)
+
+
 class Hearing:
 	extends Functor
 	func needs() -> Array: return [NetMessage]
@@ -256,6 +294,7 @@ class Hearing:
 		if typeof(payload) != TYPE_DICTIONARY: return
 		var run: Dictionary = tables[Run][id]
 		if payload.has("pilot"): run.pilot = payload.pilot
+		if payload.has("say"): requests.spawning.append(Journal.entry(Note.WARN, "server: %s" % payload.say))
 		if payload.has("rate") and payload.rate != Engine.iterations_per_second:
 			Engine.iterations_per_second = payload.rate
 			requests.spawning.append(Journal.entry(Note.WARN, "tick rate %d Hz" % payload.rate))
@@ -299,7 +338,7 @@ class Simulation:
 	extends Cassette
 
 	var rng: Rng = Rng.new(Phases.seeded(42))
-	var run: Run = Run.new({"running": true, "done": false, "index": -1})
+	var run: Run = Run.new({"running": true, "done": false, "index": -1, "quit": false})
 
 	func pipeline(deck: Scheduler) -> void:
 		deck.open(WanderPilot, [Moves.new(deck.intent(["forward", "left", "right", "fire"])), Interval.new(0.8), rng])
@@ -383,6 +422,8 @@ class Host:
 		deck.include(Render)
 		deck.open(NetSnapshotSend, [wire, NetIssued.new(1), Phases.replicated()])
 		deck.open(Announce, [wire, Run.new(deck.find(Run))])
+		deck.include(NetConsole)
+		deck.open(BenchCommands, [ConsoleWire.new(deck.find(ConsoleWire)), Usage.new(BenchCommands.MANUAL), Run.new(deck.find(Run)), seats, wire])
 		deck.include(Tail)
 
 

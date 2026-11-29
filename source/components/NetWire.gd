@@ -19,6 +19,8 @@ func _init(_value: Array) -> void: value = fill(_value)
 
 static func message(wire: Array, target: int, payload) -> void: wire[OUTBOX].append([target, true, [[MESSAGE, payload]]])
 
+static func close(wire: Array, target: int, reason: String) -> void: wire[OUTBOX].append([target, true, [[CLOSE, reason]]])
+
 static func fill(wire: Array) -> Array:
 	var blank: Array = [[], [], 0, [], {}]
 	for slot in range(wire.size(), blank.size()): wire.append(blank[slot])

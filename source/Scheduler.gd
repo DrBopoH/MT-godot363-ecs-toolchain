@@ -10,6 +10,9 @@ var ambient: Dictionary = {}
 var mounted: Dictionary = {}
 var mounting: Array = []
 var intents: Dictionary = {}
+var later: Array = []
+var paused: bool = false
+var steps: int = 0
 
 
 func _init(root: Node = null) -> void:
@@ -17,8 +20,22 @@ func _init(root: Node = null) -> void:
 
 
 func update(delta: float) -> void:
-	pipeline.update(delta)
+	pipeline.update(delta, halted())
 	composer.flush()
+	settle()
+
+func halted() -> bool:
+	if not paused: return false
+	if steps == 0: return true
+	steps-= 1
+	return false
+
+func defer(target: Object, method: String, arguments: Array) -> void: later.append([target, method, arguments])
+
+func settle() -> void:
+	var queue: Array = later
+	later = []
+	for call in queue: call[0].callv(call[1], call[2])
 
 func input(channel: int, intent: int, value) -> void: composer.requests.inputs.append([channel, intent, value])
 

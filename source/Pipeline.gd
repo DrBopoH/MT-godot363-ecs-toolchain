@@ -27,5 +27,6 @@ func swap(position: GDScript, system: Reference) -> Reference:
 	return old
 
 
-func update(delta: float) -> void:
-	for system in systems: system.update(delta)
+func update(delta: float, paused: bool = false) -> void:
+	for system in systems:
+		if not paused or system.always(): system.update(delta)

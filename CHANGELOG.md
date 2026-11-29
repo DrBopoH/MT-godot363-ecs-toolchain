@@ -14,6 +14,9 @@ Added
 - `NetWire.message(wire, target, payload)` builds a project message.
 - `Corrections` collects the shifts of `NetReconcile`.
 - Network events: adapters put joins, leaves and project messages into `NetWire` (`EVENTS` slot), `NetEvents`/`NetTransientEvents` turns them into one-tick entities `NetJoined`, `NetLeft`, `NetMessage`; input acknowledgements go to the `ACKS` slot and `Acking`/`NetAcks` writes them into `Acked` of the peer's entities.
+- Runtime console: the `ConsolePort` adapter listens on a local TCP port (`nc 127.0.0.1 19778` from a second terminal) and talks to the core through `ConsoleWire`; `Commanding`/`ConsoleCommands` turns lines into one-tick `Command` events, any system with `needs [Command]` and a `Usage` table answers them, `help` lists what is mounted. Cassettes: `Console` (help, who, quit, log, tail, systems, cassettes, count, query, inspect, find — read only), `Debug` (adds include, exclude, open, close, swap, param, pause, resume, step, get, set, add, remove, spawn, kill), `NetConsole` (adds peers, kick, say).
+- `Functor.always()` keeps a system running while the deck is paused; `Scheduler.paused`, `steps` and `defer(target, method, arguments)` (structure changes after the tick). `OneTick` always runs.
+- `NetWire.close(wire, target, reason)`.
 - Seats: `Seating`/`TemplateSeat` spawns an avatar from a `Template` with `Controlled` and `Player` when a peer joins, `Seatkeeping`/`ControlledSeats` keeps `Seats` (peer → avatar), `Unseating`/`NetUnseat` removes the avatar when the peer leaves.
 
 Changed
@@ -26,6 +29,7 @@ Changed
 - `Scheduler.new(root)` gives the root node to every system that owns `Root` and got none — `Instancer` no longer needs `Root` in its data.
 - Stand `bench`: scenes are `.tscn` files in `content/`, seeds keep only adapters; joins, leaves, colors, reports, the own pilot and phases go through systems (`TemplateSeat`, `Paintjob`, `Reports`, `Announce`, `Hearing`, `Adopt`, `Greet`, `Farewell`); measuring probes are a separate cassette `Probes` (system `Watch`), so their cost now shows in the tick. Stand `net` seats players with the library seats.
 - Stands `keyboard`, `grab`, `net` share the `examples/common/Walk.gd` cassette. Stand `bench`: the overview camera is a scene, `Perf` saves reports and gathers traffic, seeds keep no input tee and no silence timer.
+- Stand `bench`: the host takes commands on the console port instead of stdin (`BenchCommands`: start, status, rate, shutdown; `--console=<port>`, `--debug-console` mounts `Debug`), `--autostart` and `--duration` issue the same commands; guests show `say`.
 - Stands use the new form; `dispenser` is a seed with a cassette, `bench` is built from cassettes (`Motion`, `Simulation`, `Render`, `Tail`, roles `Solo`, `Host`, `Guest`, menu `Backdrop`).
 
 Fixed

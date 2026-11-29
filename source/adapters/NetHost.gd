@@ -81,7 +81,7 @@ func admit(peer: int, messages: Array) -> void:
 
 func send(peer: int, payload) -> void: NetWire.message(wire, peer, payload)
 
-func close(reason: String) -> void: wire[NetWire.OUTBOX].append([NetWire.EVERYONE, true, [[NetWire.CLOSE, reason]]])
+func close(reason: String) -> void: NetWire.close(wire, NetWire.EVERYONE, reason)
 
 
 func commit() -> void: return

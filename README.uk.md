@@ -111,15 +111,46 @@ func update(delta: float) -> void:
 Клієнт показує чужі сутності на кілька тіків позаду (`NetInterpolate`) і передбачає свою, звіряючи її із сервером на підтвердженому вводі (`NetReconcile`).
 Адаптери: `NetLink` опитує будь-який `NetworkedMultiplayerPeer`, `NetHost` допускає пірів за квитком (`NetTicket`, `HMACTicket`), `NetGuest` надсилає наміри й повідомляє інтерфейс про закритий або втрачений хост. Адаптери не викликають код гри: входи, виходи й повідомлення лягають у `NetWire` і стають сутностями на один тік (`NetJoined`, `NetLeft`, `NetMessage`), на які підписується будь-яка система; місця (`TemplateSeat`, `ControlledSeats`, `NetUnseat`) дають кожному піру аватар і забирають його.
 
+## Консоль
+
+Консоль живе окремо від логу запуску, як у screeps: гра пише журнал, команди йдуть із сусіднього термінала.
+
+```
+nc 127.0.0.1 19778
+```
+
+`ConsolePort` — адаптер: зерно створює його з портом і прокачує щотіку; рядки стають одноразовими подіями `Command`, відповідає будь-яка система з `needs [Command]` і таблицею `Usage` через `ConsoleWire.reply`. `help` перелічує саме змонтоване, тож склад касет і є розмежуванням доступу:
+
+| Касета | Команди |
+|---|---|
+| `Console` | `help`, `who`, `quit`, `log on [рівень]`/`log off`, `tail [n]`, `systems`, `cassettes`, `count`, `query <Компонент…>`, `inspect <id>`, `find <Компонент>` |
+| `Debug` | `Console` і `include`, `exclude`, `open`, `close`, `swap`, `param`, `pause`, `resume`, `step [n]`, `get`, `set`, `add`, `remove`, `spawn <шлях.blueprint>`, `kill` |
+| `NetConsole` | `Console` і `peers`, `kick <пир> [причина]`, `say <текст>` |
+
+Значення пишуться як у blueprints (JSON, інакше рядок). Зміни пайплайна чекають кінця тіку (`Scheduler.defer`); на паузі працюють лише системи з `always()` — консоль і `OneTick`.
+
+```gdscript
+var deck: Scheduler = Scheduler.new(self)
+var port: ConsolePort
+
+func _ready() -> void:
+	deck.include(Debug)
+	port = ConsolePort.new(deck.find(ConsoleWire), 19778)
+
+func _physics_process(delta: float) -> void:
+	port.pump()
+	deck.update(delta)
+```
+
 ## Полігон
 
 `examples/bench` поєднує всі системи під ступінчастим навантаженням (розминка, легка, середня, важка, спад) і звітує часом тіку за системами, кадрами, трафіком, пінгом і помилкою передбачення.
-`bench.tscn` — меню для соло і входу на сервер; `host.tscn` — сервер, краще запускати серверною збіркою Godot 3.6.3 без вікна; з консолі приймає `start`, `status`, `rate <гц>`, `kick <пір>`, `shutdown [причина]`.
+`bench.tscn` — меню для соло і входу на сервер; `host.tscn` — сервер, краще запускати серверною збіркою Godot 3.6.3 без вікна; його консоль (`--console=<порт>`, типово 19778) додає до `NetConsole` команди `start`, `status`, `rate <гц>`, `shutdown [причина]`; `--debug-console` монтує `Debug`.
 
 ## Структура
 
 ```
-source/        бібліотека: ядро і базовий набір (components/, systems/actuators|drivers)
+source/        бібліотека: ядро і базовий набір (components/, systems/providers|drivers|actuators, adapters/, cassettes/)
 content/       дані, blueprints
 examples/      стенди (stand_motion, dispenser, keyboard, look, grab, net, bench) і тести (examples/tests/seed.tscn)
 ```

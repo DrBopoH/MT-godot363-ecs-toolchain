@@ -14,6 +14,9 @@
 - `NetWire.message(wire, target, payload)` собирает сообщение проекта.
 - `Corrections` собирает сдвиги `NetReconcile`.
 - События сети: адаптеры кладут входы, выходы и сообщения проекта в `NetWire` (слот `EVENTS`), `NetEvents`/`NetTransientEvents` превращает их в сущности на один тик `NetJoined`, `NetLeft`, `NetMessage`; подтверждения ввода идут в слот `ACKS`, и `Acking`/`NetAcks` пишет их в `Acked` сущностей этого пира.
+- Консоль рантайма: адаптер `ConsolePort` слушает локальный TCP-порт (`nc 127.0.0.1 19778` из соседнего терминала) и говорит с ядром через `ConsoleWire`; `Commanding`/`ConsoleCommands` делает из строк одноразовые события `Command`, отвечает любая система с `needs [Command]` и таблицей `Usage`, `help` перечисляет смонтированное. Кассеты: `Console` (help, who, quit, log, tail, systems, cassettes, count, query, inspect, find — только чтение), `Debug` (плюс include, exclude, open, close, swap, param, pause, resume, step, get, set, add, remove, spawn, kill), `NetConsole` (плюс peers, kick, say).
+- `Functor.always()` — система работает и на паузе; `Scheduler.paused`, `steps` и `defer(цель, метод, аргументы)` (смена структуры после тика). `OneTick` работает всегда.
+- `NetWire.close(wire, target, reason)`.
 - Места: `Seating`/`TemplateSeat` по входу пира создаёт аватар из `Template` с `Controlled` и `Player`, `Seatkeeping`/`ControlledSeats` ведёт `Seats` (пир → аватар), `Unseating`/`NetUnseat` убирает аватар, когда пир уходит.
 
 Изменено
@@ -26,6 +29,7 @@
 - `Scheduler.new(root)` отдаёт корневой узел каждой системе, которая владеет `Root` и не получила его, — `Instancer` больше не нужен `Root` в данных.
 - Стенд `bench`: сцены — файлы `.tscn` в `content/`, в зёрнах остались только адаптеры; входы, выходы, цвета, отчёты, свой пилот и фазы идут через системы (`TemplateSeat`, `Paintjob`, `Reports`, `Announce`, `Hearing`, `Adopt`, `Greet`, `Farewell`); пробы замера — отдельная кассета `Probes` (система `Watch`), поэтому их цена теперь видна в тике. Стенд `net` сажает игроков местами из библиотеки.
 - Стенды `keyboard`, `grab`, `net` используют общую кассету `examples/common/Walk.gd`. Стенд `bench`: обзорная камера — сцена, `Perf` сохраняет отчёты и собирает трафик, в зёрнах нет развилки ввода и таймера тишины.
+- Стенд `bench`: хост принимает команды на порту консоли вместо stdin (`BenchCommands`: start, status, rate, shutdown; `--console=<порт>`, `--debug-console` монтирует `Debug`), `--autostart` и `--duration` отдают те же команды; гости показывают `say`.
 - Стенды переведены на новую форму; `dispenser` — зерно с кассетой, `bench` собран из кассет (`Motion`, `Simulation`, `Render`, `Tail`, роли `Solo`, `Host`, `Guest`, меню `Backdrop`).
 
 Исправлено
