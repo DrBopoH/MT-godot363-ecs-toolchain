@@ -4,54 +4,68 @@
 class_name MT_VoxelBrush
 extends MT_Sculpture
 
-enum {OFF, ADD, ERASE, BOX_ADD, BOX_ERASE, PIN}
+enum {NONE, CELLS, PINS}
 
-var anchor = null
+var anchors: Dictionary = {}
 
 
 func update(_delta: float) -> void:
 	var intents: Array = tables[MT_Intents][id]
+	var mode: int = tables[MT_Tool][id] if tables[MT_Tool][id] != null else NONE
 	for subscriber in subscribers:
-		if not tables[MT_Pressed][subscriber] & (1 << intents[0]): continue
+		if mode == NONE:
+			anchors.erase(subscriber)
+			continue
 		var part: int = tables[MT_Focus][subscriber]
 		var camera = tables[Proxy][subscriber]
 		var body = tables[Proxy][part]
 		if not camera is Camera or body == null or tables[MT_Cells][part] == null: continue
-		var cursor: Vector2 = camera.get_viewport().get_mouse_position()
-		var local: Transform = body.global_transform.affine_inverse()
-		var origin: Vector3 = local.xform(camera.project_ray_origin(cursor))
-		var direction: Vector3 = local.basis.xform(camera.project_ray_normal(cursor))
-		apply(part, origin, direction, tables[MT_Tool][id] if tables[MT_Tool][id] != null else ADD)
+		for button in 2:
+			var bit: int = 1 << intents[button]
+			if tables[MT_Pressed][subscriber] & bit:
+				var hit: Dictionary = aim(part, camera, body)
+				if mode == PINS: mark(part, hit, button == 0)
+				else:
+					var at = target(hit, button == 1)
+					if at != null: anchors[subscriber] = [button, at]
+			if tables[MT_Released][subscriber] & bit and anchors.has(subscriber) and anchors[subscriber][0] == button:
+				var end = target(aim(part, camera, body), button == 1)
+				fill(part, anchors[subscriber][1], end if end != null else anchors[subscriber][1], button == 1)
+				anchors.erase(subscriber)
 
-func apply(part: int, origin: Vector3, direction: Vector3, mode: int) -> void:
-	if mode == OFF: return
-	var erase: bool = mode == ERASE or mode == BOX_ERASE
-	var pin: bool = mode == PIN
-	var box: bool = mode == BOX_ADD or mode == BOX_ERASE
-	if not box: anchor = null
+func aim(part: int, camera: Camera, body: Spatial) -> Dictionary:
+	var cursor: Vector2 = camera.get_viewport().get_mouse_position()
+	var local: Transform = body.global_transform.affine_inverse()
+	return hit(part, local.xform(camera.project_ray_origin(cursor)), local.basis.xform(camera.project_ray_normal(cursor)))
+
+func hit(part: int, origin: Vector3, direction: Vector3) -> Dictionary: return MT_Cells.cast(MT_Cells.occupied(tables[MT_Cells][part]), origin, direction, tables[MT_Step][id])
+
+func target(found: Dictionary, remove: bool):
+	if found.empty(): return null
+	if remove: return null if found.get("ground", false) else found.cell
+	return found.cell + found.normal
+
+func fill(part: int, from: Vector3, to: Vector3, remove: bool) -> void:
 	var filled: Dictionary = MT_Cells.occupied(tables[MT_Cells][part])
-	var hit: Dictionary = MT_Cells.cast(filled, origin, direction, tables[MT_Step][id])
-	if hit.empty(): return
-	var ground: bool = hit.get("ground", false)
-	if pin:
-		if not ground and tables[MT_Pins][part] != null:
-			for each in mirrored([hit.cell, hit.normal]): toggle(tables[MT_Pins][part], [MT_Cells.raw(each[0]), MT_Cells.raw(each[1])])
-		return
-	if erase and ground: return
-	var target: Vector3 = hit.cell if erase else hit.cell + hit.normal
-	var targets: Array = [target]
-	if box:
-		if anchor == null:
-			anchor = target
-			return
-		targets = span(anchor, target)
-		anchor = null
-	for at in targets:
+	for at in span(from, to):
 		for each in mirrored([at, Vector3.ZERO]):
-			if erase: remove(part, each[0])
+			if remove: erase(part, each[0])
 			elif not filled.has(each[0]):
 				filled[each[0]] = true
 				place(part, each[0])
+
+func mark(part: int, found: Dictionary, add: bool) -> void:
+	if found.empty() or found.get("ground", false) or tables[MT_Pins][part] == null: return
+	for each in mirrored([found.cell, found.normal]):
+		var pin: Array = [MT_Cells.raw(each[0]), MT_Cells.raw(each[1])]
+		var at: int = find(tables[MT_Pins][part], pin)
+		if add and at == -1: tables[MT_Pins][part].append(pin)
+		elif not add and at != -1: tables[MT_Pins][part].remove(at)
+
+func find(pins: Array, pin: Array) -> int:
+	for i in pins.size():
+		if MT_Cells.cell(pins[i][0]) == MT_Cells.cell(pin[0]) and MT_Cells.cell(pins[i][1]) == MT_Cells.cell(pin[1]): return i
+	return -1
 
 func span(from: Vector3, to: Vector3) -> Array:
 	var low: Vector3 = Vector3(min(from.x, to.x), min(from.y, to.y), min(from.z, to.z))
@@ -80,7 +94,7 @@ func place(part: int, at: Vector3) -> void:
 	tables[MT_Cells][part].append(MT_Cells.raw(at))
 	unpin(part, Vector3.INF, at)
 
-func remove(part: int, at: Vector3) -> void:
+func erase(part: int, at: Vector3) -> void:
 	var cells: Array = tables[MT_Cells][part]
 	for i in range(cells.size() - 1, -1, -1):
 		if MT_Cells.cell(cells[i]) == at: cells.remove(i)
@@ -92,10 +106,3 @@ func unpin(part: int, cell: Vector3, covered: Vector3) -> void:
 	for i in range(pins.size() - 1, -1, -1):
 		var at: Vector3 = MT_Cells.cell(pins[i][0])
 		if at == cell or at + MT_Cells.cell(pins[i][1]) == covered: pins.remove(i)
-
-func toggle(pins: Array, pin: Array) -> void:
-	for i in pins.size():
-		if MT_Cells.cell(pins[i][0]) == MT_Cells.cell(pin[0]) and MT_Cells.cell(pins[i][1]) == MT_Cells.cell(pin[1]):
-			pins.remove(i)
-			return
-	pins.append(pin)

@@ -5,7 +5,7 @@ class_name MT_Sculpture
 extends Functor
 
 
-func needs() -> Array: return [MT_Pressed, MT_Held, Proxy, MT_Focus]
+func needs() -> Array: return [MT_Pressed, MT_Released, Proxy, MT_Focus]
 
 func owns() -> Array: return [MT_Intents, MT_Step, MT_Symmetry, MT_Tool]
 

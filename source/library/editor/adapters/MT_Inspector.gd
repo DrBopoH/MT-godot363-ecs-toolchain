@@ -19,6 +19,7 @@ var scripts: Array = []
 var opened: Dictionary = {}
 var fields: Array = []
 var since: float = 0.0
+var selected = null
 
 
 func _init(_bench: MT_Workbench) -> void:
@@ -31,16 +32,6 @@ func _init(_bench: MT_Workbench) -> void:
 	scroll.add_child(body)
 	add_child(scroll)
 	add_child(status)
-	body.add_child(title("Mouse"))
-	var modes: HBoxContainer = HBoxContainer.new()
-	var group: ButtonGroup = ButtonGroup.new()
-	for entry in [["Off", MT_VoxelBrush.OFF], ["Voxel +", MT_VoxelBrush.ADD], ["Voxel −", MT_VoxelBrush.ERASE], ["Box +", MT_VoxelBrush.BOX_ADD], ["Box −", MT_VoxelBrush.BOX_ERASE], ["Pin", MT_VoxelBrush.PIN]]:
-		var choice: Button = button(entry[0], "choose", [entry[1]])
-		choice.toggle_mode = true
-		choice.group = group
-		choice.pressed = entry[1] == MT_VoxelBrush.OFF
-		modes.add_child(choice)
-	body.add_child(modes)
 	var mirror: HBoxContainer = HBoxContainer.new()
 	mirror.add_child(title("Mirror"))
 	for axis in ["X", "Y", "Z"]:
@@ -96,9 +87,13 @@ func line(nodes: Array) -> HBoxContainer:
 
 func say(text: String) -> void: status.text = text
 
-func choose(mode: int) -> void:
-	bench.setting(MT_Tool, mode)
-	say(["mouse off", "voxel add", "voxel erase", "box add: click two corners", "box erase: click two corners", "pin toggle"][mode])
+func select(on: bool, key: GDScript) -> void:
+	if not on and selected != key: return
+	selected = key if on else null
+	bench.setting(MT_Tool, MT_VoxelBrush.NONE if not on else MT_VoxelBrush.CELLS if key == MT_Cells else MT_VoxelBrush.PINS)
+	for entry in fields:
+		if entry[4] != null and entry[2] != key: entry[4].pressed = false
+	say("%s: LMB adds, RMB removes, drag fills a box" % MT_ConsoleWire.title(key) if on else "mouse off")
 
 func mirror(on: bool, axis: String) -> void:
 	var axes = bench.read(MT_Symmetry)
@@ -138,10 +133,20 @@ func rows_of(source: Dictionary, target: int, removable: bool) -> void:
 		field.text = JSON.print(MT_BlueprintSaver.encode(value))
 		field.size_flags_horizontal = SIZE_EXPAND_FILL
 		field.connect("text_entered", self, "edit", [fields.size()])
-		fields.append([field, source, key, target])
-		var name: Label = Label.new()
-		name.text = MT_ConsoleWire.title(key)
+		var name: Control
+		var toggle = null
+		if removable and key in [MT_Cells, MT_Pins]:
+			toggle = Button.new()
+			toggle.toggle_mode = true
+			toggle.text = MT_ConsoleWire.title(key)
+			toggle.pressed = selected == key
+			toggle.connect("toggled", self, "select", [key])
+			name = toggle
+		else:
+			name = Label.new()
+			name.text = MT_ConsoleWire.title(key)
 		name.rect_min_size.x = 140
+		fields.append([field, source, key, target, toggle])
 		var parts: Array = [name, field]
 		if removable: parts.append(button("×", "remove_component", [key]))
 		rows.add_child(line(parts))

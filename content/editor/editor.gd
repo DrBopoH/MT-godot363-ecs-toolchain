@@ -68,7 +68,7 @@ func layout() -> void:
 	side.add_child(content)
 	var hint: Label = Label.new()
 	hint.autowrap = true
-	hint.text = "RMB orbit · wheel distance · LMB uses the mouse tool chosen above · Ctrl+Z / Ctrl+Shift+Z undo, redo · Tab console · Alt+N tab"
+	hint.text = "Select MT_Cells or MT_Pins above: LMB adds, RMB removes, drag fills a box · wheel distance, hold wheel to orbit · Ctrl+Z / Ctrl+Shift+Z · Tab console · Alt+N tab"
 	panel.add_child(side)
 	panel.add_child(hint)
 	screen.add_child(panel)
@@ -106,7 +106,7 @@ func _input(event: InputEvent) -> void:
 		get_tree().set_input_as_handled()
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseMotion and not Input.is_mouse_button_pressed(BUTTON_RIGHT): return
+	if event is InputEventMouseMotion and not Input.is_mouse_button_pressed(BUTTON_MIDDLE): return
 	inputs.capture(event)
 
 func _physics_process(delta: float) -> void:

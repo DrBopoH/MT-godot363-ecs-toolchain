@@ -3,6 +3,7 @@
 		"orbit": ["Motion"],
 		"closer": ["Wheel_Up"],
 		"farther": ["Wheel_Down"],
-		"place": ["Mouse_L"]
+		"add": ["Mouse_L"],
+		"remove": ["Mouse_R"]
 	}
 }
