@@ -195,7 +195,7 @@ var clock: Array = []
 func build(scheduler: Scheduler, root: Spatial, role: int, wire: Array, seed_value: int, journal: Array, path: String) -> void:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = seed_value
-	var fields: NetFields = NetFields.new([Kind, Position, Orientation, Pose, Transient, Acked, Tint, Nick])
+	var fields: NetFields = NetFields.new([Kind, Position, Velocity, Orientation, Pose, Transient, Acked, Tint, Nick])
 	clock = [0, 0.0]
 	var simulates: bool = role != GUEST
 	scheduler.open(Intention, Latch.new(), [])

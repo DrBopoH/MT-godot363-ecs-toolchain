@@ -145,13 +145,13 @@ func _physics_process(delta: float) -> void:
 	for peer in pilots:
 		if announced.has(peer): continue
 		announced[peer] = true
-		host.send(peer, {"pilot": scheduler.composer.components.tables[NetId][pilots[peer]], "phase": phase})
+		host.send(peer, {"pilot": scheduler.composer.components.tables[NetId][pilots[peer]], "phase": phase, "rate": Engine.iterations_per_second})
 	if autostart > 0.0 and not pilots.empty():
 		autostart-= delta
 		if autostart <= 0.0: start()
 	if polygon.phases.index != phase:
 		phase = polygon.phases.index
-		for peer in pilots: host.send(peer, {"phase": phase})
+		for peer in pilots: host.send(peer, {"phase": phase, "rate": Engine.iterations_per_second})
 	var traffic: Dictionary = link.sample() if meter.window + delta >= Meter.WINDOW else {}
 	var line: String = meter.tick(delta, Polygon.PHASES[clamp(phase, 0, Polygon.PHASES.size() - 1)].name, traffic)
 	if not line.empty(): note(Note.INFO, line)

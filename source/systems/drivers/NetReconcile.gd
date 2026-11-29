@@ -7,10 +7,14 @@ extends Reconciliation
 var corrections: Array = []
 
 
-func update(_delta: float) -> void:
+var step: float = 0.0
+
+
+func update(delta: float) -> void:
+	step = delta
 	var seq: int = tables[NetWire][id][NetWire.CLOCK]
 	var fields: Array = tables[NetFields][id]
-	var slots: Array = [fields.find(Position), fields.find(Orientation), fields.find(Acked)]
+	var slots: Array = [fields.find(Position), fields.find(Orientation), fields.find(Acked), fields.find(Velocity)]
 	for subscriber in subscribers:
 		var trail: Dictionary = tables[NetTrail][subscriber]
 		var history: Dictionary = tables[NetHistory][subscriber]
@@ -20,12 +24,10 @@ func update(_delta: float) -> void:
 func correct(entity: int, trail: Dictionary, history: Dictionary, slots: Array) -> void:
 	var latest: Array = history[slots[2]][-1]
 	if latest[0] <= trail.get(-1, 0) or not trail.has(latest[1]): return
-	var server: Array = [null, null]
-	for k in 2:
-		if slots[k] == -1 or not history.has(slots[k]): continue
-		for entry in history[slots[k]]:
-			if entry[0] == latest[0]: server[k] = entry[1]
-	if server[0] == null: return
+	var server: Array = [NetInterpolate.reckon(history[slots[0]], history.get(slots[3], []), latest[0], step), null]
+	if slots[1] != -1 and history.has(slots[1]):
+		var turn: int = NetInterpolate.at(history[slots[1]], latest[0])
+		if turn != -1: server[1] = history[slots[1]][turn][1]
 	var mine: Array = trail[latest[1]]
 	var shift: Vector3 = server[0] - mine[0]
 	var turn: Vector3 = server[1] - mine[1] if server[1] != null else Vector3.ZERO

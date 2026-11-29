@@ -101,7 +101,7 @@ var departures: Array = []
 var messages: Array = []
 
 
-func fields() -> NetFields: return NetFields.new([Pos, Bang, Holds, Transient, Way, Position, Acked])
+func fields() -> NetFields: return NetFields.new([Pos, Bang, Holds, Transient, Way, Position, Acked, Velocity])
 
 func token(player: String, match_id: String, life: int) -> String:
 	var payload: String = Marshalls.utf8_to_base64(to_json({"v": 1, "match": match_id, "player": player, "exp": OS.get_unix_time() + life}))
@@ -137,6 +137,7 @@ func join(pass_token: String = "anyone") -> Dictionary:
 	var heard: Heard = Heard.new()
 	var clock: Array = [0, 0.0]
 	client.open(NetReceive, receive, [NetWire.new(wire), NetIndex.new({}), fields(), NetClock.new(clock)])
+	client.open(Movement, LinearMovement.new(), [])
 	client.open(Interpolation, NetInterpolate.new(), [NetClock.new(clock), NetDelay.new(2), fields()])
 	client.open(Heard, heard, [])
 	var side: Dictionary = {"scheduler": client, "receive": receive, "heard": heard, "guest": NetGuest.new(wire, pass_token), "peer": clients.size() + 2}
@@ -432,3 +433,22 @@ func test_reconcile_keeps_prediction_without_corrections() -> bool:
 	var mine: Vector3 = client.composer.components.tables[Position][own]
 	var theirs: Vector3 = served(Position, car)
 	return reconcile.corrections.size() > 5 and drift < 0.001 and mine == theirs and mine.x > 5
+
+
+func test_reckoned_motion_and_rest_stay_silent() -> bool:
+	open_host(false, NetTicket.new(), [[Movement, LinearMovement.new()]])
+	var side: Dictionary = join()
+	var shell: int = server.composer.spawn([Position.new(Vector3.ZERO), Velocity.new(Vector3(6, 0, 0)), NetId.new(0)])
+	var crate: int = server.composer.spawn([Position.new(Vector3(1, 0, 1)), NetId.new(0)])
+	tick(20)
+	var slot: int = fields().value.find(Position)
+	var flying: Array = history(side, shell)[slot]
+	var resting: Array = history(side, crate)[slot]
+	var seen: Vector3 = value(side, Position, shell)
+	var quiet: bool = flying.size() == 1 and resting.size() == 1
+	var close: bool = seen.x < served(Position, shell).x and seen.x > served(Position, shell).x - 2*0.6 - 0.05
+	tick(NetSnapshotSend.REFRESH)
+	return quiet and close and history(side, crate)[slot][-1][0] > 0
+
+func history(side: Dictionary, entity: int) -> Dictionary:
+	return side.scheduler.composer.components.tables[NetHistory][replica(side, entity)]

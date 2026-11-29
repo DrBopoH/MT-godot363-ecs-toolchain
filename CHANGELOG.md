@@ -24,6 +24,7 @@ Added
 - `NetGuest.departed` reports a lost or unreachable host, so the project can react.
 
 Changed
+- Replication sends only what a client cannot predict: `Position` when it drifts from `Position + Velocity·dt` since the last send, other values when they change, every entity in full once per `REFRESH` ticks, and a `TICK` clock message each tick; `APPEAR` carries its tick. `NetInterpolate` settles replicas once past the last snapshot and leaves them to `Movement`; links to entities not yet known are resolved a tick later.
 - Touch: `IntentInputs` relies on the engine's `emulate_mouse_from_touch` and ignores emulated mouse events outside `point` zones instead of re-injecting its own; set `screen` to the visible viewport size when the project stretches.
 - `NetSnapshotReceive` caches which slots are links and keeps only the latest entry for values that are not interpolated.
 - `IntentInputs` writes into any sink with `input(channel, intent, value)` — `Scheduler` or `NetGuest`.

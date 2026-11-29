@@ -82,7 +82,7 @@ func note(level: int, text: String) -> void: scheduler.composer.spawn([Note.new(
 
 func message(payload) -> void:
 	if payload.has("pilot"): pilot = payload.pilot
-	if payload.has("rate"):
+	if payload.has("rate") and payload.rate != Engine.iterations_per_second:
 		Engine.iterations_per_second = payload.rate
 		note(Note.WARN, "tick rate %d Hz" % payload.rate)
 	if payload.has("phase") and payload.phase != phase:
