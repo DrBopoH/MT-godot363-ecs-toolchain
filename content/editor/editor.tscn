@@ -29,11 +29,3 @@ material/0 = SubResource( 2 )
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
-
-[node name="hint" type="Label" parent="ui/screen"]
-anchor_top = 1.0
-anchor_bottom = 1.0
-margin_left = 12.0
-margin_top = -28.0
-margin_right = 900.0
-text = "RMB orbit · wheel distance · LMB place · Shift+LMB erase · Ctrl+LMB pin · Tab console · Alt+N tab"

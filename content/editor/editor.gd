@@ -52,11 +52,13 @@ func layout() -> void:
 	add.margin_right = -344
 	add.connect("pressed", bench, "create")
 	screen.add_child(add)
+	var panel: VBoxContainer = VBoxContainer.new()
+	panel.anchor_left = 1.0
+	panel.anchor_right = 1.0
+	panel.anchor_bottom = 1.0
+	panel.margin_left = -340
 	var side: TabContainer = TabContainer.new()
-	side.anchor_left = 1.0
-	side.anchor_right = 1.0
-	side.anchor_bottom = 1.0
-	side.margin_left = -340
+	side.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	content = MT_ContentTree.new("res://")
 	content.name = "Content"
 	content.connect("chosen", self, "chosen")
@@ -64,8 +66,12 @@ func layout() -> void:
 	inspector.name = "Entity"
 	side.add_child(inspector)
 	side.add_child(content)
-	screen.add_child(side)
-	$ui/screen/hint.raise()
+	var hint: Label = Label.new()
+	hint.autowrap = true
+	hint.text = "RMB orbit · wheel distance · LMB place · Shift+LMB erase · Ctrl+LMB pin · Tab console · Alt+N tab"
+	panel.add_child(side)
+	panel.add_child(hint)
+	screen.add_child(panel)
 
 func retab(_entity: int) -> void:
 	while bar.get_tab_count() < bench.tabs.size(): bar.add_tab("")
