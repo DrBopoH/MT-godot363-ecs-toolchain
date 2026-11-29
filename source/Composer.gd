@@ -17,6 +17,8 @@ func flush() -> void:
 	requests.spawning.clear()
 	for entry in requests.appearing: add(entry[0], entry[1])
 	requests.appearing.clear()
+	for entry in requests.removing: remove(entry[0], entry[1])
+	requests.removing.clear()
 	if requests.dying.empty(): return
 	var vacant: Dictionary = {}
 	for id in components.free: vacant[id] = true

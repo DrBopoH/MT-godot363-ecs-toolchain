@@ -7,6 +7,6 @@ extends Functor
 
 func needs() -> Array: return [MT_NetId]
 
-func owns() -> Array: return [MT_NetWire, MT_NetIndex, MT_NetFields, MT_NetClock]
+func owns() -> Array: return [MT_NetWire, MT_NetIndex, MT_NetFields, MT_NetClock, MT_NetTuning]
 
 func uses() -> Array: return tables[MT_NetFields][id] + [MT_NetHistory]

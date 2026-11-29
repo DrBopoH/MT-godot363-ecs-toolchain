@@ -144,3 +144,6 @@ func test_inputs_reach_every_sink() -> bool:
 	click(inputs, BUTTON_LEFT)
 	inputs.push(7, true)
 	return one.heard == two.heard and one.heard.size() == 2
+
+func test_chords_bind_modifiers() -> bool:
+	return MT_IntentInputs.chord("Control+Z") == KEY_MASK_CTRL | KEY_Z and MT_IntentInputs.chord("Shift+Control+Z") == KEY_MASK_SHIFT | KEY_MASK_CTRL | KEY_Z and MT_IntentInputs.chord("W") == KEY_W

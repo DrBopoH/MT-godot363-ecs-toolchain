@@ -43,7 +43,13 @@ func entered(text: String) -> void:
 	wire[MT_ConsoleWire.INBOX].append([CLIENT, text])
 
 func recall(event: InputEvent) -> void:
-	if not event is InputEventKey or not event.pressed or said.empty(): return
+	if not event is InputEventKey or not event.pressed: return
+	if event.scancode == KEY_TAB:
+		hide()
+		line.release_focus()
+		line.accept_event()
+		return
+	if said.empty(): return
 	if event.scancode == KEY_UP: back = max(back - 1, 0)
 	elif event.scancode == KEY_DOWN: back = min(back + 1, said.size())
 	else: return

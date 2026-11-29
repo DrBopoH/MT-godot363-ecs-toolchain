@@ -33,8 +33,10 @@ func update(delta: float) -> void:
 	step = delta
 	var clock: Array = tables[MT_NetClock][id]
 	var target: float = clock[0] - tables[MT_NetDelay][id]
-	if clock[1] == 0.0 or abs(target - clock[1]) > 10.0: clock[1] = target
-	else: clock[1]+= 1.0 + clamp((target - clock[1])*0.05, -0.25, 0.25)
+	var tuning = tables[MT_NetTuning][id]
+	var limit: float = MT_NetTuning.read(tuning, "limit", 0.25)
+	if clock[1] == 0.0 or abs(target - clock[1]) > MT_NetTuning.read(tuning, "jump", 10.0): clock[1] = target
+	else: clock[1]+= 1.0 + clamp((target - clock[1])*MT_NetTuning.read(tuning, "drift", 0.05), -limit, limit)
 	var render: float = clock[1]
 	var fields: Array = tables[MT_NetFields][id]
 	if columns.size() != fields.size():

@@ -11,6 +11,7 @@ var wire: Array
 var token: String
 var batch: Array = []
 var heard: int = OS.get_ticks_msec()
+var ping: int = 1000
 var pinged: int = OS.get_ticks_msec() - 1000
 var rtts: Array = []
 var seq: int = 0
@@ -57,7 +58,7 @@ func input(_channel: int, intent: int, value) -> void: batch.append([MT_NetWire.
 
 func commit() -> void:
 	if contact and silence() > limit: depart("silent")
-	if OS.get_ticks_msec() - pinged >= 1000:
+	if OS.get_ticks_msec() - pinged >= ping:
 		pinged = OS.get_ticks_msec()
 		wire[MT_NetWire.OUTBOX].append([MT_NetWire.HOST, false, [[MT_NetWire.PING, OS.get_ticks_usec()]]])
 	seq+= 1

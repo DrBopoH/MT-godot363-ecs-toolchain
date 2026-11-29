@@ -7,6 +7,7 @@ extends Reference
 signal refused(peer)
 
 var sink: Object
+var backlog: int = 3
 var wire: Array
 var ticket: MT_NetTicket
 var players: Dictionary = {}
@@ -52,7 +53,7 @@ func received(peer: int, messages: Array) -> void:
 func step() -> void:
 	for peer in queues:
 		var queue: Array = queues[peer]
-		var take: int = 1 if queue.size() <= 3 else queue.size() - 2
+		var take: int = 1 if queue.size() <= backlog else queue.size() - backlog + 1
 		for i in min(take, queue.size()):
 			var group: Array = queue.pop_front()
 			for message in group[1]: apply(peer, message)

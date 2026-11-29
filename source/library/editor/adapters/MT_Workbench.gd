@@ -7,8 +7,6 @@ extends Reference
 signal focused(entity)
 signal assigned(path)
 
-const STEP: float = 0.25
-
 var deck: Scheduler
 var stage: Spatial
 var tabs: Array = []
@@ -35,7 +33,7 @@ func part(name: String, components: Array, path: String = "") -> int:
 	for component in made:
 		if component is MT_Scene and component.value != null: proxy.add_child(component.value.instance())
 	var entity: int = deck.composer.spawn(made)
-	tabs.append({"name": name, "entity": entity, "path": path, "deck": null, "undo": [], "redo": [], "last": {}, "stamp": 0})
+	tabs.append({"name": name, "entity": entity, "path": path, "deck": null})
 	focus(tabs.size() - 1)
 	return entity
 
@@ -61,61 +59,14 @@ func sandbox(path: String, cassette: GDScript) -> int:
 	inner.declare(names)
 	inner.include(cassette)
 	var entity: int = deck.composer.spawn([Proxy.new(proxy)])
-	tabs.append({"name": proxy.name, "entity": entity, "path": path, "deck": inner, "undo": [], "redo": [], "last": {}, "stamp": 0})
+	tabs.append({"name": proxy.name, "entity": entity, "path": path, "deck": inner})
 	focus(tabs.size() - 1)
 	return entity
 
 func by_number(a: String, b: String) -> bool: return deck.intents[a] < deck.intents[b]
 
 func tick(delta: float) -> void:
-	if current == -1: return
-	if tabs[current].deck != null: tabs[current].deck.update(delta)
-	record(current)
-
-func record(index: int) -> void:
-	if index < 0 or index >= tabs.size(): return
-	var tab: Dictionary = tabs[index]
-	var now: Dictionary = snapshot(tab.entity)
-	var stamp: int = now.hash()
-	if stamp == tab.stamp: return
-	if tab.stamp != 0:
-		tab.undo.append(tab.last)
-		tab.redo.clear()
-	tab.last = now
-	tab.stamp = stamp
-
-func snapshot(target: int) -> Dictionary:
-	var made: Dictionary = {}
-	var tables: Dictionary = deck.composer.components.tables
-	for key in tables:
-		var value = tables[key][target]
-		if value != null and persistent(value): made[key] = value.duplicate(true) if typeof(value) in [TYPE_ARRAY, TYPE_DICTIONARY] else value
-	return made
-
-func restore(state: Dictionary) -> void:
-	var target: int = entity()
-	var tables: Dictionary = deck.composer.components.tables
-	for key in tables.keys():
-		var value = tables[key][target]
-		if value != null and persistent(value) and not state.has(key): deck.composer.remove(target, key)
-	for key in state:
-		var value = state[key].duplicate(true) if typeof(state[key]) in [TYPE_ARRAY, TYPE_DICTIONARY] else state[key]
-		if not tables.has(key) or tables[key][target] == null: deck.composer.add(target, key.new(value))
-		else: tables[key][target] = value
-	tabs[current].last = state
-	tabs[current].stamp = state.hash()
-
-func undo() -> bool:
-	if current == -1 or tabs[current].undo.empty(): return false
-	tabs[current].redo.append(tabs[current].last)
-	restore(tabs[current].undo.pop_back())
-	return true
-
-func redo() -> bool:
-	if current == -1 or tabs[current].redo.empty(): return false
-	tabs[current].undo.append(tabs[current].last)
-	restore(tabs[current].redo.pop_back())
-	return true
+	if current != -1 and tabs[current].deck != null: tabs[current].deck.update(delta)
 
 func nudge(shift: Vector3, turn: Vector3 = Vector3.ZERO) -> void:
 	var target: int = entity()
@@ -131,7 +82,6 @@ func inner() -> Scheduler: return tabs[current].deck if current != -1 else null
 
 func focus(index: int) -> void:
 	if index < 0 or index >= tabs.size(): return
-	record(current)
 	current = index
 	for i in tabs.size(): deck.composer.components.table(Proxy)[tabs[i].entity].visible = i == index
 	setting(MT_Focus, tabs[index].entity)
@@ -186,10 +136,15 @@ func collision(path: String) -> int:
 	clean(target)
 	var tables: Dictionary = deck.composer.components.tables
 	Directory.new().make_dir_recursive(path.get_base_dir())
-	return ResourceSaver.save(path, MT_Cells.shape(tables[MT_Cells][target], STEP))
+	return ResourceSaver.save(path, MT_Cells.shape(tables[MT_Cells][target], step()))
 
 func setting(component: GDScript, value) -> void:
 	for system in deck.pipeline.systems:
 		if component in system.owns(): system.tables[component][system.id] = value
 
 func read(component: GDScript): return deck.find(component)
+
+func step() -> float:
+	for system in deck.pipeline.systems:
+		if system is MT_Sculpture: return system.tables[MT_Step][system.id]
+	return 1.0

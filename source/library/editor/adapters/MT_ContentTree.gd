@@ -10,6 +10,7 @@ const SHOWN: Array = ["blueprint", "tres", "res", "mesh", "material", "shader", 
 
 var root: LineEdit = LineEdit.new()
 var tree: Tree = Tree.new()
+var shown: Array = SHOWN
 
 
 func _init(path: String = "res://") -> void:
@@ -53,7 +54,7 @@ func fill(parent: TreeItem, path: String) -> void:
 			item.set_text(0, name_only + "/")
 			item.collapsed = true
 			fill(item, full)
-		elif name_only.get_extension() in SHOWN:
+		elif name_only.get_extension() in shown:
 			var item: TreeItem = tree.create_item(parent)
 			item.set_text(0, name_only)
 			item.set_metadata(0, full)

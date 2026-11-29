@@ -7,6 +7,6 @@ extends Functor
 
 func needs() -> Array: return [MT_Cells, Proxy]
 
-func owns() -> Array: return [MT_Distance, MT_Step]
+func owns() -> Array: return [MT_Distance, MT_Step, MT_Palette]
 
 func uses() -> Array: return [MT_Pins]

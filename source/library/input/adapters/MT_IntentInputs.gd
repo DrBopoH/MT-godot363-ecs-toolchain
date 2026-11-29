@@ -20,6 +20,7 @@ const RADIUS: float = 0.1
 
 var sinks: Array
 var bindings: Dictionary = {}
+var keys_of: Dictionary = {}
 var channel: int
 var zones: Array = []
 var screen: Vector2 = OS.window_size
@@ -37,8 +38,11 @@ func _init(_sink, intents: Dictionary, defaults: MT_Blueprint, overrides: String
 		for intent in user: keys[intent] = user[intent]
 	for intent in keys:
 		for key in keys[intent]:
-			var code: int = MOUSE[key] if MOUSE.has(key) else OS.find_scancode_from_string(key)
+			var code: int = MOUSE[key] if MOUSE.has(key) else chord(key)
 			bindings[code] = bindings.get(code, []) + [intents[intent]]
+			if not MOUSE.has(key):
+				var base: int = code & KEY_CODE_MASK
+				keys_of[base] = keys_of.get(base, []) + [intents[intent]]
 	for carrier in defaults:
 		if not carrier is MT_Zones: continue
 		for zone in carrier.value:
@@ -46,6 +50,12 @@ func _init(_sink, intents: Dictionary, defaults: MT_Blueprint, overrides: String
 			for intent in zone.intents: numbers.append(intents[intent])
 			var rect: Array = zone.rect
 			zones.append({"kind": zone.kind, "rect": Rect2(rect[0], rect[1], rect[2] - rect[0], rect[3] - rect[1]), "intents": numbers})
+
+static func chord(name: String) -> int:
+	var parts: PoolStringArray = name.split("+")
+	var made: int = OS.find_scancode_from_string(parts[parts.size() - 1])
+	for i in parts.size() - 1: made|= {"Shift": KEY_MASK_SHIFT, "Alt": KEY_MASK_ALT, "Control": KEY_MASK_CTRL, "Ctrl": KEY_MASK_CTRL, "Meta": KEY_MASK_META}.get(parts[i], 0)
+	return made
 
 func layer(blueprint: MT_Blueprint) -> Dictionary:
 	for carrier in blueprint:
@@ -57,9 +67,16 @@ func capture(event: InputEvent) -> void:
 	if event is InputEventMouse and event.device == TOUCH_MOUSE and zone_at(event.position).get("kind") != "point": return
 	if event is InputEventMouseMotion:
 		for intent in bindings.get(MOTION, []): push(intent, event.relative)
-	elif (event is InputEventKey and not event.echo) or event is InputEventMouseButton:
-		var code: int = event.button_index if event is InputEventMouseButton else event.scancode
-		for intent in bindings.get(code, []): push(intent, event.pressed)
+	elif event is InputEventKey and not event.echo:
+		if not event.pressed:
+			for intent in keys_of.get(event.scancode, []): push(intent, false)
+			return
+		var chord: int = event.get_scancode_with_modifiers()
+		for intent in bindings.get(chord, []): push(intent, true)
+		if chord != event.scancode:
+			for intent in bindings.get(event.scancode, []): push(intent, true)
+	elif event is InputEventMouseButton:
+		for intent in bindings.get(event.button_index, []): push(intent, event.pressed)
 	elif event is InputEventScreenTouch:
 		if event.pressed: touch(event.index, event.position)
 		elif claims.has(event.index): lift(event.index)

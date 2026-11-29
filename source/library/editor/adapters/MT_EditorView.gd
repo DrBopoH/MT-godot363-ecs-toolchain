@@ -6,6 +6,8 @@ extends Control
 
 const HINT: String = "Select MT_Cells or MT_Pins above: LMB adds, RMB removes, drag fills a box · wheel distance, hold wheel to orbit · Ctrl+Z / Ctrl+Shift+Z · Tab console · Alt+N tab"
 
+var intents: Dictionary
+
 var bench: MT_Workbench
 var console: MT_ConsoleView
 var inspector: MT_Inspector
@@ -18,6 +20,7 @@ func _init(deck: Scheduler, root: String = "res://") -> void:
 	anchor_bottom = 1.0
 	mouse_filter = MOUSE_FILTER_IGNORE
 	bench = MT_Workbench.new(deck)
+	intents = deck.intents
 	console = MT_ConsoleView.new(deck.find(MT_ConsoleWire))
 	console.anchor_bottom = 1.0
 	console.margin_top = 36
@@ -77,17 +80,10 @@ func pump() -> void: console.pump()
 
 func tick(delta: float) -> void: bench.tick(delta)
 
-func typing() -> bool: return get_viewport().gui_get_focus_owner() is LineEdit
-
-func _input(event: InputEvent) -> void:
-	if not event is InputEventKey or not event.pressed or event.echo: return
-	if event.scancode == KEY_TAB:
+func input(_channel: int, intent: int, value) -> void:
+	if not value is bool or not value: return
+	if intent == intents.get("console", -1):
 		console.visible = not console.visible
-		if console.visible: console.line.grab_focus()
-	elif event.control and event.scancode == KEY_Z and not typing():
-		if bench.redo() if event.shift else bench.undo(): inspector.show_entity()
-	elif event.control and event.scancode == KEY_Y and not typing():
-		if bench.redo(): inspector.show_entity()
-	elif event.alt and event.scancode >= KEY_1 and event.scancode <= KEY_9: bench.focus(event.scancode - KEY_1)
-	else: return
-	get_viewport().set_input_as_handled()
+		if console.visible: console.line.call_deferred("grab_focus")
+	for i in 9:
+		if intent == intents.get("tab%d" % (i + 1), -1): bench.focus(i)

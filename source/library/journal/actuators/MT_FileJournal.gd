@@ -13,7 +13,7 @@ func enter(entity: int) -> void:
 	var line: Array = [OS.get_ticks_msec(), note[0], note[1]]
 	var journal: Array = tables[MT_Journal][id]
 	journal.append(line)
-	if journal.size() > KEEP: journal.pop_front()
+	if journal.size() > (tables[MT_Capacity][id] if tables[MT_Capacity][id] != null else KEEP): journal.pop_front()
 	var path: String = tables[MT_JournalFile][id]
 	Directory.new().make_dir_recursive(path.get_base_dir())
 	var file: File = File.new()

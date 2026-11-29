@@ -97,4 +97,4 @@ func record(entries: Array, tick: int, value) -> void:
 		var at: int = entries.size()
 		while at > 0 and entries[at - 1][0] > tick: at-= 1
 		entries.insert(at, [tick, value])
-	if entries.size() > KEEP: entries.pop_front()
+	if entries.size() > MT_NetTuning.read(tables[MT_NetTuning][id], "keep", KEEP): entries.pop_front()

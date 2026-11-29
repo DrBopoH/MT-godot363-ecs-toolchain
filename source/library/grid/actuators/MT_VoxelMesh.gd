@@ -5,17 +5,20 @@ class_name MT_VoxelMesh
 extends MT_Tessellation
 
 var built: Dictionary = {}
+const COLORS: Array = [Color(0.35, 0.75, 1.0, 0.35), Color(0.1, 0.25, 0.4), Color(0.36, 0.72, 0.2), Color(0.36, 0.72, 0.2, 0.35)]
+
 var skin: SpatialMaterial = shell()
-var edge: SpatialMaterial = line(Color(0.1, 0.25, 0.4))
-var mark: SpatialMaterial = line(Color(0.36, 0.72, 0.2))
-var pad: SpatialMaterial = line(Color(0.36, 0.72, 0.2, 0.35))
+var edge: SpatialMaterial = line(COLORS[1])
+var mark: SpatialMaterial = line(COLORS[2])
+var pad: SpatialMaterial = line(COLORS[3])
+var painted: Array = COLORS
 
 
 static func shell() -> SpatialMaterial:
 	var made: SpatialMaterial = SpatialMaterial.new()
 	made.flags_transparent = true
 	made.params_depth_draw_mode = SpatialMaterial.DEPTH_DRAW_ALWAYS
-	made.albedo_color = Color(0.35, 0.75, 1.0, 0.35)
+	made.albedo_color = COLORS[0]
 	return made
 
 static func line(color: Color) -> SpatialMaterial:
@@ -30,6 +33,10 @@ static func line(color: Color) -> SpatialMaterial:
 func exit(entity: int) -> void: built.erase(entity)
 
 func update(_delta: float) -> void:
+	var colors = tables[MT_Palette][id]
+	if colors != null and colors != painted:
+		painted = colors
+		for i in 4: [skin, edge, mark, pad][i].albedo_color = colors[i] if typeof(colors[i]) == TYPE_COLOR else Color(colors[i][0], colors[i][1], colors[i][2], colors[i][3] if colors[i].size() > 3 else 1.0)
 	for subscriber in subscribers:
 		var cells: Array = tables[MT_Cells][subscriber]
 		var pins: Array = tables[MT_Pins][subscriber] if tables[MT_Pins][subscriber] != null else []

@@ -7,4 +7,4 @@ extends Functor
 
 func needs() -> Array: return [MT_Note]
 
-func owns() -> Array: return [MT_Journal, MT_JournalFile]
+func owns() -> Array: return [MT_Journal, MT_JournalFile, MT_Capacity]

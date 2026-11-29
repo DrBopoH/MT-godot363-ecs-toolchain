@@ -20,6 +20,8 @@ var opened: Dictionary = {}
 var fields: Array = []
 var since: float = 0.0
 var selected = null
+var shown_kinds: Array = []
+var spatial: Array = SPATIAL
 
 
 func _init(_bench: MT_Workbench) -> void:
@@ -101,16 +103,23 @@ func mirror(on: bool, axis: String) -> void:
 	axes[["X", "Y", "Z"].find(axis)] = 1.0 if on else 0.0
 	bench.setting(MT_Symmetry, axes)
 
-func fit(shift: Vector3, turn: Vector3) -> void: bench.nudge(shift*MT_Workbench.STEP*0.25, turn)
+func fit(shift: Vector3, turn: Vector3) -> void: bench.nudge(shift*bench.step()*0.25, turn)
 
 func tables() -> Dictionary: return bench.deck.composer.components.tables
 
+
+func kinds_of(target: int) -> Array:
+	var made: Array = []
+	for key in tables():
+		if tables()[key][target] != null and bench.persistent(tables()[key][target]): made.append(key)
+	return made
 
 func show_entity(_entity: int = -1) -> void:
 	for child in rows.get_children(): child.queue_free()
 	fields = []
 	var target: int = bench.entity()
 	if target == -1: return
+	shown_kinds = kinds_of(target)
 	path.text = bench.tabs[bench.current].path
 	var sandbox: Scheduler = bench.inner()
 	if sandbox == null: rows_of(tables(), target, true)
@@ -155,6 +164,10 @@ func _process(delta: float) -> void:
 	since+= delta
 	if since < 0.25: return
 	since = 0.0
+	var target: int = bench.entity()
+	if target != -1 and bench.inner() == null and kinds_of(target) != shown_kinds:
+		show_entity()
+		return
 	for entry in fields:
 		if entry[0].has_focus() or entry[1][entry[2]][entry[3]] == null: continue
 		var text: String = JSON.print(MT_BlueprintSaver.encode(entry[1][entry[2]][entry[3]]))
@@ -224,7 +237,7 @@ func show_material(_index: int) -> void:
 	if shown == null: return
 	material_path.text = shown.resource_path
 	var names: Array = []
-	if shown is SpatialMaterial: names = SPATIAL
+	if shown is SpatialMaterial: names = spatial
 	elif shown is ShaderMaterial:
 		names = ["shader"]
 		if shown.shader != null:

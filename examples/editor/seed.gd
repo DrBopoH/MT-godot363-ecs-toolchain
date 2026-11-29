@@ -12,8 +12,8 @@ var view: MT_EditorView
 
 func _ready() -> void:
 	deck.include(MT_Editor)
-	inputs = MT_IntentInputs.new(deck, deck.intents, BINDINGS, "user://settings/editor.blueprint")
 	view = MT_EditorView.new(deck)
+	inputs = MT_IntentInputs.new([deck, view], deck.intents, BINDINGS, "user://settings/editor.blueprint")
 	$ui.add_child(view)
 
 

@@ -17,6 +17,9 @@ var columns: Array = []
 var sent: Array = []
 var based: Array = []
 var motion: Array = [-1, -1]
+var chunk: int = CHUNK
+var refresh: int = REFRESH
+var epsilon: float = EPSILON
 
 
 func enter(entity: int) -> void:
@@ -70,6 +73,10 @@ func values(entity: int) -> Array:
 
 func update(delta: float) -> void:
 	step = delta
+	var tuning = tables[MT_NetTuning][id]
+	chunk = MT_NetTuning.read(tuning, "chunk", CHUNK)
+	refresh = MT_NetTuning.read(tuning, "refresh", REFRESH)
+	epsilon = MT_NetTuning.read(tuning, "epsilon", EPSILON)
 	learn()
 	var wire: Array = tables[MT_NetWire][id]
 	var ids: Array = tables[MT_NetId]
@@ -92,7 +99,7 @@ func update(delta: float) -> void:
 	for subscriber in subscribers:
 		if not changed.has(subscriber): continue
 		state.append([MT_NetWire.STATE, ids[subscriber], changed[subscriber], tick])
-		if state.size() == CHUNK:
+		if state.size() == chunk:
 			wire[MT_NetWire.OUTBOX].append([MT_NetWire.EVERYONE, false, state])
 			state = []
 	if not state.empty(): wire[MT_NetWire.OUTBOX].append([MT_NetWire.EVERYONE, false, state])
@@ -109,13 +116,13 @@ func moves(changed: Dictionary) -> void:
 		if position == null: continue
 		var velocity = velocities[subscriber] if by != -1 else null
 		var guess = known[subscriber]
-		var moved: bool = guess == null or (tick + subscriber)%REFRESH == 0
+		var moved: bool = guess == null or (tick + subscriber)%refresh == 0
 		if not moved:
 			var last = heard[subscriber] if by != -1 else null
 			if (velocity != null) != (last != null): moved = true
 			else:
 				if last != null: guess+= last*step*(tick - based[subscriber])
-				moved = guess.distance_to(position) > EPSILON
+				moved = guess.distance_to(position) > epsilon
 		if not moved: continue
 		known[subscriber] = position
 		based[subscriber] = tick
@@ -135,12 +142,12 @@ func scan(slot: int, changed: Dictionary, ids: Array) -> void:
 		if value == null: continue
 		if link: value = ids[value]
 		var last = record[subscriber]
-		var send: bool = last == null or (tick + subscriber)%REFRESH == 0
+		var send: bool = last == null or (tick + subscriber)%refresh == 0
 		if not send:
 			match kind:
-				TYPE_VECTOR3: send = last.distance_to(value) > EPSILON
-				TYPE_TRANSFORM: send = last.origin.distance_to(value.origin) > EPSILON or not last.basis.is_equal_approx(value.basis)
-				TYPE_REAL: send = abs(last - value) > EPSILON
+				TYPE_VECTOR3: send = last.distance_to(value) > epsilon
+				TYPE_TRANSFORM: send = last.origin.distance_to(value.origin) > epsilon or not last.basis.is_equal_approx(value.basis)
+				TYPE_REAL: send = abs(last - value) > epsilon
 				_: send = typeof(last) != typeof(value) or last != value
 		if not send: continue
 		record[subscriber] = value
