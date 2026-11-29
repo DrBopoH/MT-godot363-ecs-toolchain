@@ -4,18 +4,20 @@
 extends Spatial
 
 const BINDINGS = preload("res://addons/MT-godot363-ecs-toolchain/content/settings/bindings.blueprint")
-const INTENTS: Dictionary = {"forward": 0, "back": 1, "left": 2, "right": 3, "fire": 4, "aim": 5, "look": 6, "up": 7, "down": 8}
+const Controls = preload("res://addons/MT-godot363-ecs-toolchain/examples/common/Controls.gd")
 
 var scheduler: Scheduler = Scheduler.new(self)
-var inputs: IntentInputs = IntentInputs.new(scheduler, INTENTS, BINDINGS, "user://settings/bindings.blueprint")
+var inputs: IntentInputs
 
 
 func _ready() -> void:
+	scheduler.include(Controls)
+	inputs = IntentInputs.new(scheduler, scheduler.intents, BINDINGS, "user://settings/bindings.blueprint")
 	scheduler.open(Latch, [])
-	scheduler.open(RaycastPicker, [Trigger.new(4)])
+	scheduler.open(RaycastPicker, [Trigger.new(scheduler.intent("fire"))])
 	scheduler.open(CursorAnchor, [])
 	scheduler.open(SpringFollow, [Strength.new(25.0)])
-	scheduler.open(DirectionFromIntents, [Directions.new([3, 2, 7, 8, 0, 1])])
+	scheduler.open(DirectionFromIntents, [Directions.new(scheduler.intent(["right", "left", "up", "down", "forward", "back"]))])
 	scheduler.open(DirectThrust, [])
 	scheduler.open(LinearMovement, [])
 	scheduler.open(DirectTranslator, [])

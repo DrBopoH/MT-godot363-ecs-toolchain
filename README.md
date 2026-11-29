@@ -41,6 +41,7 @@ A seed is the engine adapter: it creates the `Scheduler` with its root node, inc
 
 - `deck.open(System, [data])` — the system's family (its place in the pipeline) comes from its parent class; data are component instances.
 - `deck.include(Cassette)` — the cassette's systems go in at this point, depth first; one cassette is mounted once, `exclude` takes back what it opened.
+- `deck.declare([names])` numbers intents in declaration order, `deck.intent(name)` and `deck.mask(names)` read them; bindings and system data use names, never numbers.
 - `deck.find(Component)` — the value a system holds, for adapters in the seed (a network wire, a journal buffer).
 - The default `pipeline` runs `providers`, `drivers`, `actuators` in that order — the direction of data in a tick. A small cassette overrides `pipeline` itself.
 

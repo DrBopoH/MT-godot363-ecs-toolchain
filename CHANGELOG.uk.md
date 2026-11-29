@@ -8,6 +8,7 @@
 
 Додано
 - Касети: `Cassette` — збережений шматок пайплайна: `pipeline(deck)` або блоки `providers`, `drivers`, `actuators`, які він викликає по черзі; поля касети — її локальні дані, свіжі при кожному підключенні. `Scheduler.include` монтує касету один раз (вглиб), `exclude` знімає те, що вона відкрила, і підключені нею касети з урахуванням спільних; `close(position)` прибирає одну систему й відпускає її підписників; `find(Component)` повертає значення, яке тримає система, — для адаптерів зерна.
+- Наміри за іменами: `Scheduler.declare(names)` нумерує наміри в порядку оголошення (хост і гість з однаковим списком отримують однакові номери), `intent(name)` або `intent([names])` і `mask(names)` їх читають, `intents` віддається в `IntentInputs`; неоголошене ім'я — помилка. Стенди використовують спільну касету `examples/common/Controls.gd` замість власних таблиць.
 - `Corrections` збирає зсуви `NetReconcile`.
 - Події мережі: адаптери кладуть входи, виходи й повідомлення проєкту в `NetWire` (слот `EVENTS`), `NetEvents`/`NetTransientEvents` перетворює їх на сутності на один тік `NetJoined`, `NetLeft`, `NetMessage`; підтвердження вводу йдуть у слот `ACKS`, і `Acking`/`NetAcks` пише їх в `Acked` сутностей цього піра.
 - Місця: `Seating`/`TemplateSeat` при вході піра створює аватар із `Template` з `Controlled` і `Player`, `Seatkeeping`/`ControlledSeats` веде `Seats` (пір → аватар), `Unseating`/`NetUnseat` прибирає аватар, коли пір іде.

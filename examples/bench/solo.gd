@@ -30,7 +30,7 @@ func _ready() -> void:
 	deck.include(Polygon.Solo)
 	journal = deck.find(Journal)
 	run = deck.find(Polygon.Run)
-	inputs = IntentInputs.new(deck, Polygon.INTENTS, Polygon.BINDINGS, "user://settings/bindings.blueprint")
+	inputs = IntentInputs.new(deck, deck.intents, Polygon.BINDINGS, "user://settings/bindings.blueprint")
 	inputs.screen = get_viewport().get_visible_rect().size
 
 

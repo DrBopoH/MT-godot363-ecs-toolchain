@@ -5,7 +5,7 @@ extends Spatial
 
 const PILOT = preload("res://addons/MT-godot363-ecs-toolchain/content/blueprints/pilot.blueprint")
 const BINDINGS = preload("res://addons/MT-godot363-ecs-toolchain/content/settings/bindings.blueprint")
-const INTENTS: Dictionary = {"forward": 0, "back": 1, "left": 2, "right": 3, "fire": 4, "aim": 5, "look": 6, "up": 7, "down": 8}
+const Controls = preload("res://addons/MT-godot363-ecs-toolchain/examples/common/Controls.gd")
 const PORT: int = 19777
 
 var scheduler: Scheduler = Scheduler.new(self)
@@ -24,6 +24,7 @@ class Dress:
 
 
 func _ready() -> void:
+	scheduler.include(Controls)
 	var fields: NetFields = NetFields.new([Position])
 	var peer: NetworkedMultiplayerENet = NetworkedMultiplayerENet.new()
 	if "--server" in OS.get_cmdline_args():
@@ -35,7 +36,7 @@ func _ready() -> void:
 		scheduler.open(ControlledSeats, [seats])
 		scheduler.open(NetUnseat, [seats])
 		scheduler.open(Latch, [])
-		scheduler.open(DirectionFromIntents, [Directions.new([3, 2, 7, 8, 0, 1])])
+		scheduler.open(DirectionFromIntents, [Directions.new(scheduler.intent(["right", "left", "up", "down", "forward", "back"]))])
 		scheduler.open(DirectThrust, [])
 		scheduler.open(LinearMovement, [])
 		scheduler.open(NetSnapshotSend, [NetWire.new(wire), NetIssued.new(1), fields])
@@ -50,7 +51,7 @@ func _ready() -> void:
 		scheduler.open(NetInterpolate, [clock, NetDelay.new(2), fields])
 		scheduler.open(Instancer, [])
 		scheduler.open(DirectTranslator, [])
-		inputs = IntentInputs.new(guest, INTENTS, BINDINGS, "user://settings/bindings.blueprint")
+		inputs = IntentInputs.new(guest, scheduler.intents, BINDINGS, "user://settings/bindings.blueprint")
 		link = NetLink.new(peer, guest)
 
 func _unhandled_input(event: InputEvent) -> void: inputs.capture(event)

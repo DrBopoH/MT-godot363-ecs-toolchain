@@ -72,7 +72,7 @@ func _ready() -> void:
 	guest.connect("departed", self, "departed")
 	link = NetLink.new(peer, guest)
 	tee = Tee.new([guest, deck])
-	inputs = IntentInputs.new(tee, Polygon.INTENTS, Polygon.BINDINGS, "user://settings/bindings.blueprint")
+	inputs = IntentInputs.new(tee, deck.intents, Polygon.BINDINGS, "user://settings/bindings.blueprint")
 	inputs.screen = get_viewport().get_visible_rect().size
 	note(Note.INFO, "connecting to %s:%d" % [address, PORT])
 
@@ -113,10 +113,10 @@ func end(problem: String) -> void:
 
 func steer() -> void:
 	drive+= 1
-	if drive%90 == 1: tee.input(0, Polygon.FORWARD, true)
-	if drive%90 == 46: tee.input(0, Polygon.FORWARD, false)
-	if drive%150 == 1: tee.input(0, Polygon.LEFT, true)
-	if drive%150 == 31: tee.input(0, Polygon.LEFT, false)
+	if drive%90 == 1: tee.input(0, deck.intent("forward"), true)
+	if drive%90 == 46: tee.input(0, deck.intent("forward"), false)
+	if drive%150 == 1: tee.input(0, deck.intent("left"), true)
+	if drive%150 == 31: tee.input(0, deck.intent("left"), false)
 
 
 func _unhandled_input(event: InputEvent) -> void: inputs.capture(event)

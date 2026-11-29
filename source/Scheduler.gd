@@ -9,6 +9,7 @@ var composer: Composer = Composer.new(pipeline)
 var ambient: Dictionary = {}
 var mounted: Dictionary = {}
 var mounting: Array = []
+var intents: Dictionary = {}
 
 
 func _init(root: Node = null) -> void:
@@ -61,6 +62,24 @@ func bind(system: Functor) -> void:
 	own(system)
 	for component in system.needs() + system.uses(): system.tables[component] = composer.components.declare(component)
 	system.requests = composer.requests
+
+
+func declare(names: Array) -> void:
+	for name in names:
+		if not intents.has(name): intents[name] = intents.size()
+
+func intent(name):
+	if typeof(name) == TYPE_ARRAY:
+		var numbers: Array = []
+		for each in name: numbers.append(intent(each))
+		return numbers
+	if not intents.has(name): push_error("intent %s is not declared" % name)
+	return intents.get(name, -1)
+
+func mask(names: Array) -> int:
+	var bits: int = 0
+	for name in names: bits|= 1 << intent(name)
+	return bits
 
 
 func include(cassette: GDScript) -> void:

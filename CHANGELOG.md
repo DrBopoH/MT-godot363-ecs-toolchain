@@ -8,6 +8,7 @@ Versions follow the sky scheme `vR.sB.C`: `a` marks an alpha build, `B` is the b
 
 Added
 - Cassettes: `Cassette` is a saved piece of pipeline — `pipeline(deck)` or the blocks `providers`, `drivers`, `actuators` it calls in that order; its fields are local data, fresh on every include. `Scheduler.include` mounts a cassette once (depth first), `exclude` takes back what it opened and the cassettes it brought in, counting shared ones; `close(position)` removes one system and lets its subscribers go; `find(Component)` returns the value a system holds, for adapters in the seed.
+- Intents by name: `Scheduler.declare(names)` numbers intents in declaration order (a host and a guest that declare the same list get the same numbers), `intent(name)` or `intent([names])` and `mask(names)` read them, `intents` goes to `IntentInputs`; an undeclared name is an error. Stands share the `examples/common/Controls.gd` cassette instead of their own tables.
 - `Corrections` collects the shifts of `NetReconcile`.
 - Network events: adapters put joins, leaves and project messages into `NetWire` (`EVENTS` slot), `NetEvents`/`NetTransientEvents` turns them into one-tick entities `NetJoined`, `NetLeft`, `NetMessage`; input acknowledgements go to the `ACKS` slot and `Acking`/`NetAcks` writes them into `Acked` of the peer's entities.
 - Seats: `Seating`/`TemplateSeat` spawns an avatar from a `Template` with `Controlled` and `Player` when a peer joins, `Seatkeeping`/`ControlledSeats` keeps `Seats` (peer → avatar), `Unseating`/`NetUnseat` removes the avatar when the peer leaves.

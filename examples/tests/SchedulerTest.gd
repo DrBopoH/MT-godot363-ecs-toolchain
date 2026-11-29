@@ -319,3 +319,12 @@ func test_find_and_family_and_ambient() -> bool:
 	var placed: bool = scheduler.find(Root) == root and scheduler.pipeline.positions.has(Embodiment)
 	root.free()
 	return grav == 1.0 and placed and scheduler.find(Aim) == null
+
+func test_intents_numbered_by_declaration() -> bool:
+	var host: Scheduler = Scheduler.new()
+	var guest: Scheduler = Scheduler.new()
+	host.declare(["forward", "fire"])
+	host.declare(["fire", "look"])
+	guest.declare(["forward", "fire", "look"])
+	var same: bool = host.intents.hash() == guest.intents.hash() and host.intent("look") == 2
+	return same and host.mask(["forward", "look"]) == 0b101

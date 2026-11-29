@@ -4,9 +4,8 @@
 extends Reference
 
 enum {PILOT, BOT, BODY, SHELL, CRATE, PROP}
-enum {FORWARD, BACK, LEFT, RIGHT, FIRE, AIM, LOOK, UP, DOWN}
 
-const INTENTS: Dictionary = {"forward": FORWARD, "back": BACK, "left": LEFT, "right": RIGHT, "fire": FIRE, "aim": AIM, "look": LOOK, "up": UP, "down": DOWN}
+const Controls = preload("res://addons/MT-godot363-ecs-toolchain/examples/common/Controls.gd")
 const BINDINGS = preload("res://addons/MT-godot363-ecs-toolchain/content/settings/bindings.blueprint")
 const ARENA_SCENE = preload("content/arena.tscn")
 const SCENES: Dictionary = {
@@ -288,9 +287,9 @@ class Motion:
 	extends Cassette
 
 	func pipeline(deck: Scheduler) -> void:
-		deck.open(Resolver, [Mask.new(1 << FIRE), Threshold.new(0.3)])
-		deck.open(DirectionFromIntents, [Directions.new([RIGHT, LEFT, UP, DOWN, FORWARD, BACK])])
-		deck.open(RelativeEuler, [Trigger.new(LOOK), Sensitivity.new(0.005), PitchLimits.new(Vector2(-80, 80))])
+		deck.open(Resolver, [Mask.new(deck.mask(["fire"])), Threshold.new(0.3)])
+		deck.open(DirectionFromIntents, [Directions.new(deck.intent(["right", "left", "up", "down", "forward", "back"]))])
+		deck.open(RelativeEuler, [Trigger.new(deck.intent("look")), Sensitivity.new(0.005), PitchLimits.new(Vector2(-80, 80))])
 		deck.open(LocalThrust, [])
 		deck.open(LinearMovement, [])
 
@@ -302,9 +301,9 @@ class Simulation:
 	var run: Run = Run.new({"running": true, "done": false, "index": -1})
 
 	func pipeline(deck: Scheduler) -> void:
-		deck.open(WanderPilot, [Moves.new([FORWARD, LEFT, RIGHT, FIRE]), Interval.new(0.8), rng])
+		deck.open(WanderPilot, [Moves.new(deck.intent(["forward", "left", "right", "fire"])), Interval.new(0.8), rng])
 		deck.include(Motion)
-		deck.open(HeldLauncher, [Trigger.new(FIRE), Interval.new(0.25), Template.new(Phases.shell()), Speed.new(25.0)])
+		deck.open(HeldLauncher, [Trigger.new(deck.intent("fire")), Interval.new(0.25), Template.new(Phases.shell()), Speed.new(25.0)])
 		var periodic: Functor = deck.open(Periodic, [Interval.new(3600.0), Countdown.new(0.0), Template.new(Phases.crate())])
 		deck.open(Expiry, [])
 		deck.open(Phases, [rng, run, Emitter.new(periodic.id)])
@@ -339,9 +338,10 @@ class Solo:
 		deck.composer.spawn(Phases.pilot() + [Controlled.new(0), Scene.new(SCENES[PILOT]), Eye.new(true)])
 
 	func providers(deck: Scheduler) -> void:
+		deck.include(Controls)
 		deck.open(Latch, [])
 		deck.open(PoseReader, [])
-		deck.open(RaycastPicker, [Trigger.new(FIRE)])
+		deck.open(RaycastPicker, [Trigger.new(deck.intent("fire"))])
 
 	func drivers(deck: Scheduler) -> void:
 		deck.open(CursorAnchor, [])
@@ -361,6 +361,7 @@ class Host:
 	var seats: Seats = Seats.new({})
 
 	func providers(deck: Scheduler) -> void:
+		deck.include(Controls)
 		deck.open(NetTransientEvents, [wire])
 		deck.open(Latch, [])
 		deck.open(PoseReader, [])
@@ -393,6 +394,7 @@ class Guest:
 	var run: Run = Run.new({"running": true, "done": false, "index": -1, "pilot": -1, "own": -1})
 
 	func providers(deck: Scheduler) -> void:
+		deck.include(Controls)
 		deck.open(NetTransientEvents, [wire])
 		deck.open(Latch, [])
 		deck.open(NetSnapshotReceive, [wire, index, fields, clock])
