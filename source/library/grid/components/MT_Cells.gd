@@ -123,7 +123,9 @@ static func outline(corners: Array, surface: SurfaceTool) -> void:
 static func edges(cells: Array, step: float) -> ArrayMesh:
 	var surface: SurfaceTool = SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_LINES)
-	for quad in quads(occupied(cells), step): outline(quad[1], surface)
+	for quad in quads(occupied(cells), step):
+		var lift: Vector3 = quad[0]*0.002
+		outline([quad[1][0] + lift, quad[1][1] + lift, quad[1][2] + lift, quad[1][3] + lift], surface)
 	var made: ArrayMesh = ArrayMesh.new()
 	if not cells.empty(): surface.commit(made)
 	return made

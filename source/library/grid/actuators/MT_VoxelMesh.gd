@@ -13,12 +13,15 @@ var mark: SpatialMaterial = line(Color(0.36, 0.72, 0.2))
 static func shell() -> SpatialMaterial:
 	var made: SpatialMaterial = SpatialMaterial.new()
 	made.flags_transparent = true
+	made.params_depth_draw_mode = SpatialMaterial.DEPTH_DRAW_ALWAYS
 	made.albedo_color = Color(0.35, 0.75, 1.0, 0.35)
 	return made
 
 static func line(color: Color) -> SpatialMaterial:
 	var made: SpatialMaterial = SpatialMaterial.new()
 	made.flags_unshaded = true
+	made.flags_transparent = true
+	made.render_priority = 1
 	made.albedo_color = color
 	return made
 
