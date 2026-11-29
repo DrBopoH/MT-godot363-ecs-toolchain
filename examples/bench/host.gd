@@ -4,19 +4,17 @@
 extends Spatial
 
 const Polygon = preload("Polygon.gd")
-const Meter = preload("Meter.gd")
+const Perf = preload("Perf.gd")
 const PORT: int = 19777
 
-var scheduler: MeteredScheduler
-var meter
+var deck: PerfScheduler
+var perf
 var wire: Array
+var journal: Array
 var run: Dictionary
+var seats: Dictionary
 var host: NetHost
 var link: NetLink
-var journal: Array = []
-var pilots: Dictionary = {}
-var announced: Dictionary = {}
-var session: String
 var phase: int = -1
 var autostart: float = -1.0
 var duration: float = -1.0
@@ -34,22 +32,19 @@ func _ready() -> void:
 		if argument.begins_with("--autostart="): autostart = float(argument.split("=")[1])
 		if argument.begins_with("--duration="): duration = float(argument.split("=")[1])
 	Engine.iterations_per_second = rate
-	session = "user://bench/%d-host-%d" % [OS.get_unix_time(), rate]
-	scheduler = MeteredScheduler.new(self)
-	meter = Meter.new(scheduler, "host")
-	Polygon.Make.arena(self)
-	scheduler.include(Polygon.Host)
-	wire = scheduler.find(NetWire)
-	journal = scheduler.find(Journal)
-	run = scheduler.find(Polygon.Run)
+	add_child(Polygon.ARENA_SCENE.instance())
+	deck = PerfScheduler.new(self)
+	deck.include(Polygon.Host)
+	wire = deck.find(NetWire)
+	journal = deck.find(Journal)
+	run = deck.find(Polygon.Run)
+	seats = deck.find(Seats)
 	run.running = false
+	perf = Perf.new(deck, "host")
 	var peer: NetworkedMultiplayerENet = NetworkedMultiplayerENet.new()
 	peer.server_relay = false
 	peer.create_server(PORT, 8)
-	host = NetHost.new(scheduler, wire, NetTicket.new())
-	host.connect("admitted", self, "admitted")
-	host.connect("departed", self, "departed")
-	host.connect("message", self, "message")
+	host = NetHost.new(deck, wire, NetTicket.new())
 	link = NetLink.new(peer, host)
 	note(Note.INFO, "host on port %d at %d Hz, waiting for start (type help)" % [PORT, rate])
 	reader.start(self, "read")
@@ -69,17 +64,17 @@ func command(line: String) -> void:
 	if words.empty(): return
 	match words[0]:
 		"start": start()
-		"status": note(Note.INFO, "%d Hz, phase %s, %s, guests %s" % [Engine.iterations_per_second, Polygon.PHASES[clamp(phase, 0, Polygon.PHASES.size() - 1)].name, "running" if run.running else "waiting", pilots.keys()])
+		"status": note(Note.INFO, "%d Hz, phase %s, %s, guests %s" % [Engine.iterations_per_second, Polygon.PHASES[clamp(phase, 0, Polygon.PHASES.size() - 1)].name, "running" if run.running else "waiting", seats.keys()])
 		"rate":
 			if words.size() < 2 or run.running:
 				note(Note.WARN, "rate <hz>, only before start")
 				return
 			Engine.iterations_per_second = int(words[1])
-			for peer in pilots: host.send(peer, {"rate": int(words[1])})
+			host.send(NetWire.EVERYONE, {"rate": int(words[1])})
 			note(Note.INFO, "tick rate %d Hz" % int(words[1]))
 		"kick":
-			if words.size() < 2 or not pilots.has(int(words[1])):
-				note(Note.WARN, "kick <peer>, guests %s" % [pilots.keys()])
+			if words.size() < 2 or not seats.has(int(words[1])):
+				note(Note.WARN, "kick <peer>, guests %s" % [seats.keys()])
 				return
 			(link.peer as NetworkedMultiplayerENet).disconnect_peer(int(words[1]))
 		"shutdown": shutdown(line.substr(8).strip_edges() if words.size() > 1 else "shutdown")
@@ -87,36 +82,14 @@ func command(line: String) -> void:
 		_: note(Note.WARN, "unknown command %s, type help" % words[0])
 
 
-func note(level: int, text: String) -> void: scheduler.composer.spawn([Note.new([level, text]), Transient.new(true)])
-
-func admitted(peer: int, player: String) -> void:
-	pilots[peer] = scheduler.composer.spawn(Polygon.Make.pilot(peer, {}) + [Polygon.Nick.new(player)])
-	note(Note.INFO, "joined %d as %s" % [peer, player])
-
-func departed(peer: int) -> void:
-	scheduler.composer.kill(pilots[peer])
-	pilots.erase(peer)
-	announced.erase(peer)
-	note(Note.WARN, "left %d" % peer)
-
-func message(peer: int, payload) -> void:
-	if typeof(payload) == TYPE_DICTIONARY:
-		if payload.has("color") and pilots.has(peer): scheduler.composer.add(pilots[peer], Polygon.Tint.new(Color(payload.color)))
-		return
-	var file: File = File.new()
-	var path: String = session + "-reports.txt"
-	file.open(path, File.READ_WRITE if file.file_exists(path) else File.WRITE)
-	file.seek_end()
-	file.store_line("== peer %d\n%s" % [peer, payload])
-	file.close()
-	note(Note.INFO, "report from %d saved" % peer)
+func note(level: int, text: String) -> void: deck.composer.spawn([Note.new([level, text]), Transient.new(true)])
 
 
 func start() -> void:
 	if run.running: return
 	run.running = true
 	running = 0.0
-	note(Note.INFO, "run started with %d guests" % pilots.size())
+	note(Note.INFO, "run started with %d guests" % seats.size())
 
 func shutdown(reason: String) -> void:
 	host.close(reason)
@@ -125,7 +98,7 @@ func shutdown(reason: String) -> void:
 	quitting = 0.5
 
 
-func _process(_delta: float) -> void: meter.frame()
+func _process(_delta: float) -> void: perf.frame()
 
 func _physics_process(delta: float) -> void:
 	if quitting > 0.0:
@@ -145,20 +118,13 @@ func _physics_process(delta: float) -> void:
 		if duration > 0.0 and running >= duration: shutdown("duration %d s" % duration)
 	link.pump()
 	host.step()
-	for peer in pilots: scheduler.composer.components.tables[Acked][pilots[peer]] = host.acks[peer]
-	scheduler.update(delta)
-	for peer in pilots:
-		if announced.has(peer): continue
-		announced[peer] = true
-		host.send(peer, {"pilot": scheduler.composer.components.tables[NetId][pilots[peer]], "phase": phase, "rate": Engine.iterations_per_second})
-	if autostart > 0.0 and not pilots.empty():
+	deck.update(delta)
+	if autostart > 0.0 and not seats.empty():
 		autostart-= delta
 		if autostart <= 0.0: start()
-	if run.index != phase:
-		phase = run.index
-		for peer in pilots: host.send(peer, {"phase": phase, "rate": Engine.iterations_per_second})
-	var traffic: Dictionary = link.sample() if meter.window + delta >= Meter.WINDOW else {}
-	var line: String = meter.tick(delta, Polygon.PHASES[clamp(phase, 0, Polygon.PHASES.size() - 1)].name, traffic)
+	phase = run.index
+	var traffic: Dictionary = link.sample() if perf.window + delta >= Perf.WINDOW else {}
+	var line: String = perf.tick(delta, Polygon.PHASES[clamp(phase, 0, Polygon.PHASES.size() - 1)].name, traffic)
 	if not line.empty(): note(Note.INFO, line)
 	for entry in journal: print("%d %s" % [entry[0], entry[2]])
 	journal.clear()

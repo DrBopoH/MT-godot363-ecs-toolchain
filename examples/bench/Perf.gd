@@ -5,7 +5,7 @@ extends Reference
 
 const WINDOW: float = 5.0
 
-var scheduler: MeteredScheduler
+var scheduler: PerfScheduler
 var role: String
 var window: float = 0.0
 var frames: Array = []
@@ -13,7 +13,7 @@ var rows: Array = []
 var name: String = ""
 
 
-func _init(_scheduler: MeteredScheduler, _role: String) -> void:
+func _init(_scheduler: PerfScheduler, _role: String) -> void:
 	scheduler = _scheduler
 	role = _role
 

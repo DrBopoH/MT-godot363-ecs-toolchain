@@ -6,7 +6,6 @@ extends Reference
 
 signal refused(peer)
 signal departed(peer, reason)
-signal message(payload)
 
 var wire: Array
 var token: String
@@ -18,17 +17,17 @@ var seq: int = 0
 
 
 func _init(_wire: Array, _token: String) -> void:
-	wire = _wire
+	wire = NetWire.fill(_wire)
 	token = _token
-	wire.resize(3)
-	wire[NetWire.CLOCK] = 0
 
 
 func joined(peer: int) -> void:
 	if peer == NetWire.HOST: wire[NetWire.OUTBOX].append([NetWire.HOST, true, [[NetWire.TICKET, token]]])
 
 func left(peer: int) -> void:
-	if peer == NetWire.HOST: emit_signal("departed", peer, "")
+	if peer != NetWire.HOST: return
+	wire[NetWire.EVENTS].append([NetWire.LEAVE, peer, ""])
+	emit_signal("departed", peer, "")
 
 
 func received(_peer: int, messages: Array) -> void:
@@ -37,8 +36,10 @@ func received(_peer: int, messages: Array) -> void:
 	for message in messages:
 		match message[0]:
 			NetWire.PONG: rtts.append(OS.get_ticks_usec() - message[1])
-			NetWire.MESSAGE: emit_signal("message", message[1])
-			NetWire.CLOSE: emit_signal("departed", NetWire.HOST, message[1])
+			NetWire.MESSAGE: wire[NetWire.EVENTS].append([NetWire.MESSAGE, NetWire.HOST, message[1]])
+			NetWire.CLOSE:
+				wire[NetWire.EVENTS].append([NetWire.LEAVE, NetWire.HOST, message[1]])
+				emit_signal("departed", NetWire.HOST, message[1])
 			_: rest.append(message)
 	if not rest.empty(): wire[NetWire.INBOX].append(rest)
 

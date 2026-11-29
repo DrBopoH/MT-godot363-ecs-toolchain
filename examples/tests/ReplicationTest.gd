@@ -331,14 +331,38 @@ func test_close_reaches_every_guest_with_reason() -> bool:
 func test_messages_travel_both_ways() -> bool:
 	open_host(false)
 	var side: Dictionary = join()
-	messages = []
-	host.connect("message", self, "on_message")
-	side.guest.connect("message", self, "on_message")
 	tick(1)
 	side.guest.send({"report": 1})
 	host.send(side.peer, "welcome")
 	tick(2)
-	return messages.size() == 2 and messages[0][0] == side.peer and messages[0][1].report == 1 and messages[1][0] == "welcome"
+	var up: Array = only(host.wire, NetWire.MESSAGE)
+	var down: Array = only(side.guest.wire, NetWire.MESSAGE)
+	return up.size() == 1 and up[0][1] == side.peer and up[0][2].report == 1 and down == [[NetWire.MESSAGE, NetWire.HOST, "welcome"]]
+
+func only(wire: Array, kind: int) -> Array:
+	var found: Array = []
+	for event in wire[NetWire.EVENTS]:
+		if event[0] == kind: found.append(event)
+	return found
+
+
+class Joins:
+	extends Functor
+	var seen: Array = []
+	func needs() -> Array: return [NetJoined]
+	func enter(entity: int) -> void: seen.append(tables[NetJoined][entity])
+
+func test_wire_events_become_entities_and_acks_reach_pilots() -> bool:
+	open_host(false)
+	var joins: Joins = server.open(Joins, [])
+	server.open(NetTransientEvents, [NetWire.new(host.wire)])
+	server.open(NetAcks, [NetWire.new(host.wire)])
+	var side: Dictionary = join()
+	var car: int = server.composer.spawn([Controlled.new(side.peer), Acked.new(0)])
+	side.guest.input(0, 0, true)
+	tick(4)
+	var acked: int = server.composer.components.tables[Acked][car]
+	return joins.seen == [[side.peer, "anyone"]] and acked > 0 and acked == host.acks[side.peer] and host.wire[NetWire.EVENTS].empty()
 
 func test_silence_resets_on_traffic() -> bool:
 	open_host(false)

@@ -9,10 +9,15 @@
 Добавлено
 - Кассеты: `Cassette` — сохранённый кусок пайплайна: `pipeline(deck)` или блоки `providers`, `drivers`, `actuators`, которые он вызывает по порядку; поля кассеты — её локальные данные, свежие при каждом подключении. `Scheduler.include` монтирует кассету один раз (в глубину), `exclude` снимает то, что она открыла, и подключённые ею кассеты с учётом общих; `close(position)` убирает одну систему и отпускает её подписчиков; `find(Component)` возвращает значение, которое держит система, — для адаптеров зерна.
 - `Corrections` собирает сдвиги `NetReconcile`.
+- События сети: адаптеры кладут входы, выходы и сообщения проекта в `NetWire` (слот `EVENTS`), `NetEvents`/`NetTransientEvents` превращает их в сущности на один тик `NetJoined`, `NetLeft`, `NetMessage`; подтверждения ввода идут в слот `ACKS`, и `Acking`/`NetAcks` пишет их в `Acked` сущностей этого пира.
+- Места: `Seating`/`TemplateSeat` по входу пира создаёт аватар из `Template` с `Controlled` и `Player`, `Seatkeeping`/`ControlledSeats` ведёт `Seats` (пир → аватар), `Unseating`/`NetUnseat` убирает аватар, когда пир уходит.
 
 Изменено
 - `Scheduler.open(System, [данные])` сам создаёт систему и берёт её семейство из родительского класса; возвращает систему. `swap(System)` так же. Ломающее: форма `open(Family, System.new(), [...])` убрана.
+- `NetHost` больше не шлёт сигналы `admitted`, `departed` и `message`, `NetGuest` — `message`: ядро читает их как события. `NetGuest.departed` остаётся для интерфейса. `NetWire.fill` дополняет провод всеми слотами.
+- `MeteredScheduler` теперь `PerfScheduler`. Ломающее.
 - `Scheduler.new(root)` отдаёт корневой узел каждой системе, которая владеет `Root` и не получила его, — `Instancer` больше не нужен `Root` в данных.
+- Стенд `bench`: сцены — файлы `.tscn` в `content/`, в зёрнах остались только адаптеры; входы, выходы, цвета, отчёты, свой пилот и фазы идут через системы (`TemplateSeat`, `Paintjob`, `Reports`, `Announce`, `Hearing`, `Adopt`, `Greet`, `Farewell`). Стенд `net` сажает игроков местами из библиотеки.
 - Стенды переведены на новую форму; `dispenser` — зерно с кассетой, `bench` собран из кассет (`Motion`, `Simulation`, `Render`, `Tail`, роли `Solo`, `Host`, `Guest`, меню `Backdrop`).
 
 Исправлено

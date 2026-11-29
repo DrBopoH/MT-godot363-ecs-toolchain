@@ -123,10 +123,9 @@ func device() -> String:
 func scene() -> void:
 	scenery = Spatial.new()
 	add_child(scenery)
-	Polygon.Make.arena(scenery)
+	scenery.add_child(Polygon.ARENA_SCENE.instance())
 	backdrop = Scheduler.new(scenery)
 	backdrop.include(Polygon.Backdrop)
-	backdrop.composer.spawn([Scene.new(Polygon.Make.pack(Polygon.Make.camera_rig())), Orbit.new(Vector3.ZERO), Speed.new(15.0), Position.new(Vector3(0, 14, 30)), Orientation.new(Vector3.ZERO)])
 
 
 func remember() -> void:

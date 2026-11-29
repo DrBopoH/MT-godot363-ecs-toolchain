@@ -12,7 +12,6 @@ var scheduler: Scheduler = Scheduler.new(self)
 var wire: Array = [[], []]
 var link: NetLink
 var inputs: IntentInputs
-var pilots: Dictionary = {}
 
 
 
@@ -30,14 +29,17 @@ func _ready() -> void:
 	if "--server" in OS.get_cmdline_args():
 		peer.create_server(PORT, 8)
 		set_process_unhandled_input(false)
+		var seats: Seats = Seats.new({})
+		scheduler.open(NetTransientEvents, [NetWire.new(wire)])
+		scheduler.open(TemplateSeat, [Template.new(PILOT.carriers + [NetId.new(0), Position.new(Vector3(0, 0, -5))])])
+		scheduler.open(ControlledSeats, [seats])
+		scheduler.open(NetUnseat, [seats])
 		scheduler.open(Latch, [])
 		scheduler.open(DirectionFromIntents, [Directions.new([3, 2, 7, 8, 0, 1])])
 		scheduler.open(DirectThrust, [])
 		scheduler.open(LinearMovement, [])
 		scheduler.open(NetSnapshotSend, [NetWire.new(wire), NetIssued.new(1), fields])
 		var host: NetHost = NetHost.new(scheduler, wire, NetTicket.new())
-		host.connect("admitted", self, "admitted")
-		host.connect("departed", self, "departed")
 		link = NetLink.new(peer, host)
 	else:
 		peer.create_client("127.0.0.1", PORT)
@@ -50,17 +52,6 @@ func _ready() -> void:
 		scheduler.open(DirectTranslator, [])
 		inputs = IntentInputs.new(guest, INTENTS, BINDINGS, "user://settings/bindings.blueprint")
 		link = NetLink.new(peer, guest)
-
-func admitted(peer: int, _player: String) -> void:
-	var values: Array = []
-	for carrier in PILOT: values.append(carrier)
-	values+= [Controlled.new(peer), NetId.new(0), Position.new(Vector3(pilots.size()*2 - 3, 0, -5))]
-	pilots[peer] = scheduler.composer.spawn(values)
-
-func departed(peer: int) -> void:
-	scheduler.composer.kill(pilots[peer])
-	pilots.erase(peer)
-
 
 func _unhandled_input(event: InputEvent) -> void: inputs.capture(event)
 

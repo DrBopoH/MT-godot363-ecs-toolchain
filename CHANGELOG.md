@@ -9,10 +9,15 @@ Versions follow the sky scheme `vR.sB.C`: `a` marks an alpha build, `B` is the b
 Added
 - Cassettes: `Cassette` is a saved piece of pipeline — `pipeline(deck)` or the blocks `providers`, `drivers`, `actuators` it calls in that order; its fields are local data, fresh on every include. `Scheduler.include` mounts a cassette once (depth first), `exclude` takes back what it opened and the cassettes it brought in, counting shared ones; `close(position)` removes one system and lets its subscribers go; `find(Component)` returns the value a system holds, for adapters in the seed.
 - `Corrections` collects the shifts of `NetReconcile`.
+- Network events: adapters put joins, leaves and project messages into `NetWire` (`EVENTS` slot), `NetEvents`/`NetTransientEvents` turns them into one-tick entities `NetJoined`, `NetLeft`, `NetMessage`; input acknowledgements go to the `ACKS` slot and `Acking`/`NetAcks` writes them into `Acked` of the peer's entities.
+- Seats: `Seating`/`TemplateSeat` spawns an avatar from a `Template` with `Controlled` and `Player` when a peer joins, `Seatkeeping`/`ControlledSeats` keeps `Seats` (peer → avatar), `Unseating`/`NetUnseat` removes the avatar when the peer leaves.
 
 Changed
 - `Scheduler.open(System, [data])` creates the system itself and takes its family from the parent class; it returns the system. `swap(System)` likewise. Breaking: `open(Family, System.new(), [...])` is gone.
+- `NetHost` no longer emits `admitted`, `departed` and `message`, `NetGuest` no longer emits `message`: the core reads them as events. `NetGuest.departed` stays for the interface. `NetWire.fill` completes a wire with all slots.
+- `MeteredScheduler` is now `PerfScheduler`. Breaking.
 - `Scheduler.new(root)` gives the root node to every system that owns `Root` and got none — `Instancer` no longer needs `Root` in its data.
+- Stand `bench`: scenes are `.tscn` files in `content/`, seeds keep only adapters; joins, leaves, colors, reports, the own pilot and phases go through systems (`TemplateSeat`, `Paintjob`, `Reports`, `Announce`, `Hearing`, `Adopt`, `Greet`, `Farewell`). Stand `net` seats players with the library seats.
 - Stands use the new form; `dispenser` is a seed with a cassette, `bench` is built from cassettes (`Motion`, `Simulation`, `Render`, `Tail`, roles `Solo`, `Host`, `Guest`, menu `Backdrop`).
 
 Fixed

@@ -4,11 +4,12 @@
 extends Spatial
 
 const Polygon = preload("Polygon.gd")
-const Meter = preload("Meter.gd")
+const Perf = preload("Perf.gd")
 const PORT: int = 19777
 
-var scheduler: MeteredScheduler
-var meter
+var deck: PerfScheduler
+var perf
+var run: Dictionary
 var wire: Array
 var clock: Array
 var corrections: Array
@@ -16,9 +17,6 @@ var guest: NetGuest
 var link: NetLink
 var inputs: IntentInputs
 var journal: Array = []
-var pilot: int = -1
-var own: int = -1
-var phase: int = -1
 var camera: Camera
 var address: String = ""
 var nick: String = ""
@@ -57,14 +55,15 @@ func _ready() -> void:
 	if address.empty(): address = "127.0.0.1"
 	if rate == 0: rate = 60
 	Engine.iterations_per_second = rate
-	scheduler = MeteredScheduler.new(self)
-	meter = Meter.new(scheduler, "guest")
-	Polygon.Make.arena(self)
-	scheduler.include(Polygon.Guest)
-	wire = scheduler.find(NetWire)
-	journal = scheduler.find(Journal)
-	clock = scheduler.find(NetClock)
-	corrections = scheduler.find(Corrections)
+	deck = PerfScheduler.new(self)
+	perf = Perf.new(deck, "guest")
+	add_child(Polygon.ARENA_SCENE.instance())
+	deck.include(Polygon.Guest)
+	wire = deck.find(NetWire)
+	journal = deck.find(Journal)
+	clock = deck.find(NetClock)
+	corrections = deck.find(Corrections)
+	run = deck.find(Polygon.Run)
 	camera = Camera.new()
 	camera.translation = Vector3(0, 25, 30)
 	camera.rotation_degrees = Vector3(-40, 0, 0)
@@ -73,34 +72,24 @@ func _ready() -> void:
 	var peer: NetworkedMultiplayerENet = NetworkedMultiplayerENet.new()
 	peer.create_client(address, PORT)
 	if nick.empty(): nick = OS.get_model_name()
-	meter.name = nick
+	perf.name = nick
 	guest = NetGuest.new(wire, nick)
 	guest.send({"color": color.to_html(false)})
-	guest.connect("message", self, "message")
 	guest.connect("departed", self, "departed")
 	link = NetLink.new(peer, guest)
-	tee = Tee.new([guest, scheduler])
+	tee = Tee.new([guest, deck])
 	inputs = IntentInputs.new(tee, Polygon.INTENTS, Polygon.BINDINGS, "user://settings/bindings.blueprint")
 	inputs.screen = get_viewport().get_visible_rect().size
 	note(Note.INFO, "connecting to %s:%d" % [address, PORT])
 
 
-func note(level: int, text: String) -> void: scheduler.composer.spawn([Note.new([level, text]), Transient.new(true)])
-
-func message(payload) -> void:
-	if payload.has("pilot"): pilot = payload.pilot
-	if payload.has("rate") and payload.rate != Engine.iterations_per_second:
-		Engine.iterations_per_second = payload.rate
-		note(Note.WARN, "tick rate %d Hz" % payload.rate)
-	if payload.has("phase") and payload.phase != phase:
-		phase = payload.phase
-		if phase == Polygon.PHASES.size(): finish()
+func note(level: int, text: String) -> void: deck.composer.spawn([Note.new([level, text]), Transient.new(true)])
 
 func departed(_peer: int, reason: String) -> void:
 	end("Server closed: %s" % reason if not reason.empty() else "Connection to the server lost")
 
 func finish() -> void:
-	report = meter.report()
+	report = perf.report()
 	guest.send(report)
 	save()
 	note(Note.INFO, "run finished, report sent")
@@ -118,7 +107,7 @@ func end(problem: String) -> void:
 	if over: return
 	over = true
 	if report.empty():
-		report = meter.report()
+		report = perf.report()
 		save()
 	if not problem.empty():
 		print(problem)
@@ -128,25 +117,10 @@ func end(problem: String) -> void:
 	emit_signal("ended", report, problem)
 
 
-func adopt() -> void:
-	own = scheduler.find(NetIndex).get(pilot, -1)
-	if own == -1: return
-	var proxy: Spatial = scheduler.composer.components.tables[Proxy][own]
-	if proxy == null:
-		own = -1
-		return
-	for component in [Controlled.new(0), Held.new(0), Pressed.new(0), Released.new(0), Axes.new({}), Durations.new({}), Clicked.new(0), Holding.new(0), Direction.new(Vector3.ZERO), Speed.new(6.0), Velocity.new(Vector3.ZERO), Predicted.new(true), NetTrail.new({})]:
-		scheduler.composer.add(own, component)
-	camera.get_parent().remove_child(camera)
-	proxy.add_child(camera)
-	camera.transform = Transform(Basis(Vector3(-0.35, 0, 0)), Vector3(0, 2.5, 5))
-	note(Note.INFO, "own pilot %d predicted locally" % pilot)
-
-
 func watch() -> void:
-	var tables: Dictionary = scheduler.composer.components.tables
+	var tables: Dictionary = deck.composer.components.tables
 	var now: Dictionary = {}
-	for entity in scheduler.composer.components.count:
+	for entity in deck.composer.components.count:
 		if tables[NetHistory][entity] == null or tables[Predicted][entity] != null or tables[Position][entity] == null: continue
 		now[entity] = tables[Position][entity]
 		if not last.has(entity): continue
@@ -171,27 +145,27 @@ func steer() -> void:
 
 func _unhandled_input(event: InputEvent) -> void: inputs.capture(event)
 
-func _process(_delta: float) -> void: meter.frame()
+func _process(_delta: float) -> void: perf.frame()
 
 func _physics_process(delta: float) -> void:
-	if drive >= 0 and own != -1: steer()
+	if drive >= 0 and run.own != -1: steer()
 	if closing > 0.0:
 		closing-= delta
 		if closing <= 0.0:
 			end("")
 			return
 	link.pump()
-	if own != -1 and guest.silence() > SILENCE:
+	if run.pilot != -1 and guest.silence() > SILENCE:
 		end("Server not responding")
 		return
-	scheduler.update(delta)
+	deck.update(delta)
+	if run.done and closing < 0.0: finish()
 	watch()
 	var step: int = clock[0] - seen
 	seen = clock[0]
 	arrivals[step] = arrivals.get(step, 0) + 1
-	if own == -1 and pilot != -1: adopt()
 	var traffic: Dictionary = {}
-	if meter.window + delta >= Meter.WINDOW:
+	if perf.window + delta >= Perf.WINDOW:
 		traffic = link.sample()
 		var total: int = 0
 		for rtt in guest.rtts: total+= rtt
@@ -206,7 +180,7 @@ func _physics_process(delta: float) -> void:
 		stalls = 0
 		moving = 0
 		arrivals = {}
-	var line: String = meter.tick(delta, Polygon.PHASES[clamp(phase, 0, Polygon.PHASES.size() - 1)].name, traffic)
+	var line: String = perf.tick(delta, Polygon.PHASES[clamp(run.index, 0, Polygon.PHASES.size() - 1)].name, traffic)
 	if not line.empty(): note(Note.INFO, line)
 	for entry in journal:
 		print("%d %s" % [entry[0], entry[2]])

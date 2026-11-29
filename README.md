@@ -108,7 +108,7 @@ func update(delta: float) -> void:
 The server is authoritative; the network stays behind one boundary, `NetWire` (inbox and outbox), so the same systems run on a loopback in tests and on ENet in a game.
 `NetId` marks an entity for replication, `NetFields` lists the components that travel. Appearance and removal go reliably; values go only when a client cannot predict them — `Position` when it drifts from `Position + Velocity·dt`, other values when they change, every entity in full once per second.
 Clients show others a couple of ticks behind (`NetInterpolate`) and predict their own entity, reconciling it with the server at the acknowledged input (`NetReconcile`).
-Adapters: `NetLink` pumps any `NetworkedMultiplayerPeer`, `NetHost` admits peers by ticket (`NetTicket`, `HMACTicket`), `NetGuest` sends intents and reports a closed, silent or lost host.
+Adapters: `NetLink` pumps any `NetworkedMultiplayerPeer`, `NetHost` admits peers by ticket (`NetTicket`, `HMACTicket`), `NetGuest` sends intents and tells the interface about a closed or lost host. Adapters never call game code: joins, leaves and messages land in `NetWire` and become one-tick entities (`NetJoined`, `NetLeft`, `NetMessage`) that any system can subscribe to; seats (`TemplateSeat`, `ControlledSeats`, `NetUnseat`) give each peer an avatar and take it away.
 
 ## Proving ground
 

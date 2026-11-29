@@ -251,7 +251,7 @@ func test_add_present_component_overwrites_without_resubscribe() -> bool:
 
 func test_metered_scheduler_keeps_behavior_and_counts() -> bool:
 	var plain: Scheduler = Scheduler.new()
-	var metered: MeteredScheduler = MeteredScheduler.new()
+	var metered: PerfScheduler = PerfScheduler.new()
 	for scheduler in [plain, metered]:
 		scheduler.open(Shift, [Grav.new(2.0)])
 		scheduler.composer.spawn([Pos.new(0.0)])
