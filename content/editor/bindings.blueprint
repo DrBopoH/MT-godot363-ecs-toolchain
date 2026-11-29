@@ -1,0 +1,10 @@
+{
+	"MT_Bindings": {
+		"orbit": ["Motion"],
+		"closer": ["Wheel_Up"],
+		"farther": ["Wheel_Down"],
+		"place": ["Mouse_L"],
+		"erase": ["Shift"],
+		"pin": ["Control"]
+	}
+}

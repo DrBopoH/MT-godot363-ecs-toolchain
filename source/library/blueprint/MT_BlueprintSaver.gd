@@ -24,7 +24,7 @@ func save(path: String, resource: Resource, _flags: int) -> int:
 	return OK
 
 
-func encode(value):
+static func encode(value):
 	match typeof(value):
 		TYPE_VECTOR3: return [value.x, value.y, value.z]
 		TYPE_OBJECT: return value.resource_path

@@ -1,6 +1,6 @@
 # ARCHITECTURE — устройство MT-godot363-ecs-toolchain
 
-Для того, кто меняет код фреймворка или подключает его в игру. По состоянию на v1.7.6 (имена заморожены, код разложен по модулям).
+Для того, кто меняет код фреймворка или подключает его в игру. По состоянию на v1.7.7 (имена заморожены, код разложен по модулям).
 Модули и зависимости — [PROJECT-GRAPH.md](PROJECT-GRAPH.md); каждый класс, компонент и команда — [REFERENCE.md](REFERENCE.md).
 
 Содержание: [Принципы](#принципы) · [Карта репозитория](#карта-репозитория) · [Тик](#тик) · [Ядро](#ядро) · [Кассеты и зерно](#кассеты-и-зерно) · [Ввод](#ввод) · [Сеть](#сеть) · [Консоль](#консоль) · [Данные](#данные) · [Тесты и проверки](#тесты-и-проверки) · [Инварианты и ловушки](#инварианты-и-ловушки) · [Рецепты](#рецепты)
@@ -24,7 +24,7 @@
 source/                    алгоритмы: ядро в корне, библиотека в library/ (то, что войдёт в сабмодуль Overlive)
   Scheduler.gd …           Scheduler, PerfScheduler, Pipeline, Composer, Components, Functor, Requests, Cassette, Link
   components/ drivers/     компоненты и системы ядра: Root, Transient, Proxy; Transience, OneTick
-  library/                 модули: time, measure, blueprint, journal, input, motion, life, pilot, render, grab, net, seats, console, netconsole
+  library/                 модули: time, measure, grid, editor, blueprint, journal, input, motion, life, pilot, render, grab, net, seats, console, netconsole
     <модуль>/components/   компоненты модуля (класс с value)
     <модуль>/adapters/     объекты зерна: MT_IntentInputs, MT_NetLink, MT_NetHost, MT_NetGuest, MT_NetTicket, MT_HMACTicket, MT_ConsolePort
     <модуль>/providers/    системы, приносящие мир в компоненты
@@ -110,6 +110,10 @@ class Arena:
 
 `MT_ConsolePort` (адаптер) слушает TCP на 127.0.0.1, по строке в команду; провод `MT_ConsoleWire.value` = `[INBOX, OUTBOX, CLIENTS, LOGS]`. `MT_ConsoleCommands` делает из строк события `MT_Command`, отвечает любая система с `needs [MT_Command]` и `MT_Usage`; ответ `null` закрывает клиента. Команды, меняющие состав пайплайна, идут через `Scheduler.defer`. Полный список — [REFERENCE.md](REFERENCE.md#консоль).
 
+## Редактор
+
+Редактор — сцена, а не игра: в центре одна деталь открытой вкладки, камера на рычаге вокруг центра. Механика (сетка, кисть, верстак, инспектор) — в библиотеке, интерфейс — тонкие адаптеры над ней, и проект может поставить свой. Деталь — сущность с мешем и материалами (`MT_Mesh`, `MT_Materials`), клетками Area (`MT_Cells`, шаг `MT_Step` = ширина пина) и пинами (`MT_Pins`). Всё пишется в `res://` обычными форматами: blueprint детали, `.shape.tres` коллизии, `.material`. Писать в `res://` можно, только когда сцена запущена из проекта на компьютере.
+
 ## Данные
 
 | Что | Где | Можно терять |
@@ -124,7 +128,7 @@ class Arena:
 
 ## Тесты и проверки
 
-- `examples/tests/seed.tscn` — все наборы; итог `passed: 86 failed: 0` на v1.7.6. Godot без окна: `godot --path <проект> addons/MT-godot363-ecs-toolchain/examples/tests/seed.tscn` (сцена не выходит сама).
+- `examples/tests/seed.tscn` — все наборы; итог `passed: 90 failed: 0` на v1.7.7. Godot без окна: `godot --path <проект> addons/MT-godot363-ecs-toolchain/examples/tests/seed.tscn` (сцена не выходит сама).
 - Сеть проверяется на петле (`ReplicationTest`), консоль — без порта и через TCP (`ConsoleTest`).
 - Ручные сценарии полигона: соло, сессия на нескольких клиентах, краш сервера, `shutdown` из консоли.
 - После добавления новых `class_name` — открыть и закрыть редактор дважды (`-e --quit`), иначе классы не зарегистрированы.

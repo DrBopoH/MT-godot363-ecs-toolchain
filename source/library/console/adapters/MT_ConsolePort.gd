@@ -24,13 +24,12 @@ func pump() -> void:
 		wire[MT_ConsoleWire.CLIENTS][issued] = true
 		MT_ConsoleWire.reply(wire, issued, "connected as %d, type help" % issued)
 	for client in clients.keys(): read(client)
+	var others: Array = []
 	for message in wire[MT_ConsoleWire.OUTBOX]:
-		var targets: Array = clients.keys() if message[0] == MT_ConsoleWire.EVERYONE else [message[0]]
-		for target in targets:
-			if not clients.has(target): continue
-			if message[1] == null: drop(target)
-			else: clients[target].put_data((message[1] + "\n").to_utf8())
-	wire[MT_ConsoleWire.OUTBOX].clear()
+		if not clients.has(message[0]): others.append(message)
+		elif message[1] == null: drop(message[0])
+		else: clients[message[0]].put_data((message[1] + "\n").to_utf8())
+	wire[MT_ConsoleWire.OUTBOX] = others
 
 func read(client: int) -> void:
 	var peer: StreamPeerTCP = clients[client]

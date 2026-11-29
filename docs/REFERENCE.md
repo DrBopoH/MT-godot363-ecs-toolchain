@@ -1,11 +1,11 @@
 # REFERENCE — справочник MT-godot363-ecs-toolchain
 
-Для того, кто пишет зерно, кассету или систему, и для заморозки имён на шаге 8. По состоянию на v1.7.6 (имена заморожены); путь класса — `source/library/<модуль>/<роль>/<Класс>.gd` (ядро — `source/`, кассеты — `content/cassettes/`).
+Для того, кто пишет зерно, кассету или систему, и для заморозки имён на шаге 8. По состоянию на v1.7.7 (имена заморожены); путь класса — `source/library/<модуль>/<роль>/<Класс>.gd` (ядро — `source/`, кассеты — `content/cassettes/`).
 Устройство и причины — [ARCHITECTURE.md](ARCHITECTURE.md); модули и зависимости — [PROJECT-GRAPH.md](PROJECT-GRAPH.md). Разделы идут по модулям реестра снизу вверх.
 
 Обозначения в таблицах систем: **needs** — подписка, **owns** — данные системы, **uses** — прочие таблицы; роль: P — provider, D — driver, A — actuator; ⏸ — работает на паузе (`always()`).
 
-Содержание: [core](#core) · [time](#time) · [blueprint](#blueprint) · [journal](#journal) · [input](#input) · [motion](#motion) · [measure](#measure) · [console](#консоль) · [life](#life) · [render](#render) · [net](#net) · [pilot](#pilot) · [grab](#grab) · [seats](#seats) · [netconsole](#netconsole) · [examples](#examples)
+Содержание: [core](#core) · [time](#time) · [blueprint](#blueprint) · [journal](#journal) · [input](#input) · [motion](#motion) · [measure](#measure) · [grid](#grid) · [editor](#editor) · [console](#консоль) · [life](#life) · [render](#render) · [net](#net) · [pilot](#pilot) · [grab](#grab) · [seats](#seats) · [netconsole](#netconsole) · [examples](#examples)
 
 ## core
 
@@ -174,6 +174,40 @@
 
 Результат всегда в пределах `MT_Range`; при `MT_Increments` = 0 значение не трогается. `advance(v, шаги, пределы)` — кривая реализации, её можно звать и без пайплайна.
 
+## grid
+
+| Компонент | value | Смысл |
+|---|---|---|
+| `MT_Cells` | `Array` | занятые клетки `[x, y, z]`; шаг сетки — `MT_Step` той же сущности (ширина игрового пина) |
+| `MT_Pins` | `Array` | рабочие пины `[[x, y, z], [nx, ny, nz]]`: клетка и нормаль грани, к которой клеится деталь |
+
+Статические функции `MT_Cells`: `occupied(клетки)` — множество; `outside(множество)` — пустые клетки, достижимые снаружи (заливка в рамке); `faces` — грани, смотрящие наружу; `reachable(клетки, пины)` — только пины на гранях, к которым можно прикоснуться извне (внутренние и в замкнутых полостях отсеиваются); `cast(множество, начало, направление, шаг)` — луч по клеткам до первой занятой с нормалью входа, иначе пол `y = −шаг/2`; `mesh(клетки, шаг)` — `ArrayMesh` наружных граней; `shape(клетки, шаг)` — `ConcavePolygonShape` для Area.
+
+| Семейство / реализация | Роль | needs | owns | uses | Поведение |
+|---|---|---|---|---|---|
+| `MT_Tessellation` / `MT_VoxelMesh` | A | `MT_Cells`, `MT_Step`, `Proxy` | — | `MT_Pins` | дочерние «voxels» (полупрозрачный меш клеток) и «pins» (стрелки нормалей); пересобирает, когда меняются клетки, пины или шаг |
+
+## editor
+
+| Компонент | value | Смысл |
+|---|---|---|
+| `MT_Focus` | `int` (ссылка) | деталь открытой вкладки (у камеры) |
+
+| Семейство / реализация | Роль | needs | owns | uses | Поведение |
+|---|---|---|---|---|---|
+| `MT_Sculpture` / `MT_VoxelBrush` | P | `MT_Pressed`, `MT_Held`, `Proxy`, `MT_Focus` | `MT_Intents` (place, erase, pin) | `MT_Cells`, `MT_Pins`, `MT_Step` | по нажатию place луч из камеры через курсор: поставить клетку на грань, с erase — убрать, с pin — поставить или снять пин на грани |
+
+Адаптеры (интерфейс, проекты заменяют своими):
+
+| Адаптер | Что делает |
+|---|---|
+| `MT_Workbench.new(deck, сцена, камера)` | вкладки: одна сущность-деталь на вкладку; `create()`, `open(путь)` (`.blueprint` или меш), `focus(i)`, `close(i)`, `save(путь)` — blueprint из постоянных компонентов (узлы не пишутся, пины перед записью фильтруются), `collision(путь)` — `ConcavePolygonShape` из клеток; сигнал `focused` |
+| `MT_Inspector.new(верстак)` | компоненты детали строками (значение — JSON как в blueprint, тип проверяется), добавить по списку компонентов, убрать; сохранить blueprint и коллизию (`<имя>.shape.tres`); материалы по поверхностям: загрузить, новый `SpatialMaterial`/`ShaderMaterial`, свойства и параметры шейдера строками, сохранить |
+| `MT_ContentTree.new(корень)` | дерево папок и файлов (`blueprint`, `tres`, `material`, `shader`, текстуры, сцены); двойной щелчок — сигнал `chosen(путь)` |
+| `MT_ConsoleView.new(wire)` | консоль в окне (клиент −1): история, ввод, стрелки — прошлые команды |
+
+Сцена `content/editor/editor.tscn`: 3D по центру, камера на рычаге вокруг центра (ПКМ — вращение, колесо — дистанция), вкладки сверху (щелчок или Alt+1…9, «+» — новая, × — закрыть), справа «Entity» (инспектор) и «Content» (дерево `res://`), Tab — консоль слева (`MT_Debug`: все команды отладки). ЛКМ — клетка, Shift+ЛКМ — убрать, Ctrl+ЛКМ — пин. Двойной щелчок в дереве: `.blueprint` и меш открываются вкладкой, материал и шейдер — в выбранную поверхность. Привязки — `content/editor/bindings.blueprint`.
+
 ## Консоль
 
 Модуль `console`.
@@ -214,6 +248,7 @@
 | `MT_Console` | `MT_ConsoleCommands`, `MT_ConsoleSession`, `MT_ConsolePipeline`, `MT_ConsoleLog` и свой `MT_ConsoleWire` |
 | `MT_Debug` | `MT_Console` и `MT_ConsoleDebug` |
 | `MT_NetConsole` | `MT_Console` и `MT_ConsoleNet` |
+| `MT_Editor` | намерения редактора, `MT_Latch`, `MT_VoxelBrush`, обзор `orbit`, `MT_ChaseCamera`, `MT_VoxelMesh`, `MT_MeshSkin`, запись в узлы, `MT_Debug`, `OneTick` |
 | `MT_ChaseCamera` | `MT_ScrollStep` (намерения `closer`, `farther`), `MT_ExponentialStep` (шаг 0.15, `MT_Subject` = `MT_Distance`), `MT_OrbitLever`, `MT_RaycastClamp` (отступ `(0, 0.2, 0.3)`) — блок `drivers`; ставить после ввода и движения цели, до записи в узлы |
 
 ### Команды
@@ -264,6 +299,8 @@
 |---|---|---|
 | `MT_Scene` | `PackedScene` | из чего создать узел |
 | `MT_Pose` | `Transform` | поза (для тел физики) |
+| `MT_Mesh` | `Mesh` | сырой меш детали (`.tres`) |
+| `MT_Materials` | `Array` | пути материалов по поверхностям меша (`.material`/`.tres`, `SpatialMaterial` или `ShaderMaterial`) |
 
 | Семейство / реализация | Роль | needs | owns | uses | Поведение |
 |---|---|---|---|---|---|
@@ -272,6 +309,7 @@
 | `MT_Placement` / `MT_PoseWriter` | A | `MT_Pose`, `Proxy` | — | — | `MT_Pose` → узел |
 | `MT_Translation` / `MT_DirectTranslator` | A | `MT_Position`, `Proxy` | — | — | `MT_Position` → `translation` |
 | `MT_Rotation` / `MT_DirectRotator` | A | `MT_Orientation`, `Proxy` | — | — | `MT_Orientation` → `rotation` |
+| `MT_Skin` / `MT_MeshSkin` | A | `MT_Mesh`, `Proxy` | — | `MT_Materials` | дочерний `MeshInstance` «mesh» с мешем и материалами поверхностей; пересобирается, когда меняются меш или пути |
 
 ## net
 
@@ -401,7 +439,7 @@
 | `examples/chase` | камера от третьего лица: `MT_ChaseCamera` над ходьбой, стены для упора луча, колесо меняет дистанцию |
 | `examples/net` | сеть на двух окнах: места, предсказание, интерполяция |
 | `examples/bench` | полигон: `bench.tscn` меню, `solo.tscn`, `host.tscn`, `guest.tscn`; кассеты и системы в `Polygon.gd`, замер в `Perf.gd`, журнал в `Overlay.gd` |
-| `examples/tests` | `seed.tscn` запускает наборы: Scheduler, IntentInputs, Latch, Resolver, Direction, Thrust, Look, Replication, Journal, Pilot, Orbit, Console, Chase, Shot |
+| `examples/tests` | `seed.tscn` запускает наборы: Scheduler, IntentInputs, Latch, Resolver, Direction, Thrust, Look, Replication, Journal, Pilot, Orbit, Console, Chase, Shot, Grid |
 
 ### Полигон: хост
 

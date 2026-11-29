@@ -1,7 +1,7 @@
 # PROJECT-GRAPH — реестр модулей MT-godot363-ecs-toolchain
 
 Автор: Δρ.ΒοροΗ. · MorangTong creative studio
-Для Автора и исполнителя. По состоянию на v1.7.6: имена заморожены и код разложен по модулям 29.11. Имена модулей отсюда идут в названия веток `модуль/ММДД-ЧЧММ` (MT-git-reglament, 3.4); для шага 8 (заморозка имён и раскладка) реестр — источник правды, а не код.
+Для Автора и исполнителя. По состоянию на v1.7.7: имена заморожены и код разложен по модулям 29.11. Имена модулей отсюда идут в названия веток `модуль/ММДД-ЧЧММ` (MT-git-reglament, 3.4); для шага 8 (заморозка имён и раскладка) реестр — источник правды, а не код.
 
 ## 1. Правила реестра
 
@@ -29,13 +29,17 @@
 | grab | захват тел курсором: луч, точка хвата, пружина | core, input, motion |
 | seats | места игроков: аватар на входе, учёт мест, снятие на выходе | blueprint, core, input, net |
 | netconsole | сетевые команды консоли: игроки, выгнать, сказать | console, core, net, seats |
-| cassettes | декларации составов библиотеки: консоль, отладка, сетевая консоль, камера от третьего лица | console, core, input, measure, motion, net, netconsole, seats |
+| cassettes | декларации составов библиотеки: консоль, отладка, сетевая консоль, камера от третьего лица, редактор | console, core, editor, grid, input, measure, motion, net, netconsole, render, seats |
+| grid | сетка вокселей: клетки, грани снаружи, луч по клеткам, меш и коллизия из вокселей, пины «клетка + нормаль» и фильтр недоступных | core, measure |
+| editor | механика редактора: кисть вокселей, фокус вкладки, верстак вкладок, инспектор компонентов и материалов, дерево `content/`, сохранение blueprint и коллизии | blueprint, console, core, grid, input, measure, render |
 | examples | зерно: стенды, полигон и тесты, общие кассеты `Controls` и `Walk` | blueprint, cassettes, console, core, grab, input, journal, life, measure, motion, net, pilot, render, seats, time |
 
 ```mermaid
 graph TD
   examples --> cassettes & grab & pilot & life & render
-  cassettes --> netconsole & measure
+  cassettes --> netconsole & measure & editor
+  editor --> grid & render & console
+  grid --> measure
   measure --> input
   netconsole --> console & net & seats
   seats --> net & blueprint
@@ -68,13 +72,15 @@ graph TD
 | measure | `MT_Range`, `MT_Step`, `MT_Subject` | `MT_Gradation`/`MT_LinearStep`, `MT_NormalStep`, `MT_ExponentialStep`, `MT_LogarithmicStep` (driver) | — |
 | life | `MT_Lifetime`, `MT_Reload` | `MT_Decay`/`MT_Expiry`, `MT_Emission`/`MT_Periodic`, `MT_Launch`/`MT_HeldLauncher` (driver) | — |
 | pilot | `MT_Moves`, `MT_Rng` | `MT_Autopilot`/`MT_WanderPilot` (driver) | — |
-| render | `MT_Scene`, `MT_Pose` | `MT_Perception`/`MT_PoseReader` (provider), `MT_Embodiment`/`MT_Instancer`, `MT_Placement`/`MT_PoseWriter`, `MT_Translation`/`MT_DirectTranslator`, `MT_Rotation`/`MT_DirectRotator` (actuator) | — |
+| render | `MT_Scene`, `MT_Pose`, `MT_Mesh`, `MT_Materials` | `MT_Perception`/`MT_PoseReader` (provider), `MT_Embodiment`/`MT_Instancer`, `MT_Placement`/`MT_PoseWriter`, `MT_Translation`/`MT_DirectTranslator`, `MT_Rotation`/`MT_DirectRotator`, `MT_Skin`/`MT_MeshSkin` (actuator) | — |
 | grab | `MT_Eye`, `MT_Grabber`, `MT_Grabbed`, `MT_Grip`, `MT_Reach`, `MT_Strength` | `MT_Capture`/`MT_RaycastPicker`, `MT_Aim`/`MT_CursorAnchor` (provider), `MT_Traction`/`MT_SpringFollow`, `MT_Traction`/`MT_ImpulseSpringFollow` (actuator) | — |
 | net | `MT_NetWire`, `MT_NetId`, `MT_NetFields`, `MT_NetIssued`, `MT_NetIndex`, `MT_NetClock`, `MT_NetDelay`, `MT_NetHistory`, `MT_NetTrail`, `MT_Acked`, `MT_Predicted`, `MT_Corrections`, `MT_NetJoined`, `MT_NetLeft`, `MT_NetMessage` | `MT_NetReception`/`MT_NetSnapshotReceive`, `MT_NetDispatch`/`MT_NetTransientEvents` (provider), `MT_Acknowledgement`/`MT_NetAcks`, `MT_Interpolation`/`MT_NetInterpolate`, `MT_Reconciliation`/`MT_NetReconcile`, `MT_Exclusion`/`MT_OwnExclusion` (driver), `MT_NetTransmission`/`MT_NetSnapshotSend` (actuator) | адаптеры `MT_NetLink`, `MT_NetHost`, `MT_NetGuest`, `MT_NetTicket`, `MT_HMACTicket` |
 | seats | `MT_Seats`, `MT_Player` | `MT_Embarkation`/`MT_TemplateSeat`, `MT_Tally`/`MT_ControlledTally`, `MT_Disembarkation`/`MT_NetDisembark` (driver) | — |
-| console | `MT_ConsoleWire`, `MT_Command`, `MT_Usage`, `MT_Deck` | `MT_Interpretation`/`MT_ConsoleCommands` (provider), `MT_ConsoleSession`, `MT_ConsolePipeline`, `MT_ConsoleDebug` (driver), `MT_ConsoleLog` (actuator) | адаптер `MT_ConsolePort` |
+| console | `MT_ConsoleWire`, `MT_Command`, `MT_Usage`, `MT_Deck` | `MT_Interpretation`/`MT_ConsoleCommands` (provider), `MT_ConsoleSession`, `MT_ConsolePipeline`, `MT_ConsoleDebug` (driver), `MT_ConsoleLog` (actuator) | адаптеры `MT_ConsolePort`, `MT_ConsoleView` |
 | netconsole | — | `MT_ConsoleNet` (driver) | — |
-| cassettes | — | — | `MT_Console`, `MT_Debug`, `MT_NetConsole`, `MT_ChaseCamera` |
+| grid | `MT_Cells` (статические функции сетки), `MT_Pins` | `MT_Tessellation`/`MT_VoxelMesh` (actuator) | — |
+| editor | `MT_Focus` | `MT_Sculpture`/`MT_VoxelBrush` (provider) | адаптеры `MT_Workbench`, `MT_Inspector`, `MT_ContentTree` |
+| cassettes | — | — | `MT_Console`, `MT_Debug`, `MT_NetConsole`, `MT_ChaseCamera`, `MT_Editor` |
 | examples | компоненты и системы стендов внутри их файлов | — | `examples/common`, `examples/<стенд>/seed.gd`, `examples/bench`, `examples/tests` |
 
 ## 4. Уровни
@@ -84,8 +90,8 @@ graph TD
 | 0 (листья) | core, time, blueprint |
 | 1 | journal, input |
 | 2 | motion, measure, pilot, console |
-| 3 | life, render, grab, net |
-| 4 | seats |
+| 3 | life, render, grab, net, grid |
+| 4 | seats, editor |
 | 5 | netconsole |
 | 6 | cassettes |
 | 7 | examples (зерно) |
@@ -94,6 +100,7 @@ graph TD
 
 ## 5. Зерно и сироты
 
+- Сцена редактора `content/editor/editor.tscn` с зерном `editor.gd` — вторая точка входа, тонкое зерно над кассетой `MT_Editor` и адаптерами `editor`; как и стенды, в реестр модулей не входит. Проект может взять её как есть или собрать свою над той же кассетой.
 - Зерно репозитория — `examples`: от него не зависит никто, оно собирает стенды, полигон и тесты. В игре зерном будет зерно Overlive, а `examples` в сабмодуле не участвует.
 - Сироты живут в файлах зёрен стендов: настройка пиров ENet, разбор аргументов командной строки, интерфейс меню, `Perf` полигона. Общее для нескольких стендов вынесено в `examples/common` (`Controls`, `Walk`).
 - Каждый модуль библиотеки достижим из зерна.

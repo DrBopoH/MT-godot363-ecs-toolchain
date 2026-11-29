@@ -142,6 +142,10 @@ func _physics_process(delta: float) -> void:
 	deck.update(delta)
 ```
 
+## Редактор
+
+`content/editor/editor.tscn` — сцена-редактор деталей: в центре одна деталь вкладки, камера вокруг центра, справа инспектор сущности и дерево `res://`, консоль по Tab. Деталь — сырой меш (`.tres`) с материалами (`SpatialMaterial` или `ShaderMaterial` из готовых файлов шейдеров), воксели её Area на сетке шириной с пин и пины (клетка + нормаль грани). Сохраняет в `res://` blueprint детали, коллизию из вокселей (`.shape.tres`) и материалы; пины, к которым нельзя прикоснуться снаружи, при сохранении отбрасываются. Запускать из проекта на компьютере. Подробности — [docs/REFERENCE.md](docs/REFERENCE.md#editor).
+
 ## Полигон
 
 `examples/bench` связывает все системы под ступенчатой нагрузкой (разминка, лёгкая, средняя, тяжёлая, спад) и отчитывается временем тика по системам, кадрами, трафиком, пингом и ошибкой предсказания.
@@ -155,8 +159,8 @@ func _physics_process(delta: float) -> void:
 
 ```
 source/        ядро (Scheduler, Functor, Cassette… и его components/, drivers/)
-source/library/<модуль>/   базовый набор по модулям (time, measure, blueprint, journal, input, motion, life, pilot, render, grab, net, seats, console, netconsole), внутри: components/, adapters/, providers/, drivers/, actuators/
-content/       данные и составы: blueprints/, settings/, cassettes/ (MT_Console, MT_Debug, MT_NetConsole, MT_ChaseCamera)
+source/library/<модуль>/   базовый набор по модулям (time, measure, grid, editor, blueprint, journal, input, motion, life, pilot, render, grab, net, seats, console, netconsole), внутри: components/, adapters/, providers/, drivers/, actuators/
+content/       данные и составы: blueprints/, settings/, cassettes/ (MT_Console, MT_Debug, MT_NetConsole, MT_ChaseCamera, MT_Editor), editor/
 examples/      стенды (stand_motion, dispenser, keyboard, look, grab, chase, net, bench) и тесты (examples/tests/seed.tscn)
 ```
 

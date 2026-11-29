@@ -19,7 +19,10 @@ static func fill(wire: Array) -> Array:
 	for slot in range(wire.size(), blank.size()): wire.append(blank[slot])
 	return wire
 
-static func reply(wire: Array, client: int, text: String) -> void: wire[OUTBOX].append([client, text])
+static func reply(wire: Array, client: int, text) -> void:
+	if client != EVERYONE: wire[OUTBOX].append([client, text])
+	else:
+		for each in wire[CLIENTS]: wire[OUTBOX].append([each, text])
 
 static func after(words: Array, from: int) -> Array: return words.slice(from, words.size() - 1) if words.size() > from else []
 
