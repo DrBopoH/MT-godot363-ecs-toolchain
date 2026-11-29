@@ -5,6 +5,7 @@ extends Spatial
 
 const BINDINGS = preload("res://addons/MT-godot363-ecs-toolchain/content/settings/bindings.blueprint")
 const Controls = preload("res://addons/MT-godot363-ecs-toolchain/examples/common/Controls.gd")
+const Walk = preload("res://addons/MT-godot363-ecs-toolchain/examples/common/Walk.gd")
 
 var scheduler: Scheduler = Scheduler.new(self)
 var inputs: IntentInputs
@@ -17,9 +18,7 @@ func _ready() -> void:
 	scheduler.open(RaycastPicker, [Trigger.new(scheduler.intent("fire"))])
 	scheduler.open(CursorAnchor, [])
 	scheduler.open(SpringFollow, [Strength.new(25.0)])
-	scheduler.open(DirectionFromIntents, [Directions.new(scheduler.intent(["right", "left", "up", "down", "forward", "back"]))])
-	scheduler.open(DirectThrust, [])
-	scheduler.open(LinearMovement, [])
+	scheduler.include(Walk)
 	scheduler.open(DirectTranslator, [])
 	scheduler.composer.spawn([
 		Controlled.new(0), Held.new(0), Pressed.new(0), Released.new(0), Axes.new({}),

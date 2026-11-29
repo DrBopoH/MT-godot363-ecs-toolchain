@@ -136,3 +136,11 @@ func test_emulated_mouse_counts_only_in_point_zone() -> bool:
 		event.position = at
 		pair[1].capture(event)
 	return pair[0].heard == [[0, 4, true]]
+
+func test_inputs_reach_every_sink() -> bool:
+	var one: Recorder = Recorder.new()
+	var two: Recorder = Recorder.new()
+	var inputs: IntentInputs = IntentInputs.new([one, two], INTENTS, DEFAULTS, "user://tests/none.blueprint")
+	click(inputs, BUTTON_LEFT)
+	inputs.push(7, true)
+	return one.heard == two.heard and one.heard.size() == 2

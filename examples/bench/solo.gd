@@ -41,21 +41,15 @@ func _process(_delta: float) -> void: perf.frame()
 func _physics_process(delta: float) -> void:
 	deck.update(delta)
 	var line: String = perf.tick(delta, Polygon.PHASES[clamp(run.index, 0, Polygon.PHASES.size() - 1)].name, {})
-	if not line.empty(): deck.composer.spawn([Note.new([Note.INFO, line]), Transient.new(true)])
-	for entry in journal:
-		print("%d %s" % [entry[0], entry[2]])
-		emit_signal("noted", entry)
+	if not line.empty(): deck.composer.spawn(Journal.entry(Note.INFO, line))
+	for entry in journal: emit_signal("noted", entry)
 	journal.clear()
 	if run.done: finish()
 
 func finish() -> void:
 	set_physics_process(false)
-	var report: String = perf.report()
+	var report: String = perf.save("user://bench/%d-solo-%d-report.txt" % [OS.get_unix_time(), rate])
 	print(report)
-	var file: File = File.new()
-	file.open("user://bench/%d-solo-%d-report.txt" % [OS.get_unix_time(), rate], File.WRITE)
-	file.store_string(report)
-	file.close()
 	emit_signal("ended", report, "")
 
 func leave() -> void: emit_signal("ended", perf.report(), "")

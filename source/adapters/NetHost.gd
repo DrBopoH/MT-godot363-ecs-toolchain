@@ -79,7 +79,7 @@ func admit(peer: int, messages: Array) -> void:
 	wire[NetWire.EVENTS].append([NetWire.JOIN, peer, player])
 
 
-func send(peer: int, payload) -> void: wire[NetWire.OUTBOX].append([peer, true, [[NetWire.MESSAGE, payload]]])
+func send(peer: int, payload) -> void: NetWire.message(wire, peer, payload)
 
 func close(reason: String) -> void: wire[NetWire.OUTBOX].append([NetWire.EVERYONE, true, [[NetWire.CLOSE, reason]]])
 

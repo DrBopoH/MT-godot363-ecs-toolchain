@@ -13,7 +13,6 @@ func update(delta: float) -> void:
 		tables[Reload][subscriber] = tables[Interval][id]
 		var orientation: Vector3 = tables[Orientation][subscriber]
 		var forward: Vector3 = -Basis(orientation).z
-		var shot: Array = []
-		for component in tables[Template][id]: shot.append(component)
+		var shot: Array = Template.instance(tables[Template][id])
 		shot+= [Position.new(tables[Position][subscriber]), Orientation.new(orientation), Velocity.new(forward*tables[Speed][id])]
 		requests.spawning.append(shot)

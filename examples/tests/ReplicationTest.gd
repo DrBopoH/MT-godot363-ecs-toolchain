@@ -473,3 +473,12 @@ func test_reckoned_motion_and_rest_stay_silent() -> bool:
 
 func history(side: Dictionary, entity: int) -> Dictionary:
 	return side.scheduler.composer.components.tables[NetHistory][replica(side, entity)]
+
+func test_silent_host_departs_once() -> bool:
+	open_host(false)
+	var side: Dictionary = join()
+	tick(2)
+	side.guest.heard-= 5000
+	side.guest.commit()
+	side.guest.commit()
+	return only(side.guest.wire, NetWire.LEAVE) == [[NetWire.LEAVE, NetWire.HOST, "silent"]]

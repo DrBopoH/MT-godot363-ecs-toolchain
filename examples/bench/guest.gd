@@ -16,7 +16,6 @@ var guest: NetGuest
 var link: NetLink
 var inputs: IntentInputs
 var journal: Array = []
-var camera: Camera
 var address: String = ""
 var nick: String = ""
 var color: Color = Color(0.9, 0.5, 0.2)
@@ -28,17 +27,7 @@ var over: bool = false
 signal noted(entry)
 signal ended(report, problem)
 
-const SILENCE: int = 3000
 var drive: int = -1
-var tee: Tee
-
-
-class Tee:
-	extends Reference
-	var sinks: Array
-	func _init(_sinks: Array) -> void: sinks = _sinks
-	func input(channel: int, intent: int, value) -> void:
-		for sink in sinks: sink.input(channel, intent, value)
 
 
 func _ready() -> void:
@@ -58,11 +47,6 @@ func _ready() -> void:
 	deck.include(Polygon.Probes)
 	probe = deck.find(Polygon.Probe)
 	run = deck.find(Polygon.Run)
-	camera = Camera.new()
-	camera.translation = Vector3(0, 25, 30)
-	camera.rotation_degrees = Vector3(-40, 0, 0)
-	camera.far = 200.0
-	add_child(camera)
 	var peer: NetworkedMultiplayerENet = NetworkedMultiplayerENet.new()
 	peer.create_client(address, PORT)
 	if nick.empty(): nick = OS.get_model_name()
@@ -71,38 +55,33 @@ func _ready() -> void:
 	guest.send({"color": color.to_html(false)})
 	guest.connect("departed", self, "departed")
 	link = NetLink.new(peer, guest)
-	tee = Tee.new([guest, deck])
-	inputs = IntentInputs.new(tee, deck.intents, Polygon.BINDINGS, "user://settings/bindings.blueprint")
+	inputs = IntentInputs.new([guest, deck], deck.intents, Polygon.BINDINGS, "user://settings/bindings.blueprint")
 	inputs.screen = get_viewport().get_visible_rect().size
 	note(Note.INFO, "connecting to %s:%d" % [address, PORT])
 
 
-func note(level: int, text: String) -> void: deck.composer.spawn([Note.new([level, text]), Transient.new(true)])
+func note(level: int, text: String) -> void: deck.composer.spawn(Journal.entry(level, text))
 
 func departed(_peer: int, reason: String) -> void:
-	end("Server closed: %s" % reason if not reason.empty() else "Connection to the server lost")
+	match reason:
+		"": end("Connection to the server lost")
+		"silent": end("Server not responding")
+		_: end("Server closed: %s" % reason)
 
 func finish() -> void:
-	report = perf.report()
+	report = save()
 	guest.send(report)
-	save()
 	note(Note.INFO, "run finished, report sent")
 	closing = 1.0
 
-func save() -> void:
-	var file: File = File.new()
-	file.open("user://bench/%d-guest-%d-report.txt" % [OS.get_unix_time(), Engine.iterations_per_second], File.WRITE)
-	file.store_string(report)
-	file.close()
+func save() -> String: return perf.save("user://bench/%d-guest-%d-report.txt" % [OS.get_unix_time(), Engine.iterations_per_second])
 
 func leave() -> void: end("")
 
 func end(problem: String) -> void:
 	if over: return
 	over = true
-	if report.empty():
-		report = perf.report()
-		save()
+	if report.empty(): report = save()
 	if not problem.empty():
 		print(problem)
 		emit_signal("noted", [OS.get_ticks_msec(), Note.ERROR, problem])
@@ -113,10 +92,10 @@ func end(problem: String) -> void:
 
 func steer() -> void:
 	drive+= 1
-	if drive%90 == 1: tee.input(0, deck.intent("forward"), true)
-	if drive%90 == 46: tee.input(0, deck.intent("forward"), false)
-	if drive%150 == 1: tee.input(0, deck.intent("left"), true)
-	if drive%150 == 31: tee.input(0, deck.intent("left"), false)
+	if drive%90 == 1: inputs.push(deck.intent("forward"), true)
+	if drive%90 == 46: inputs.push(deck.intent("forward"), false)
+	if drive%150 == 1: inputs.push(deck.intent("left"), true)
+	if drive%150 == 31: inputs.push(deck.intent("left"), false)
 
 
 func _unhandled_input(event: InputEvent) -> void: inputs.capture(event)
@@ -131,28 +110,10 @@ func _physics_process(delta: float) -> void:
 			end("")
 			return
 	link.pump()
-	if run.pilot != -1 and guest.silence() > SILENCE:
-		end("Server not responding")
-		return
 	deck.update(delta)
 	if run.done and closing < 0.0: finish()
-	var traffic: Dictionary = {}
-	if perf.window + delta >= Perf.WINDOW:
-		traffic = link.sample()
-		var total: int = 0
-		for rtt in guest.rtts: total+= rtt
-		traffic["rtt"] = total/max(guest.rtts.size(), 1)
-		guest.rtts.clear()
-		traffic["fix"] = probe.fix
-		traffic["arrivals"] = probe.arrivals
-		traffic["stalls"] = 100.0*probe.stalls/max(probe.moving, 1)
-		probe.fix = 0.0
-		probe.arrivals = {}
-		probe.stalls = 0
-		probe.moving = 0
+	var traffic: Dictionary = perf.network(link, guest, probe) if perf.window + delta >= Perf.WINDOW else {}
 	var line: String = perf.tick(delta, Polygon.PHASES[clamp(run.index, 0, Polygon.PHASES.size() - 1)].name, traffic)
 	if not line.empty(): note(Note.INFO, line)
-	for entry in journal:
-		print("%d %s" % [entry[0], entry[2]])
-		emit_signal("noted", entry)
+	for entry in journal: emit_signal("noted", entry)
 	journal.clear()

@@ -8,3 +8,12 @@ var value
 
 
 func _init(_value) -> void: value = _value
+
+
+static func instance(components: Array) -> Array:
+	var made: Array = []
+	for component in components:
+		var value = component.value
+		if typeof(value) in [TYPE_ARRAY, TYPE_DICTIONARY]: value = value.duplicate(true)
+		made.append(component.get_script().new(value))
+	return made

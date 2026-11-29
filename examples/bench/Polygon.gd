@@ -10,6 +10,7 @@ const BINDINGS = preload("res://addons/MT-godot363-ecs-toolchain/content/setting
 const ARENA_SCENE = preload("content/arena.tscn")
 const SCENES: Dictionary = {
 	PILOT: preload("content/eye.tscn"),
+	-PILOT: preload("content/overview.tscn"),
 	BOT: preload("content/bot.tscn"),
 	BODY: preload("content/body.tscn"),
 	PROP: preload("content/prop.tscn"),
@@ -152,7 +153,7 @@ class Phases:
 		var rng: RandomNumberGenerator = tables[Rng][id]
 		var at: Vector3 = Vector3(rng.randf_range(-10, 10), rng.randf_range(4, 14), rng.randf_range(-10, 10))
 		return [Kind.new(BODY), Scene.new(SCENES[BODY]), Pose.new(Transform(Basis(), at)), NetId.new(0)]
-	func note(level: int, text: String) -> void: requests.spawning.append([Note.new([level, text]), Transient.new(true)])
+	func note(level: int, text: String) -> void: requests.spawning.append(Journal.entry(level, text))
 	static func pilot() -> Array:
 		return [Kind.new(PILOT), Held.new(0), Pressed.new(0), Released.new(0), Axes.new({}),
 			Durations.new({}), Clicked.new(0), Holding.new(0), Direction.new(Vector3.ZERO), Speed.new(6.0), Velocity.new(Vector3.ZERO),
@@ -190,7 +191,7 @@ class Reports:
 		file.seek_end()
 		file.store_line("== peer %d\n%s" % message)
 		file.close()
-		requests.spawning.append([Note.new([Note.INFO, "report from %d saved" % message[0]]), Transient.new(true)])
+		requests.spawning.append(Journal.entry(Note.INFO, "report from %d saved" % message[0]))
 
 
 class Watch:
@@ -223,13 +224,13 @@ class Watch:
 class Greet:
 	extends Functor
 	func needs() -> Array: return [NetJoined]
-	func enter(event: int) -> void: requests.spawning.append([Note.new([Note.INFO, "joined %d as %s" % tables[NetJoined][event]]), Transient.new(true)])
+	func enter(event: int) -> void: requests.spawning.append(Journal.entry(Note.INFO, "joined %d as %s" % tables[NetJoined][event]))
 
 
 class Farewell:
 	extends Functor
 	func needs() -> Array: return [NetLeft]
-	func enter(event: int) -> void: requests.spawning.append([Note.new([Note.WARN, "left %d %s" % tables[NetLeft][event]]), Transient.new(true)])
+	func enter(event: int) -> void: requests.spawning.append(Journal.entry(Note.WARN, "left %d %s" % tables[NetLeft][event]))
 
 
 class Announce:
@@ -243,7 +244,7 @@ class Announce:
 		if run.index == index: return
 		index = run.index
 		send(NetWire.EVERYONE, {"phase": index, "rate": Engine.iterations_per_second})
-	func send(target: int, payload: Dictionary) -> void: tables[NetWire][id][NetWire.OUTBOX].append([target, true, [[NetWire.MESSAGE, payload]]])
+	func send(target: int, payload: Dictionary) -> void: NetWire.message(tables[NetWire][id], target, payload)
 
 
 class Hearing:
@@ -257,7 +258,7 @@ class Hearing:
 		if payload.has("pilot"): run.pilot = payload.pilot
 		if payload.has("rate") and payload.rate != Engine.iterations_per_second:
 			Engine.iterations_per_second = payload.rate
-			requests.spawning.append([Note.new([Note.WARN, "tick rate %d Hz" % payload.rate]), Transient.new(true)])
+			requests.spawning.append(Journal.entry(Note.WARN, "tick rate %d Hz" % payload.rate))
 		if payload.has("phase"):
 			run.index = payload.phase
 			run.done = run.index == PHASES.size()
@@ -277,7 +278,7 @@ class Adopt:
 		var eye: Camera = SCENES[PILOT].instance()
 		eye.transform = Transform(Basis(Vector3(-0.35, 0, 0)), Vector3(0, 2.5, 5))
 		tables[Proxy][own].add_child(eye)
-		requests.spawning.append([Note.new([Note.INFO, "own pilot %d predicted locally" % run.pilot]), Transient.new(true)])
+		requests.spawning.append(Journal.entry(Note.INFO, "own pilot %d predicted locally" % run.pilot))
 	func uses() -> Array: return [Proxy]
 
 
@@ -325,6 +326,7 @@ class Tail:
 
 	func pipeline(deck: Scheduler) -> void:
 		deck.open(FileJournal, [journal, JournalFile.new("user://bench/%d.log" % OS.get_unix_time())])
+		deck.open(PrintNotes, [])
 		deck.open(OneTick, [])
 
 
@@ -392,6 +394,10 @@ class Guest:
 	var clock: NetClock = NetClock.new([0, 0.0])
 	var index: NetIndex = NetIndex.new({})
 	var run: Run = Run.new({"running": true, "done": false, "index": -1, "pilot": -1, "own": -1})
+
+	func pipeline(deck: Scheduler) -> void:
+		.pipeline(deck)
+		deck.composer.spawn([Scene.new(SCENES[-PILOT])])
 
 	func providers(deck: Scheduler) -> void:
 		deck.include(Controls)

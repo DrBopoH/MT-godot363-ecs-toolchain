@@ -10,7 +10,6 @@ const PORT: int = 19777
 var deck: PerfScheduler
 var perf
 var wire: Array
-var journal: Array
 var run: Dictionary
 var seats: Dictionary
 var host: NetHost
@@ -36,7 +35,6 @@ func _ready() -> void:
 	deck = PerfScheduler.new(self)
 	deck.include(Polygon.Host)
 	wire = deck.find(NetWire)
-	journal = deck.find(Journal)
 	run = deck.find(Polygon.Run)
 	seats = deck.find(Seats)
 	run.running = false
@@ -82,7 +80,7 @@ func command(line: String) -> void:
 		_: note(Note.WARN, "unknown command %s, type help" % words[0])
 
 
-func note(level: int, text: String) -> void: deck.composer.spawn([Note.new([level, text]), Transient.new(true)])
+func note(level: int, text: String) -> void: deck.composer.spawn(Journal.entry(level, text))
 
 
 func start() -> void:
@@ -126,5 +124,4 @@ func _physics_process(delta: float) -> void:
 	var traffic: Dictionary = link.sample() if perf.window + delta >= Perf.WINDOW else {}
 	var line: String = perf.tick(delta, Polygon.PHASES[clamp(phase, 0, Polygon.PHASES.size() - 1)].name, traffic)
 	if not line.empty(): note(Note.INFO, line)
-	for entry in journal: print("%d %s" % [entry[0], entry[2]])
-	journal.clear()
+

@@ -51,3 +51,27 @@ func report() -> String:
 	for row in rows:
 		lines.append("%-9s %5.0f %8d  %-14s %6d %5d %7d %7d %8d %5.2f %6.1f" % [row.phase, row.fps, row.tick, row.worst, row.born, row.died, row.get("rtt", 0), row.get("bytes_in", 0)/WINDOW, row.get("bytes_out", 0)/WINDOW, row.get("fix", 0.0), row.get("stalls", 0.0)])
 	return PoolStringArray(lines).join("\n")
+
+func save(path: String) -> String:
+	var text: String = report()
+	Directory.new().make_dir_recursive(path.get_base_dir())
+	var file: File = File.new()
+	file.open(path, File.WRITE)
+	file.store_string(text)
+	file.close()
+	return text
+
+func network(link: NetLink, guest: NetGuest, probe: Dictionary) -> Dictionary:
+	var traffic: Dictionary = link.sample()
+	var total: int = 0
+	for rtt in guest.rtts: total+= rtt
+	traffic["rtt"] = total/max(guest.rtts.size(), 1)
+	guest.rtts.clear()
+	traffic["fix"] = probe.fix
+	traffic["arrivals"] = probe.arrivals
+	traffic["stalls"] = 100.0*probe.stalls/max(probe.moving, 1)
+	probe.fix = 0.0
+	probe.arrivals = {}
+	probe.stalls = 0
+	probe.moving = 0
+	return traffic

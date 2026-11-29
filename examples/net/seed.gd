@@ -6,6 +6,7 @@ extends Spatial
 const PILOT = preload("res://addons/MT-godot363-ecs-toolchain/content/blueprints/pilot.blueprint")
 const BINDINGS = preload("res://addons/MT-godot363-ecs-toolchain/content/settings/bindings.blueprint")
 const Controls = preload("res://addons/MT-godot363-ecs-toolchain/examples/common/Controls.gd")
+const Walk = preload("res://addons/MT-godot363-ecs-toolchain/examples/common/Walk.gd")
 const PORT: int = 19777
 
 var scheduler: Scheduler = Scheduler.new(self)
@@ -36,9 +37,7 @@ func _ready() -> void:
 		scheduler.open(ControlledSeats, [seats])
 		scheduler.open(NetUnseat, [seats])
 		scheduler.open(Latch, [])
-		scheduler.open(DirectionFromIntents, [Directions.new(scheduler.intent(["right", "left", "up", "down", "forward", "back"]))])
-		scheduler.open(DirectThrust, [])
-		scheduler.open(LinearMovement, [])
+		scheduler.include(Walk)
 		scheduler.open(NetSnapshotSend, [NetWire.new(wire), NetIssued.new(1), fields])
 		var host: NetHost = NetHost.new(scheduler, wire, NetTicket.new())
 		link = NetLink.new(peer, host)

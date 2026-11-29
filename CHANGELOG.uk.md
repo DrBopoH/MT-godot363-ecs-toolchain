@@ -9,6 +9,9 @@
 Додано
 - Касети: `Cassette` — збережений шматок пайплайна: `pipeline(deck)` або блоки `providers`, `drivers`, `actuators`, які він викликає по черзі; поля касети — її локальні дані, свіжі при кожному підключенні. `Scheduler.include` монтує касету один раз (вглиб), `exclude` знімає те, що вона відкрила, і підключені нею касети з урахуванням спільних; `close(position)` прибирає одну систему й відпускає її підписників; `find(Component)` повертає значення, яке тримає система, — для адаптерів зерна.
 - Наміри за іменами: `Scheduler.declare(names)` нумерує наміри в порядку оголошення (хост і гість з однаковим списком отримують однакові номери), `intent(name)` або `intent([names])` і `mask(names)` їх читають, `intents` віддається в `IntentInputs`; неоголошене ім'я — помилка. Стенди використовують спільну касету `examples/common/Controls.gd` замість власних таблиць.
+- `Template.instance(components)` копіює шаблон зі свіжими масивами й словниками; ним користуються `Periodic`, `HeldLauncher` і `TemplateSeat`.
+- `Journal.entry(level, text)` збирає сутність-запис; `Echoing`/`PrintNotes` друкує записи в термінал.
+- `NetWire.message(wire, target, payload)` збирає повідомлення проєкту.
 - `Corrections` збирає зсуви `NetReconcile`.
 - Події мережі: адаптери кладуть входи, виходи й повідомлення проєкту в `NetWire` (слот `EVENTS`), `NetEvents`/`NetTransientEvents` перетворює їх на сутності на один тік `NetJoined`, `NetLeft`, `NetMessage`; підтвердження вводу йдуть у слот `ACKS`, і `Acking`/`NetAcks` пише їх в `Acked` сутностей цього піра.
 - Місця: `Seating`/`TemplateSeat` при вході піра створює аватар із `Template` з `Controlled` і `Player`, `Seatkeeping`/`ControlledSeats` веде `Seats` (пір → аватар), `Unseating`/`NetUnseat` прибирає аватар, коли пір іде.
@@ -16,9 +19,13 @@
 Змінено
 - `Scheduler.open(System, [дані])` сам створює систему й бере її сімейство з батьківського класу; повертає систему. `swap(System)` так само. Ламальне: форму `open(Family, System.new(), [...])` прибрано.
 - `NetHost` більше не надсилає сигнали `admitted`, `departed` і `message`, `NetGuest` — `message`: ядро читає їх як події. `NetGuest.departed` лишається для інтерфейсу. `NetWire.fill` доповнює провід усіма слотами.
+- `IntentInputs` приймає один приймач або список, `push(intent, value)` шле в усі.
+- `NetGuest` сам іде після `limit` мс тиші з причиною `silent` (один раз, як і при закритті чи втраті); `NetLink` нічого не шле, якщо зв'язок закрився під час commit.
+- `FileJournal` тримає в `Journal` останні 256 записів.
 - `MeteredScheduler` тепер `PerfScheduler`. Ламальне.
 - `Scheduler.new(root)` віддає кореневий вузол кожній системі, що володіє `Root` і не отримала його, — `Instancer` більше не потребує `Root` у даних.
 - Стенд `bench`: сцени — файли `.tscn` у `content/`, у зернах лишилися тільки адаптери; входи, виходи, кольори, звіти, свій пілот і фази йдуть через системи (`TemplateSeat`, `Paintjob`, `Reports`, `Announce`, `Hearing`, `Adopt`, `Greet`, `Farewell`); проби заміру — окрема касета `Probes` (система `Watch`), тож їхня ціна тепер видна в тіку. Стенд `net` садить гравців місцями з бібліотеки.
+- Стенди `keyboard`, `grab`, `net` використовують спільну касету `examples/common/Walk.gd`. Стенд `bench`: оглядова камера — сцена, `Perf` зберігає звіти й збирає трафік, у зернах немає розвилки вводу й таймера тиші.
 - Стенди переведено на нову форму; `dispenser` — зерно з касетою, `bench` зібраний з касет (`Motion`, `Simulation`, `Render`, `Tail`, ролі `Solo`, `Host`, `Guest`, меню `Backdrop`).
 
 Виправлено

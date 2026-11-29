@@ -328,3 +328,10 @@ func test_intents_numbered_by_declaration() -> bool:
 	guest.declare(["forward", "fire", "look"])
 	var same: bool = host.intents.hash() == guest.intents.hash() and host.intent("look") == 2
 	return same and host.mask(["forward", "look"]) == 0b101
+
+func test_template_instances_do_not_share_values() -> bool:
+	var template: Array = [Axes.new({}), Speed.new(2.0)]
+	var one: Array = Template.instance(template)
+	var two: Array = Template.instance(template)
+	one[0].value["x"] = 1
+	return two[0].value.empty() and template[0].value.empty() and two[1].value == 2.0
