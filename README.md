@@ -155,14 +155,14 @@ Architecture, module graph and full reference: [docs/ARCHITECTURE.md](docs/ARCHI
 
 ```
 source/        the core (Scheduler, Functor, Cassette… and its components/, drivers/)
-source/library/<module>/   the base set by module (time, blueprint, journal, input, motion, life, pilot, render, grab, net, seats, console, netconsole), inside: components/, adapters/, providers/, drivers/, actuators/
-content/       data and compositions: blueprints/, settings/, cassettes/ (Console, Debug, NetConsole)
-examples/      stands (stand_motion, dispenser, keyboard, look, grab, net, bench) and tests (examples/tests/seed.tscn)
+source/library/<module>/   the base set by module (time, measure, blueprint, journal, input, motion, life, pilot, render, grab, net, seats, console, netconsole), inside: components/, adapters/, providers/, drivers/, actuators/
+content/       data and compositions: blueprints/, settings/, cassettes/ (Console, Debug, NetConsole, ChaseCamera)
+examples/      stands (stand_motion, dispenser, keyboard, look, grab, chase, net, bench) and tests (examples/tests/seed.tscn)
 ```
 
 ## Roadmap
 
-Details from prototype1 (OrbitLever, RaycastClamp, RangeStep) and network polish (send cost, start-of-run bursts, input catch-up) before the framework goes into Overlive as a submodule.
+Network polish (send cost, start-of-run bursts, input catch-up) before the framework goes into Overlive as a submodule.
 
 ## Changes
 

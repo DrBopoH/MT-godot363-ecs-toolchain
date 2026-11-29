@@ -8,6 +8,7 @@ Versions follow the sky scheme `vR.sB.C`: `a` marks an alpha build, `B` is the b
 
 Added
 - `docs/`: `ARCHITECTURE.md` (principles, tick, subsystems, invariants, recipes), `PROJECT-GRAPH.md` (module registry with dependencies, levels, seed and open questions for the name freeze), `REFERENCE.md` (every class, component, system, adapter, cassette, console command and network message), in Russian.
+- Third-person camera from segments (prototype1's OrbitLever, RaycastClamp and RangeStep, decomposed): `Increment`/`ScrollStep` turns two intents into `Increments`; module `measure` steps any scalar component named by `Subject` within `Bounds` along a curve (`Gradation`/`LinearStep`, `NormalStep`, `ExponentialStep`, `LogarithmicStep`); `Attachment`/`OrbitLever` puts an entity on a lever in the target's axes with the length from `Distance`; `Occlusion`/`RaycastClamp` keeps it out of walls with an `Offset` along the ray. The cassette `ChaseCamera` joins them, stand `examples/chase` shows it. `Controls` declares `closer` and `farther` (mouse wheel).
 
 Changed
 - Name freeze and layout by module, breaking: the core stays in `source/`, the base set moves to `source/library/<module>/<role>/` (time, blueprint, journal, input, motion, life, pilot, render, grab, net, seats, console, netconsole), the library cassettes `Console`, `Debug`, `NetConsole` are compositions in `content/cassettes/`. `Countdown` and `Interval` form the `time` module, `Proxy` joins the core, `Eye` joins grab, `BlueprintLoader.decode` is static.

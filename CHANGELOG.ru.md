@@ -8,6 +8,7 @@
 
 Добавлено
 - `docs/`: `ARCHITECTURE.md` (принципы, тик, подсистемы, инварианты, рецепты), `PROJECT-GRAPH.md` (реестр модулей с зависимостями, уровнями, зерном и вопросами к заморозке имён), `REFERENCE.md` (каждый класс, компонент, система, адаптер, кассета, команда консоли и сетевое сообщение).
+- Камера от третьего лица из сегментов (OrbitLever, RaycastClamp и RangeStep из prototype1, разобранные на части): `Increment`/`ScrollStep` превращает два намерения в `Increments`; модуль `measure` двигает любой скалярный компонент, названный в `Subject`, в пределах `Bounds` по кривой (`Gradation`/`LinearStep`, `NormalStep`, `ExponentialStep`, `LogarithmicStep`); `Attachment`/`OrbitLever` ставит сущность на рычаг в осях цели с длиной из `Distance`; `Occlusion`/`RaycastClamp` не пускает её в стены, отступ — `Offset` в осях луча. Кассета `ChaseCamera` соединяет их, стенд `examples/chase` показывает. `Controls` объявляет `closer` и `farther` (колесо мыши).
 
 Изменено
 - Заморозка имён и раскладка по модулям, ломающая: ядро остаётся в `source/`, базовый набор переезжает в `source/library/<модуль>/<роль>/` (time, blueprint, journal, input, motion, life, pilot, render, grab, net, seats, console, netconsole), кассеты библиотеки `Console`, `Debug`, `NetConsole` — составы в `content/cassettes/`. `Countdown` и `Interval` — модуль `time`, `Proxy` — в ядре, `Eye` — в grab, `BlueprintLoader.decode` статическая.

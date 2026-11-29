@@ -1,7 +1,7 @@
 # PROJECT-GRAPH — реестр модулей MT-godot363-ecs-toolchain
 
 Автор: Δρ.ΒοροΗ. · MorangTong creative studio
-Для Автора и исполнителя. По состоянию на v1.7.2: имена заморожены и код разложен по модулям 29.11. Имена модулей отсюда идут в названия веток `модуль/ММДД-ЧЧММ` (MT-git-reglament, 3.4); для шага 8 (заморозка имён и раскладка) реестр — источник правды, а не код.
+Для Автора и исполнителя. По состоянию на v1.7.3: имена заморожены и код разложен по модулям 29.11. Имена модулей отсюда идут в названия веток `модуль/ММДД-ЧЧММ` (MT-git-reglament, 3.4); для шага 8 (заморозка имён и раскладка) реестр — источник правды, а не код.
 
 ## 1. Правила реестра
 
@@ -18,8 +18,9 @@
 | time | таймеры: период и обратный отсчёт | — |
 | blueprint | значения компонентов на диске (`*.blueprint`), разбор значений по типу, шаблоны сущностей | — |
 | journal | записи журнала: заметка, кольцевой журнал, файл, печать | core |
-| input | ввод: привязки и зоны касания, намерения как биты и оси, клик против удержания, направление из намерений | blueprint, core |
-| motion | положение, скорость, ориентация: тяга, движение, обзор, орбита, следование | core, input |
+| input | ввод: привязки и зоны касания, намерения как биты и оси, клик против удержания, направление из намерений, шаги колеса | blueprint, core |
+| motion | положение, скорость, ориентация: тяга, движение, обзор, орбита, следование, рычаг, упор луча | core, input |
+| measure | скаляры в пределах: шаги по кривым (линейная, нормальная, экспоненциальная, логарифмическая) над любым компонентом | core, input |
 | console | консоль рантайма: порт, команды, справка, журнал в консоль, чтение мира, отладка | blueprint, core, journal |
 | life | время жизни и порождение: истечение, периодический выпуск, выстрел по удержанию | blueprint, core, input, motion, time |
 | render | узлы Godot как прокси: создание из сцены, запись положения и позы, чтение позы физики | core, motion |
@@ -28,13 +29,14 @@
 | grab | захват тел курсором: луч, точка хвата, пружина | core, input, motion |
 | seats | места игроков: аватар на входе, учёт мест, снятие на выходе | blueprint, core, input, net |
 | netconsole | сетевые команды консоли: игроки, выгнать, сказать | console, core, net, seats |
-| cassettes | декларации составов библиотеки: какие системы с какими данными стоят в консоли, отладке и сетевой консоли | console, net, netconsole, seats |
-| examples | зерно: стенды, полигон и тесты, общие кассеты `Controls` и `Walk` | blueprint, cassettes, console, core, grab, input, journal, life, motion, net, pilot, render, seats, time |
+| cassettes | декларации составов библиотеки: консоль, отладка, сетевая консоль, камера от третьего лица | console, core, input, measure, motion, net, netconsole, seats |
+| examples | зерно: стенды, полигон и тесты, общие кассеты `Controls` и `Walk` | blueprint, cassettes, console, core, grab, input, journal, life, measure, motion, net, pilot, render, seats, time |
 
 ```mermaid
 graph TD
   examples --> cassettes & grab & pilot & life & render
-  cassettes --> netconsole
+  cassettes --> netconsole & measure
+  measure --> input
   netconsole --> console & net & seats
   seats --> net & blueprint
   grab --> motion
@@ -61,8 +63,9 @@ graph TD
 | time | `Countdown`, `Interval` | — | — |
 | blueprint | `Template` | — | `Blueprint`, `BlueprintLoader`, `BlueprintSaver` (статическая `BlueprintLoader.decode`) |
 | journal | `Note`, `Journal`, `JournalFile` | `Transcription`/`FileJournal`, `Echo`/`PrintNotes` (actuator) | — |
-| input | `Controlled`, `Held`, `Pressed`, `Released`, `Axes`, `Trigger`, `Bindings`, `Zones`, `Durations`, `Clicked`, `Sustained`, `Mask`, `Threshold`, `Direction`, `Directions` | `Intention`/`Latch` (provider), `Resolution`/`Resolver` (driver), `Conversion`/`DirectionFromIntents` (driver) | адаптер `IntentInputs` |
-| motion | `Position`, `Velocity`, `Orientation`, `Speed`, `Sensitivity`, `PitchLimits`, `Orbit`, `Target`, `Offset` | `Thrust`/`DirectThrust`, `Thrust`/`LocalThrust`, `Movement`/`LinearMovement`, `Look`/`RelativeEuler`, `Revolution`/`CircleOrbit`, `Attachment`/`AnchorFollow` (driver) | — |
+| input | `Controlled`, `Held`, `Pressed`, `Released`, `Axes`, `Trigger`, `Bindings`, `Zones`, `Durations`, `Clicked`, `Sustained`, `Mask`, `Threshold`, `Direction`, `Directions`, `Intents`, `Increments` | `Intention`/`Latch` (provider), `Resolution`/`Resolver`, `Conversion`/`DirectionFromIntents`, `Increment`/`ScrollStep` (driver) | адаптер `IntentInputs` |
+| motion | `Position`, `Velocity`, `Orientation`, `Speed`, `Sensitivity`, `PitchLimits`, `Orbit`, `Target`, `Offset`, `Distance` | `Thrust`/`DirectThrust`, `Thrust`/`LocalThrust`, `Movement`/`LinearMovement`, `Look`/`RelativeEuler`, `Revolution`/`CircleOrbit`, `Attachment`/`AnchorFollow`, `Attachment`/`OrbitLever`, `Occlusion`/`RaycastClamp` (driver) | — |
+| measure | `Bounds`, `Step`, `Subject` | `Gradation`/`LinearStep`, `NormalStep`, `ExponentialStep`, `LogarithmicStep` (driver) | — |
 | life | `Lifetime`, `Reload` | `Decay`/`Expiry`, `Emission`/`Periodic`, `Launch`/`HeldLauncher` (driver) | — |
 | pilot | `Moves`, `Rng` | `Autopilot`/`WanderPilot` (driver) | — |
 | render | `Scene`, `Pose` | `Perception`/`PoseReader` (provider), `Embodiment`/`Instancer`, `Placement`/`PoseWriter`, `Displacement`/`DirectTranslator`, `Rotation`/`DirectRotator` (actuator) | — |
@@ -71,7 +74,7 @@ graph TD
 | seats | `Seats`, `Player` | `Embarkation`/`TemplateSeat`, `Tally`/`ControlledTally`, `Disembarkation`/`NetDisembark` (driver) | — |
 | console | `ConsoleWire`, `Command`, `Usage`, `Deck` | `Interpretation`/`ConsoleCommands` (provider), `ConsoleSession`, `ConsolePipeline`, `ConsoleDebug` (driver), `ConsoleLog` (actuator) | адаптер `ConsolePort` |
 | netconsole | — | `ConsoleNet` (driver) | — |
-| cassettes | — | — | `Console`, `Debug`, `NetConsole` |
+| cassettes | — | — | `Console`, `Debug`, `NetConsole`, `ChaseCamera` |
 | examples | компоненты и системы стендов внутри их файлов | — | `examples/common`, `examples/<стенд>/seed.gd`, `examples/bench`, `examples/tests` |
 
 ## 4. Уровни
@@ -80,7 +83,7 @@ graph TD
 |---|---|
 | 0 (листья) | core, time, blueprint |
 | 1 | journal, input |
-| 2 | motion, pilot, console |
+| 2 | motion, measure, pilot, console |
 | 3 | life, render, grab, net |
 | 4 | seats |
 | 5 | netconsole |
@@ -112,3 +115,4 @@ graph TD
 - Раскладка: ядро — корень `source/`, модули — `source/library/<модуль>/<роль>/`; `drivers/converters/` упразднён.
 - Кассеты: механизм (`Cassette`, `Scheduler.include`/`exclude`) — в ядре; декларации составов библиотеки (`Console`, `Debug`, `NetConsole`) — модуль `cassettes` в `content/cassettes/`, рядом с прочими данными. Кассеты стендов остаются в `examples/common`, кассеты игры — в её зерне и контенте.
 - Реализации под новые семейства: `NetUnseat` → `NetDisembark`, `ControlledSeats` → `ControlledTally`; `NetSnapshotReceive` и `NetSnapshotSend` — глагольная форма, как `NetInterpolate`, без изменений.
+- Механика собирается из сегментов (камера от третьего лица, 29.11): общие куски — системы библиотеки (`ScrollStep` — колесо в шаги, `Gradation` — шаг по кривой, `OrbitLever` — рычаг, `RaycastClamp` — упор луча), связь между ними — данные кассеты, а не своя система. `Gradation` двигает тот компонент, класс которого лежит в `Subject` (как список классов в `NetFields`): кассета `ChaseCamera` отдаёт ему `Distance`, и рычаг читает ту же `Distance` — `motion` не зависит от `measure`. Отступ упора — общий `Offset` системы (в осях луча: x вправо, y вверх, z к цели), а не отдельный `Margin`. `Range` занят классом движка → `Bounds`.

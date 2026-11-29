@@ -4,7 +4,7 @@
 extends Reference
 
 const DEFAULTS = preload("res://addons/MT-godot363-ecs-toolchain/content/settings/bindings.blueprint")
-const INTENTS: Dictionary = {"forward": 0, "back": 1, "left": 2, "right": 3, "fire": 4, "aim": 5, "look": 6, "up": 7, "down": 8}
+const INTENTS: Dictionary = {"forward": 0, "back": 1, "left": 2, "right": 3, "fire": 4, "aim": 5, "look": 6, "up": 7, "down": 8, "closer": 9, "farther": 10}
 const USER: String = "user://tests/bindings.blueprint"
 
 class Recorder:

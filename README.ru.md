@@ -155,14 +155,14 @@ func _physics_process(delta: float) -> void:
 
 ```
 source/        ядро (Scheduler, Functor, Cassette… и его components/, drivers/)
-source/library/<модуль>/   базовый набор по модулям (time, blueprint, journal, input, motion, life, pilot, render, grab, net, seats, console, netconsole), внутри: components/, adapters/, providers/, drivers/, actuators/
-content/       данные и составы: blueprints/, settings/, cassettes/ (Console, Debug, NetConsole)
-examples/      стенды (stand_motion, dispenser, keyboard, look, grab, net, bench) и тесты (examples/tests/seed.tscn)
+source/library/<модуль>/   базовый набор по модулям (time, measure, blueprint, journal, input, motion, life, pilot, render, grab, net, seats, console, netconsole), внутри: components/, adapters/, providers/, drivers/, actuators/
+content/       данные и составы: blueprints/, settings/, cassettes/ (Console, Debug, NetConsole, ChaseCamera)
+examples/      стенды (stand_motion, dispenser, keyboard, look, grab, chase, net, bench) и тесты (examples/tests/seed.tscn)
 ```
 
 ## Планы
 
-Детали из prototype1 (OrbitLever, RaycastClamp, RangeStep) и полировка сети (цена отправки, всплески на старте прогона, догоняние ввода) перед подключением фреймворка в Overlive сабмодулем.
+Полировка сети (цена отправки, всплески на старте прогона, догоняние ввода) перед подключением фреймворка в Overlive сабмодулем.
 
 ## Изменения
 

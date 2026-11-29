@@ -6,3 +6,5 @@ extends Functor
 
 
 func needs() -> Array: return [Position, Target, Offset]
+
+func uses() -> Array: return [Orientation, Distance]

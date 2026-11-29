@@ -4,4 +4,4 @@
 extends Cassette
 
 
-func pipeline(deck: Scheduler) -> void: deck.declare(["forward", "back", "left", "right", "fire", "aim", "look", "up", "down"])
+func pipeline(deck: Scheduler) -> void: deck.declare(["forward", "back", "left", "right", "fire", "aim", "look", "up", "down", "closer", "farther"])

@@ -417,7 +417,7 @@ func test_interpolation_hides_uneven_arrival() -> bool:
 	return true
 
 
-class Step:
+class Stride:
 	extends Functor
 	func needs() -> Array: return [Held, Position]
 	func update(_delta: float) -> void:
@@ -432,14 +432,14 @@ class Tee:
 		for sink in sinks: sink.input(channel, intent, value)
 
 func test_reconcile_keeps_prediction_without_corrections() -> bool:
-	open_host(false, NetTicket.new(), [Step])
+	open_host(false, NetTicket.new(), [Stride])
 	loop = Jitter.new(host)
 	var side: Dictionary = join()
 	var car: int = server.composer.spawn([Position.new(Vector3.ZERO), NetId.new(0), Acked.new(0), Controlled.new(side.peer), Held.new(0), Pressed.new(0), Released.new(0), Axes.new({})])
 	acking = {car: side.peer}
 	var client: Scheduler = side.scheduler
 	client.open(Latch, [])
-	client.open(Step, [])
+	client.open(Stride, [])
 	var reconcile: NetReconcile = client.open(NetReconcile, [NetWire.new(side.guest.wire), fields(), Corrections.new([])])
 	tick(4)
 	var own: int = replica(side, car)

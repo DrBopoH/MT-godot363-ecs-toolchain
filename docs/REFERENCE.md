@@ -1,11 +1,11 @@
 # REFERENCE — справочник MT-godot363-ecs-toolchain
 
-Для того, кто пишет зерно, кассету или систему, и для заморозки имён на шаге 8. По состоянию на v1.7.2 (имена заморожены); путь класса — `source/library/<модуль>/<роль>/<Класс>.gd` (ядро — `source/`, кассеты — `content/cassettes/`).
+Для того, кто пишет зерно, кассету или систему, и для заморозки имён на шаге 8. По состоянию на v1.7.3 (имена заморожены); путь класса — `source/library/<модуль>/<роль>/<Класс>.gd` (ядро — `source/`, кассеты — `content/cassettes/`).
 Устройство и причины — [ARCHITECTURE.md](ARCHITECTURE.md); модули и зависимости — [PROJECT-GRAPH.md](PROJECT-GRAPH.md). Разделы идут по модулям реестра снизу вверх.
 
 Обозначения в таблицах систем: **needs** — подписка, **owns** — данные системы, **uses** — прочие таблицы; роль: P — provider, D — driver, A — actuator; ⏸ — работает на паузе (`always()`).
 
-Содержание: [core](#core) · [time](#time) · [blueprint](#blueprint) · [journal](#journal) · [input](#input) · [motion](#motion) · [console](#консоль) · [life](#life) · [render](#render) · [net](#net) · [pilot](#pilot) · [grab](#grab) · [seats](#seats) · [netconsole](#netconsole) · [examples](#examples)
+Содержание: [core](#core) · [time](#time) · [blueprint](#blueprint) · [journal](#journal) · [input](#input) · [motion](#motion) · [measure](#measure) · [console](#консоль) · [life](#life) · [render](#render) · [net](#net) · [pilot](#pilot) · [grab](#grab) · [seats](#seats) · [netconsole](#netconsole) · [examples](#examples)
 
 ## core
 
@@ -118,6 +118,8 @@
 | `Threshold` | `float` | порог удержания, с |
 | `Direction` | `Vector3` | направление из намерений (−1…1 по осям) |
 | `Directions` | `Array` | 6 номеров: right, left, up, down, forward, back |
+| `Intents` | `Array` | номера намерений, которыми пользуется система (у `ScrollStep`: ближе, дальше) |
+| `Increments` | `int` | шагов за тик: +1, −1 или 0 |
 
 ### Системы
 
@@ -126,6 +128,7 @@
 | `Intention` / `Latch` | P | `Controlled`, `Held`, `Pressed`, `Released`, `Axes` | — | — | раскладывает `Requests.inputs` по каналу; отпускание в тике нажатия переносит на следующий тик |
 | `Resolution` / `Resolver` | D | `Held`, `Released`, `Durations`, `Clicked`, `Sustained` | `Mask`, `Threshold` | — | клик против удержания по порогу |
 | `Conversion` / `DirectionFromIntents` | D | `Held`, `Direction` | `Directions` | — | биты → `Direction` |
+| `Increment` / `ScrollStep` | D | `Pressed`, `Increments` | `Intents` | — | нажатие второго намерения → +1, первого → −1 (колесо мыши, кнопки зума) |
 
 ## motion
 
@@ -139,7 +142,8 @@
 | `PitchLimits` | `Vector2` | пределы наклона, градусы |
 | `Orbit` | `Vector3` | центр орбиты |
 | `Target` | `int` (ссылка) | сущность, за которой следовать |
-| `Offset` | `Vector3` | смещение от цели |
+| `Offset` | `Vector3` | смещение от цели; у `RaycastClamp` — отступ от препятствия в осях луча (x вправо, y вверх, z к цели) |
+| `Distance` | `float` | длина рычага: `OrbitLever` берёт направление из `Offset`, длину — отсюда |
 
 | Семейство / реализация | Роль | needs | owns | uses | Поведение |
 |---|---|---|---|---|---|
@@ -148,7 +152,26 @@
 | `Movement` / `LinearMovement` | D | `Position`, `Velocity` | — | — | `Position += Velocity·dt` |
 | `Look` / `RelativeEuler` | D | `Axes`, `Orientation` | `Trigger`, `Sensitivity`, `PitchLimits` | — | поворот по оси `Trigger`, наклон в пределах |
 | `Revolution` / `CircleOrbit` | D | `Orbit`, `Speed`, `Position`, `Orientation` | — | — | движение по кругу вокруг центра лицом к нему |
-| `Attachment` / `AnchorFollow` | D | `Position`, `Target`, `Offset` | — | — | положение = цель + смещение |
+| `Attachment` / `AnchorFollow` | D | `Position`, `Target`, `Offset` | — | `Orientation`, `Distance` | положение = цель + смещение |
+| `Attachment` / `OrbitLever` | D | то же | — | `Orientation`, `Distance` | положение = цель + смещение в осях цели (длина — `Distance`, если есть), поворот = поворот цели |
+| `Occlusion` / `RaycastClamp` | D | `Position`, `Target` | `Offset` | `Proxy` | луч от цели к себе в мире физики узла цели (тело цели исключено); при ударе — точка удара + отступ |
+
+## measure
+
+| Компонент | value | Смысл |
+|---|---|---|
+| `Bounds` | `Vector2` | пределы значения: мин, макс |
+| `Step` | `float` | шаг кривой |
+| `Subject` | `GDScript` | компонент-скаляр, который двигает система |
+
+| Семейство / реализация | Роль | needs | owns | uses | Поведение |
+|---|---|---|---|---|---|
+| `Gradation` / `LinearStep` | D | `Increments`, `Bounds`, компонент из `Subject` | `Step`, `Subject` | — | `v + n·step` |
+| `Gradation` / `NormalStep` | D | то же | то же | — | `v + n·step·(макс − мин)`: шаг — доля диапазона |
+| `Gradation` / `ExponentialStep` | D | то же | то же | — | `v·e^(n·step)`: равные отношения, мельче у минимума |
+| `Gradation` / `LogarithmicStep` | D | то же | то же | — | `макс − (макс − v)·e^(−n·step)`: мельче у максимума |
+
+Результат всегда в пределах `Bounds`; при `Increments` = 0 значение не трогается. `advance(v, шаги, пределы)` — кривая реализации, её можно звать и без пайплайна.
 
 ## Консоль
 
@@ -190,6 +213,7 @@
 | `Console` | `ConsoleCommands`, `ConsoleSession`, `ConsolePipeline`, `ConsoleLog` и свой `ConsoleWire` |
 | `Debug` | `Console` и `ConsoleDebug` |
 | `NetConsole` | `Console` и `ConsoleNet` |
+| `ChaseCamera` | `ScrollStep` (намерения `closer`, `farther`), `ExponentialStep` (шаг 0.15, `Subject` = `Distance`), `OrbitLever`, `RaycastClamp` (отступ `(0, 0.2, 0.3)`) — блок `drivers`; ставить после ввода и движения цели, до записи в узлы |
 
 ### Команды
 
@@ -367,14 +391,15 @@
 
 | Путь | Что это |
 |---|---|
-| `examples/common/Controls.gd` | кассета: `declare` девяти намерений (forward, back, left, right, fire, aim, look, up, down) |
+| `examples/common/Controls.gd` | кассета: `declare` одиннадцати намерений (forward, back, left, right, fire, aim, look, up, down, closer, farther) |
 | `examples/common/Walk.gd` | кассета: `DirectionFromIntents`, `DirectThrust`, `LinearMovement` |
 | `examples/stand_motion` | движение без ввода |
 | `examples/dispenser` | образец зерна с кассетой внутри: периодический выпуск, время жизни |
 | `examples/keyboard`, `look`, `grab` | ввод с клавиатуры, обзор мышью, захват тел |
+| `examples/chase` | камера от третьего лица: `ChaseCamera` над ходьбой, стены для упора луча, колесо меняет дистанцию |
 | `examples/net` | сеть на двух окнах: места, предсказание, интерполяция |
 | `examples/bench` | полигон: `bench.tscn` меню, `solo.tscn`, `host.tscn`, `guest.tscn`; кассеты и системы в `Polygon.gd`, замер в `Perf.gd`, журнал в `Overlay.gd` |
-| `examples/tests` | `seed.tscn` запускает наборы: Scheduler, IntentInputs, Latch, Resolver, Direction, Thrust, Look, Replication, Journal, Pilot, Orbit, Console |
+| `examples/tests` | `seed.tscn` запускает наборы: Scheduler, IntentInputs, Latch, Resolver, Direction, Thrust, Look, Replication, Journal, Pilot, Orbit, Console, Chase |
 
 ### Полигон: хост
 
