@@ -19,7 +19,7 @@ func shooter(scheduler: Scheduler, held: int) -> int:
 
 func launcher() -> Scheduler:
 	var scheduler: Scheduler = Scheduler.new()
-	scheduler.open(Launching, HeldLauncher.new(), [Trigger.new(FIRE), Interval.new(0.25), Template.new([Shell.new(true)]), Speed.new(10.0)])
+	scheduler.open(HeldLauncher, [Trigger.new(FIRE), Interval.new(0.25), Template.new([Shell.new(true)]), Speed.new(10.0)])
 	return scheduler
 
 func shells(scheduler: Scheduler) -> Array:
@@ -59,8 +59,8 @@ func wander(seed_value: int) -> Array:
 	var scheduler: Scheduler = Scheduler.new()
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = seed_value
-	scheduler.open(Intention, Latch.new(), [])
-	scheduler.open(Piloting, WanderPilot.new(), [Moves.new([FORWARD, LEFT, RIGHT, FIRE]), Interval.new(0.3), Rng.new(rng)])
+	scheduler.open(Latch, [])
+	scheduler.open(WanderPilot, [Moves.new([FORWARD, LEFT, RIGHT, FIRE]), Interval.new(0.3), Rng.new(rng)])
 	var bots: Array = []
 	for channel in [10, 11, 12]: bots.append(scheduler.composer.spawn([Controlled.new(channel), Held.new(0), Pressed.new(0), Released.new(0), Axes.new({}), Countdown.new(0.0)]))
 	var trace: Array = []

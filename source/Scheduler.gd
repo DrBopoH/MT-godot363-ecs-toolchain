@@ -6,26 +6,53 @@ extends Reference
 
 var pipeline: Pipeline = Pipeline.new()
 var composer: Composer = Composer.new(pipeline)
+var ambient: Dictionary = {}
+var mounted: Dictionary = {}
+var mounting: Array = []
+
+
+func _init(root: Node = null) -> void:
+	if root != null: ambient[Root] = root
 
 
 func update(delta: float) -> void:
 	pipeline.update(delta)
 	composer.flush()
 
+func input(channel: int, intent: int, value) -> void: composer.requests.inputs.append([channel, intent, value])
 
-func open(position: GDScript, system: Functor, values) -> void:
+
+func open(kind: GDScript, values: Array) -> Functor:
+	var position: GDScript = family(kind)
+	var system: Functor = kind.new()
 	system.id = composer.components.spawn()
 	own(system)
 	for component in values: system.tables[component.get_script()][system.id] = component.value
+	for component in ambient:
+		if system.tables.has(component) and system.tables[component][system.id] == null: system.tables[component][system.id] = ambient[component]
 	bind(system)
 	composer.adopt(system)
 	pipeline.open(position, system)
+	if not mounting.empty(): mounting[-1].positions.append(position)
+	return system
 
-func swap(position: GDScript, system: Functor) -> void:
-	var old: Functor = pipeline.swap(position, system)
+func swap(kind: GDScript) -> Functor:
+	var system: Functor = kind.new()
+	var old: Functor = pipeline.swap(family(kind), system)
 	system.id = old.id
 	system.subscribers = old.subscribers
 	bind(system)
+	return system
+
+func close(position: GDScript) -> void:
+	var system: Functor = pipeline.close(position)
+	for subscriber in system.subscribers.duplicate(): composer.unsubscribe(system, subscriber)
+	for component in system.owns(): system.tables[component][system.id] = null
+	composer.components.release(system.id)
+
+func family(kind: GDScript) -> GDScript:
+	var base: GDScript = kind.get_base_script()
+	return kind if base == null or base == Functor else base
 
 func own(system: Functor) -> void:
 	for component in system.owns(): system.tables[component] = composer.components.declare(component)
@@ -36,4 +63,30 @@ func bind(system: Functor) -> void:
 	system.requests = composer.requests
 
 
-func input(channel: int, intent: int, value) -> void: composer.requests.inputs.append([channel, intent, value])
+func include(cassette: GDScript) -> void:
+	if not mounting.empty(): mounting[-1].children.append(cassette)
+	if mounted.has(cassette):
+		mounted[cassette].references+= 1
+		return
+	var record: Dictionary = {"positions": [], "children": [], "references": 1}
+	mounted[cassette] = record
+	mounting.append(record)
+	cassette.new().pipeline(self)
+	mounting.pop_back()
+
+func exclude(cassette: GDScript) -> void:
+	var record: Dictionary = mounted[cassette]
+	record.references-= 1
+	if record.references > 0: return
+	mounted.erase(cassette)
+	var positions: Array = record.positions.duplicate()
+	positions.invert()
+	for position in positions: close(position)
+	var children: Array = record.children.duplicate()
+	children.invert()
+	for child in children: exclude(child)
+
+func find(component: GDScript):
+	for system in pipeline.systems:
+		if system.tables.has(component) and system.tables[component][system.id] != null: return system.tables[component][system.id]
+	return null

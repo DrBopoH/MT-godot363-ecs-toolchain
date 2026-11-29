@@ -25,7 +25,8 @@ Project settings the framework expects: `physics/common/physics_interpolation` o
 | entity | a number |
 | component | a class with a typed `value`; the class is the key, plain values live in arrays by entity number |
 | system | a `Functor`; a family base class declares `needs` (subscription), `owns` (the system's own parameters), `uses` (other data it touches); an implementation only writes behaviour |
-| `Scheduler` | orchestration: one pipeline run on the physics tick, `open` and hot `swap` of systems |
+| `Scheduler` | orchestration: one pipeline run on the physics tick; `open` a system with its data, `include`/`exclude` cassettes, `find` shared data, hot `swap`; `Scheduler.new(root)` gives `Instancer` its root node |
+| `Cassette` | a saved piece of pipeline: `pipeline(deck)` or the blocks `providers`, `drivers`, `actuators`; its fields are local data, fresh on every include |
 | `Composer` | entity composition: `spawn`, `add`, `remove`, `kill`; subscribes entities to systems by their components |
 | `Requests` | queues systems use to ask for changes (`spawning`, `appearing`, `dying`); applied after the physics tick |
 | `Link` | base for components that reference another entity; links are cut before the target dies |
@@ -34,29 +35,48 @@ Project settings the framework expects: `physics/common/physics_interpolation` o
 
 Roles of systems: providers bring the outside world into components, drivers are pure math over components, actuators write components into nodes.
 
-## A seed
+## A seed and a cassette
+
+A seed is the engine adapter: it creates the `Scheduler` with its root node, includes a cassette and forwards the physics tick. The same lines go into a seed and into a cassette, so a seed can also open systems by hand.
+
+- `deck.open(System, [data])` — the system's family (its place in the pipeline) comes from its parent class; data are component instances.
+- `deck.include(Cassette)` — the cassette's systems go in at this point, depth first; one cassette is mounted once, `exclude` takes back what it opened.
+- `deck.find(Component)` — the value a system holds, for adapters in the seed (a network wire, a journal buffer).
+- The default `pipeline` runs `providers`, `drivers`, `actuators` in that order — the direction of data in a tick. A small cassette overrides `pipeline` itself.
 
 ```gdscript
 extends Spatial
 
 const CRATE = preload("res://content/blueprints/crate.blueprint")
 
-var scheduler: Scheduler = Scheduler.new()
+var deck: Scheduler
+
+
+class Dispenser:
+	extends Cassette
+
+	func drivers(deck: Scheduler) -> void:
+		deck.open(Periodic, [Interval.new(1.0), Countdown.new(0.0), Template.new(CRATE)])
+		deck.open(Expiry, [])
+
+	func actuators(deck: Scheduler) -> void:
+		deck.open(Instancer, [])
+		deck.open(DirectTranslator, [])
+
+
 
 
 func _ready() -> void:
-	scheduler.open(Translator, DirectTranslator.new(), [])
-	scheduler.open(Embodiment, Instancer.new(), [Root.new(self)])
-	scheduler.open(Aging, Expiry.new(), [])
-	scheduler.composer.spawn(CRATE)
+	deck = Scheduler.new(self)
+	deck.include(Dispenser)
 
-func _physics_process(delta: float) -> void: scheduler.update(delta)
+func _physics_process(delta: float) -> void: deck.update(delta)
 ```
 
 ```json
 {
-	"Position": [0, 0, -5],
 	"Scene": "res://crate.tscn",
+	"Position": [0, 0, -5],
 	"Lifetime": 0.8
 }
 ```
@@ -105,7 +125,7 @@ examples/      stands (stand_motion, dispenser, keyboard, look, grab, net, bench
 
 ## Roadmap
 
-Cassettes (declarative mounting of systems and entities), then freezing names and layout before the framework goes into Overlive as a submodule.
+Freezing names and layout before the framework goes into Overlive as a submodule; a runtime console over `Scheduler`.
 
 ## Changes
 

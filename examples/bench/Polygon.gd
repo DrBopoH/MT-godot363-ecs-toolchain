@@ -3,7 +3,6 @@
 
 extends Reference
 
-enum {SOLO, HOST, GUEST}
 enum {PILOT, BOT, BODY, SHELL, CRATE}
 enum {FORWARD, BACK, LEFT, RIGHT, FIRE, AIM, LOOK, UP, DOWN}
 
@@ -61,29 +60,42 @@ class Tag:
 		tables[Proxy][entity].add_child(label)
 
 
+class Looks:
+	extends Reference
+	var value: Dictionary
+	func _init(_value: Dictionary) -> void: value = _value
+
+
+class Run:
+	extends Reference
+	var value: Dictionary
+	func _init(_value: Dictionary) -> void: value = _value
+
+
+class Emitter:
+	extends Reference
+	var value: int
+	func _init(_value: int) -> void: value = _value
+
+
 class Dress:
 	extends Functor
-	var scenes: Dictionary
 	func needs() -> Array: return [Kind]
+	func owns() -> Array: return [Looks]
 	func enter(entity: int) -> void:
 		var kind: int = tables[Kind][entity]
 		var look: int = BOT if kind == PILOT else -BODY if kind == BODY else kind
-		requests.appearing.append([entity, Scene.new(scenes[look])])
+		requests.appearing.append([entity, Scene.new(tables[Looks][id][look])])
 
 
 class Phases:
 	extends Functor
-	var scenes: Dictionary
-	var rng: RandomNumberGenerator
-	var periodic: int
-	var index: int = -1
 	var elapsed: float = 0.0
 	var bots: Array = []
 	var bodies: Array = []
 	var channel: int = 1000
-	var done: bool = false
-	var running: bool = true
 	func needs() -> Array: return [Kind]
+	func owns() -> Array: return [Looks, Rng, Run, Emitter]
 	func uses() -> Array: return [Interval, Position]
 	func enter(entity: int) -> void:
 		match tables[Kind][entity]:
@@ -93,156 +105,240 @@ class Phases:
 		bots.erase(entity)
 		bodies.erase(entity)
 	func update(delta: float) -> void:
-		if done or not running: return
+		var run: Dictionary = tables[Run][id]
+		if run.done or not run.running: return
 		elapsed+= delta
-		if index == -1 or elapsed >= PHASES[index].time: advance()
+		if run.index == -1 or elapsed >= PHASES[run.index].time: advance(run)
 		for bot in bots:
 			var at: Vector3 = tables[Position][bot]
 			if abs(at.x) > ARENA: at.x = -sign(at.x)*ARENA
 			if abs(at.z) > ARENA: at.z = -sign(at.z)*ARENA
 			tables[Position][bot] = at
-	func advance() -> void:
-		index+= 1
+	func advance(run: Dictionary) -> void:
+		run.index+= 1
 		elapsed = 0.0
-		if index == PHASES.size():
-			done = true
+		if run.index == PHASES.size():
+			run.done = true
 			note(Note.INFO, "run finished")
 			return
-		var phase: Dictionary = PHASES[index]
+		var phase: Dictionary = PHASES[run.index]
 		for i in phase.bots - bots.size(): requests.spawning.append(bot())
 		for i in bots.size() - phase.bots: requests.dying.append(bots[i])
 		for i in phase.bodies - bodies.size(): requests.spawning.append(body())
 		for i in bodies.size() - phase.bodies: requests.dying.append(bodies[i])
-		tables[Interval][periodic] = 1.0/phase.rate if phase.rate > 0.0 else 3600.0
+		tables[Interval][tables[Emitter][id]] = 1.0/phase.rate if phase.rate > 0.0 else 3600.0
 		note(Note.INFO, "phase %s: %d bots, %d bodies, %.0f/s" % [phase.name, phase.bots, phase.bodies, phase.rate])
 	func bot() -> Array:
+		var rng: RandomNumberGenerator = tables[Rng][id]
+		var scenes: Dictionary = tables[Looks][id]
 		channel+= 1
 		return [Kind.new(BOT), Scene.new(scenes[BOT]), Controlled.new(channel), Held.new(0), Pressed.new(0), Released.new(0), Axes.new({}),
 			Durations.new({}), Clicked.new(0), Holding.new(0), Direction.new(Vector3.ZERO), Speed.new(4.0), Velocity.new(Vector3.ZERO),
 			Position.new(Vector3(rng.randf_range(-ARENA, ARENA), 0.5, rng.randf_range(-ARENA, ARENA))), Orientation.new(Vector3(0, rng.randf_range(-PI, PI), 0)),
 			Reload.new(0.0), Countdown.new(0.0), NetId.new(0)]
 	func body() -> Array:
+		var rng: RandomNumberGenerator = tables[Rng][id]
+		var scenes: Dictionary = tables[Looks][id]
 		var at: Vector3 = Vector3(rng.randf_range(-10, 10), rng.randf_range(4, 14), rng.randf_range(-10, 10))
 		return [Kind.new(BODY), Scene.new(scenes[BODY]), Pose.new(Transform(Basis(), at)), NetId.new(0)]
 	func note(level: int, text: String) -> void: requests.spawning.append([Note.new([level, text]), Transient.new(true)])
 
 
 
-var scenes: Dictionary = {}
-var phases: Phases
+class Make:
+	extends Reference
+
+	static func scenes() -> Dictionary:
+		var made: Dictionary = {}
+		made[PILOT] = pack(camera_rig())
+		made[BOT] = pack(box(Vector3(0.6, 0.6, 0.6), Color(0.9, 0.5, 0.2)))
+		made[BODY] = pack(crate_body())
+		made[-BODY] = pack(box(Vector3(0.8, 0.8, 0.8), Color(0.7, 0.7, 0.75)))
+		made[SHELL] = pack(box(Vector3(0.15, 0.15, 0.4), Color(1, 0.9, 0.2)))
+		made[CRATE] = pack(box(Vector3(0.3, 0.3, 0.3), Color(0.4, 0.8, 0.4)))
+		return made
+
+	static func box(size: Vector3, color: Color) -> MeshInstance:
+		var mesh: CubeMesh = CubeMesh.new()
+		mesh.size = size
+		var material: SpatialMaterial = SpatialMaterial.new()
+		material.albedo_color = color
+		mesh.material = material
+		var node: MeshInstance = MeshInstance.new()
+		node.mesh = mesh
+		return node
+
+	static func crate_body() -> RigidBody:
+		var body: RigidBody = RigidBody.new()
+		var shape: CollisionShape = CollisionShape.new()
+		shape.shape = BoxShape.new()
+		shape.shape.extents = Vector3(0.4, 0.4, 0.4)
+		body.add_child(shape)
+		body.add_child(box(Vector3(0.8, 0.8, 0.8), Color(0.7, 0.7, 0.75)))
+		return body
+
+	static func camera_rig() -> Camera:
+		var camera: Camera = Camera.new()
+		camera.current = true
+		camera.far = 200.0
+		return camera
+
+	static func pack(root: Node) -> PackedScene:
+		for child in root.get_children(): child.owner = root
+		var scene: PackedScene = PackedScene.new()
+		scene.pack(root)
+		root.free()
+		return scene
 
 
-func _init() -> void:
-	scenes[PILOT] = pack(camera_rig())
-	scenes[BOT] = pack(box(Vector3(0.6, 0.6, 0.6), Color(0.9, 0.5, 0.2)))
-	scenes[BODY] = pack(crate_body())
-	scenes[-BODY] = pack(box(Vector3(0.8, 0.8, 0.8), Color(0.7, 0.7, 0.75)))
-	scenes[SHELL] = pack(box(Vector3(0.15, 0.15, 0.4), Color(1, 0.9, 0.2)))
-	scenes[CRATE] = pack(box(Vector3(0.3, 0.3, 0.3), Color(0.4, 0.8, 0.4)))
+	static func arena(root: Spatial) -> void:
+		var floor_body: StaticBody = StaticBody.new()
+		var shape: CollisionShape = CollisionShape.new()
+		shape.shape = BoxShape.new()
+		shape.shape.extents = Vector3(ARENA, 0.1, ARENA)
+		floor_body.add_child(shape)
+		floor_body.add_child(box(Vector3(ARENA*2, 0.2, ARENA*2), Color(0.25, 0.27, 0.3)))
+		floor_body.translation = Vector3(0, -0.1, 0)
+		root.add_child(floor_body)
+		var light: DirectionalLight = DirectionalLight.new()
+		light.rotation_degrees = Vector3(-50, 30, 0)
+		root.add_child(light)
 
 
-func box(size: Vector3, color: Color) -> MeshInstance:
-	var mesh: CubeMesh = CubeMesh.new()
-	mesh.size = size
-	var material: SpatialMaterial = SpatialMaterial.new()
-	material.albedo_color = color
-	mesh.material = material
-	var node: MeshInstance = MeshInstance.new()
-	node.mesh = mesh
-	return node
+	static func seeded(value: int) -> RandomNumberGenerator:
+		var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+		rng.seed = value
+		return rng
 
-func crate_body() -> RigidBody:
-	var body: RigidBody = RigidBody.new()
-	var shape: CollisionShape = CollisionShape.new()
-	shape.shape = BoxShape.new()
-	shape.shape.extents = Vector3(0.4, 0.4, 0.4)
-	body.add_child(shape)
-	body.add_child(box(Vector3(0.8, 0.8, 0.8), Color(0.7, 0.7, 0.75)))
-	return body
+	static func fields() -> NetFields: return NetFields.new([Kind, Position, Velocity, Orientation, Pose, Transient, Acked, Tint, Nick])
 
-func camera_rig() -> Camera:
-	var camera: Camera = Camera.new()
-	camera.current = true
-	camera.far = 200.0
-	return camera
+	static func pilot(channel: int, scenes: Dictionary) -> Array:
+		var components: Array = [Kind.new(PILOT), Controlled.new(channel), Held.new(0), Pressed.new(0), Released.new(0), Axes.new({}),
+			Durations.new({}), Clicked.new(0), Holding.new(0), Direction.new(Vector3.ZERO), Speed.new(6.0), Velocity.new(Vector3.ZERO),
+			Position.new(Vector3(0, 1.6, 12)), Orientation.new(Vector3.ZERO), Reload.new(0.0), NetId.new(0), Acked.new(0)]
+		if not scenes.empty(): components+= [Scene.new(scenes[PILOT]), Eye.new(true)]
+		return components
 
-func pack(root: Node) -> PackedScene:
-	for child in root.get_children(): child.owner = root
-	var scene: PackedScene = PackedScene.new()
-	scene.pack(root)
-	root.free()
-	return scene
+	static func shell(scenes: Dictionary) -> Array: return [Kind.new(SHELL), Scene.new(scenes[SHELL]), Lifetime.new(2.0), NetId.new(0)]
+
+	static func crate(scenes: Dictionary) -> Array: return [Kind.new(CRATE), Scene.new(scenes[CRATE]), Position.new(Vector3(0, 0.15, -12)), Lifetime.new(3.0), NetId.new(0)]
 
 
-func arena(root: Spatial) -> void:
-	var floor_body: StaticBody = StaticBody.new()
-	var shape: CollisionShape = CollisionShape.new()
-	shape.shape = BoxShape.new()
-	shape.shape.extents = Vector3(ARENA, 0.1, ARENA)
-	floor_body.add_child(shape)
-	floor_body.add_child(box(Vector3(ARENA*2, 0.2, ARENA*2), Color(0.25, 0.27, 0.3)))
-	floor_body.translation = Vector3(0, -0.1, 0)
-	root.add_child(floor_body)
-	var light: DirectionalLight = DirectionalLight.new()
-	light.rotation_degrees = Vector3(-50, 30, 0)
-	root.add_child(light)
+
+class Motion:
+	extends Cassette
+
+	func pipeline(deck: Scheduler) -> void:
+		deck.open(Resolver, [Mask.new(1 << FIRE), Threshold.new(0.3)])
+		deck.open(DirectionFromIntents, [Directions.new([RIGHT, LEFT, UP, DOWN, FORWARD, BACK])])
+		deck.open(RelativeEuler, [Trigger.new(LOOK), Sensitivity.new(0.005), PitchLimits.new(Vector2(-80, 80))])
+		deck.open(LocalThrust, [])
+		deck.open(LinearMovement, [])
 
 
-var reconcile: NetReconcile
-var clock: Array = []
+class Simulation:
+	extends Cassette
+
+	var looks: Looks = Looks.new(Make.scenes())
+	var rng: Rng = Rng.new(Make.seeded(42))
+	var run: Run = Run.new({"running": true, "done": false, "index": -1})
+
+	func pipeline(deck: Scheduler) -> void:
+		deck.open(WanderPilot, [Moves.new([FORWARD, LEFT, RIGHT, FIRE]), Interval.new(0.8), rng])
+		deck.include(Motion)
+		deck.open(HeldLauncher, [Trigger.new(FIRE), Interval.new(0.25), Template.new(Make.shell(looks.value)), Speed.new(25.0)])
+		var periodic: Functor = deck.open(Periodic, [Interval.new(3600.0), Countdown.new(0.0), Template.new(Make.crate(looks.value))])
+		deck.open(Expiry, [])
+		deck.open(Phases, [looks, rng, run, Emitter.new(periodic.id)])
 
 
-func build(scheduler: Scheduler, root: Spatial, role: int, wire: Array, seed_value: int, journal: Array, path: String) -> void:
-	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-	rng.seed = seed_value
-	var fields: NetFields = NetFields.new([Kind, Position, Velocity, Orientation, Pose, Transient, Acked, Tint, Nick])
-	clock = [0, 0.0]
-	var simulates: bool = role != GUEST
-	scheduler.open(Intention, Latch.new(), [])
-	if simulates: scheduler.open(Sensing, PoseReader.new(), [])
-	if role == SOLO:
-		scheduler.open(Picking, RaycastPicker.new(), [Trigger.new(FIRE)])
-		scheduler.open(Pointing, CursorAnchor.new(), [])
-	if role == GUEST:
-		scheduler.open(NetReceive, NetSnapshotReceive.new(), [NetWire.new(wire), NetIndex.new({}), fields, NetClock.new(clock)])
-		var dress: Dress = Dress.new()
-		dress.scenes = scenes
-		scheduler.open(Dress, dress, [])
-	if simulates: scheduler.open(Piloting, WanderPilot.new(), [Moves.new([FORWARD, LEFT, RIGHT, FIRE]), Interval.new(0.8), Rng.new(rng)])
-	scheduler.open(Resolution, Resolver.new(), [Mask.new(1 << FIRE), Threshold.new(0.3)])
-	scheduler.open(Conversion, DirectionFromIntents.new(), [Directions.new([RIGHT, LEFT, UP, DOWN, FORWARD, BACK])])
-	scheduler.open(Looking, RelativeEuler.new(), [Trigger.new(LOOK), Sensitivity.new(0.005), PitchLimits.new(Vector2(-80, 80))])
-	scheduler.open(Thrust, LocalThrust.new(), [])
-	scheduler.open(Movement, LinearMovement.new(), [])
-	if role == GUEST:
-		scheduler.open(Interpolation, NetInterpolate.new(), [NetClock.new(clock), NetDelay.new(2), fields])
-		reconcile = NetReconcile.new()
-		scheduler.open(Reconciliation, reconcile, [NetWire.new(wire), fields])
-	if simulates:
-		scheduler.open(Launching, HeldLauncher.new(), [Trigger.new(FIRE), Interval.new(0.25), Template.new([Kind.new(SHELL), Scene.new(scenes[SHELL]), Lifetime.new(2.0), NetId.new(0)]), Speed.new(25.0)])
-		scheduler.open(Emission, Periodic.new(), [Interval.new(3600.0), Countdown.new(0.0), Template.new([Kind.new(CRATE), Scene.new(scenes[CRATE]), Position.new(Vector3(0, 0.15, -12)), Lifetime.new(3.0), NetId.new(0)])])
-		scheduler.open(Aging, Expiry.new(), [])
-		phases = Phases.new()
-		phases.scenes = scenes
-		phases.rng = rng
-		phases.periodic = scheduler.pipeline.systems[scheduler.pipeline.positions[Emission]].id
-		scheduler.open(Phases, phases, [])
-	if role == SOLO: scheduler.open(Springing, SpringFollow.new(), [Strength.new(25.0)])
-	scheduler.open(Embodiment, Instancer.new(), [Root.new(root)])
-	if role != HOST:
-		scheduler.open(Paint, Paint.new(), [])
-		scheduler.open(Tag, Tag.new(), [])
-	scheduler.open(Translator, DirectTranslator.new(), [])
-	scheduler.open(Rotator, DirectRotator.new(), [])
-	if role == GUEST: scheduler.open(Posing, PoseWriter.new(), [])
-	if role == HOST: scheduler.open(NetSend, NetSnapshotSend.new(), [NetWire.new(wire), NetIssued.new(1), fields])
-	scheduler.open(Journaling, FileJournal.new(), [Journal.new(journal), JournalFile.new(path)])
-	scheduler.open(Transience, OneTick.new(), [])
+class Render:
+	extends Cassette
+
+	func pipeline(deck: Scheduler) -> void:
+		deck.open(Instancer, [])
+		deck.open(DirectTranslator, [])
+		deck.open(DirectRotator, [])
 
 
-func pilot(channel: int, eye: bool) -> Array:
-	var components: Array = [Kind.new(PILOT), Controlled.new(channel), Held.new(0), Pressed.new(0), Released.new(0), Axes.new({}),
-		Durations.new({}), Clicked.new(0), Holding.new(0), Direction.new(Vector3.ZERO), Speed.new(6.0), Velocity.new(Vector3.ZERO),
-		Position.new(Vector3(0, 1.6, 12)), Orientation.new(Vector3.ZERO), Reload.new(0.0), NetId.new(0), Acked.new(0)]
-	if eye: components+= [Scene.new(scenes[PILOT]), Eye.new(true)]
-	return components
+class Tail:
+	extends Cassette
+
+	var journal: Journal = Journal.new([])
+
+	func pipeline(deck: Scheduler) -> void:
+		deck.open(FileJournal, [journal, JournalFile.new("user://bench/%d.log" % OS.get_unix_time())])
+		deck.open(OneTick, [])
+
+
+
+
+class Solo:
+	extends Cassette
+
+	func providers(deck: Scheduler) -> void:
+		deck.open(Latch, [])
+		deck.open(PoseReader, [])
+		deck.open(RaycastPicker, [Trigger.new(FIRE)])
+
+	func drivers(deck: Scheduler) -> void:
+		deck.open(CursorAnchor, [])
+		deck.include(Simulation)
+
+	func actuators(deck: Scheduler) -> void:
+		deck.open(SpringFollow, [Strength.new(25.0)])
+		deck.include(Render)
+		deck.open(Paint, [])
+		deck.open(Tag, [])
+		deck.include(Tail)
+
+
+class Host:
+	extends Cassette
+
+	var wire: NetWire = NetWire.new([[], []])
+
+	func providers(deck: Scheduler) -> void:
+		deck.open(Latch, [])
+		deck.open(PoseReader, [])
+
+	func drivers(deck: Scheduler) -> void:
+		deck.include(Simulation)
+
+	func actuators(deck: Scheduler) -> void:
+		deck.include(Render)
+		deck.open(NetSnapshotSend, [wire, NetIssued.new(1), Make.fields()])
+		deck.include(Tail)
+
+
+class Guest:
+	extends Cassette
+
+	var wire: NetWire = NetWire.new([[], []])
+	var fields: NetFields = Make.fields()
+	var clock: NetClock = NetClock.new([0, 0.0])
+
+	func providers(deck: Scheduler) -> void:
+		deck.open(Latch, [])
+		deck.open(NetSnapshotReceive, [wire, NetIndex.new({}), fields, clock])
+
+	func drivers(deck: Scheduler) -> void:
+		deck.open(Dress, [Looks.new(Make.scenes())])
+		deck.include(Motion)
+		deck.open(NetInterpolate, [clock, NetDelay.new(2), fields])
+		deck.open(NetReconcile, [wire, fields, Corrections.new([])])
+
+	func actuators(deck: Scheduler) -> void:
+		deck.include(Render)
+		deck.open(Paint, [])
+		deck.open(Tag, [])
+		deck.open(PoseWriter, [])
+		deck.include(Tail)
+
+
+class Backdrop:
+	extends Cassette
+
+	func drivers(deck: Scheduler) -> void: deck.open(CircleOrbit, [])
+
+	func actuators(deck: Scheduler) -> void: deck.include(Render)

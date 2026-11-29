@@ -7,6 +7,6 @@ extends Functor
 
 func needs() -> Array: return [Predicted, NetHistory, NetTrail, Position]
 
-func owns() -> Array: return [NetWire, NetFields]
+func owns() -> Array: return [NetWire, NetFields, Corrections]
 
 func uses() -> Array: return [Acked, Orientation]

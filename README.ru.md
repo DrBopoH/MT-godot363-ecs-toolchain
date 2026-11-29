@@ -25,7 +25,8 @@ git submodule add https://github.com/DrBopoH/MT-godot363-ecs-toolchain addons/MT
 | сущность | номер |
 | компонент | класс с типизированным `value`; класс — ключ, простые значения лежат в массивах по номеру сущности |
 | система | `Functor`; базовый класс семейства объявляет `needs` (подписка), `owns` (параметры самой системы), `uses` (другие данные, которые она трогает); реализация пишет только поведение |
-| `Scheduler` | оркестрация: один пайплайн на физическом тике, `open` и горячий `swap` систем |
+| `Scheduler` | оркестрация: один пайплайн на физическом тике; `open` открывает систему с её данными, `include`/`exclude` подключают и снимают кассеты, `find` достаёт общие данные, горячий `swap`; `Scheduler.new(root)` даёт `Instancer` корневой узел |
+| `Cassette` | сохранённый кусок пайплайна: `pipeline(deck)` или блоки `providers`, `drivers`, `actuators`; поля кассеты — её локальные данные, свежие при каждом подключении |
 | `Composer` | состав сущностей: `spawn`, `add`, `remove`, `kill`; подписывает сущности на системы по их компонентам |
 | `Requests` | очереди, через которые системы просят изменений (`spawning`, `appearing`, `dying`); выполняются после физического тика |
 | `Link` | база для компонентов-ссылок на другую сущность; ссылки снимаются до смерти цели |
@@ -34,29 +35,48 @@ git submodule add https://github.com/DrBopoH/MT-godot363-ecs-toolchain addons/MT
 
 Роли систем: providers приносят внешний мир в компоненты, drivers — чистая математика над компонентами, actuators переносят компоненты в ноды.
 
-## Зерно
+## Зерно и кассета
+
+Зерно — адаптер движка: создаёт `Scheduler` со своим корневым узлом, подключает кассету и пересылает физический тик. В зерне и в кассете пишутся одни и те же строки, поэтому зерно может открывать системы и руками.
+
+- `deck.open(Система, [данные])` — семейство системы (её место в пайплайне) берётся из родительского класса; данные — экземпляры компонентов.
+- `deck.include(Кассета)` — системы кассеты встают в это место, в глубину; одна кассета монтируется один раз, `exclude` снимает то, что она открыла.
+- `deck.find(Компонент)` — значение, которое держит система, для адаптеров зерна (сетевой провод, буфер журнала).
+- `pipeline` по умолчанию зовёт `providers`, `drivers`, `actuators` по порядку — по направлению данных в тике. Маленькая кассета переопределяет сам `pipeline`.
 
 ```gdscript
 extends Spatial
 
 const CRATE = preload("res://content/blueprints/crate.blueprint")
 
-var scheduler: Scheduler = Scheduler.new()
+var deck: Scheduler
+
+
+class Dispenser:
+	extends Cassette
+
+	func drivers(deck: Scheduler) -> void:
+		deck.open(Periodic, [Interval.new(1.0), Countdown.new(0.0), Template.new(CRATE)])
+		deck.open(Expiry, [])
+
+	func actuators(deck: Scheduler) -> void:
+		deck.open(Instancer, [])
+		deck.open(DirectTranslator, [])
+
+
 
 
 func _ready() -> void:
-	scheduler.open(Translator, DirectTranslator.new(), [])
-	scheduler.open(Embodiment, Instancer.new(), [Root.new(self)])
-	scheduler.open(Aging, Expiry.new(), [])
-	scheduler.composer.spawn(CRATE)
+	deck = Scheduler.new(self)
+	deck.include(Dispenser)
 
-func _physics_process(delta: float) -> void: scheduler.update(delta)
+func _physics_process(delta: float) -> void: deck.update(delta)
 ```
 
 ```json
 {
-	"Position": [0, 0, -5],
 	"Scene": "res://crate.tscn",
+	"Position": [0, 0, -5],
 	"Lifetime": 0.8
 }
 ```
@@ -105,7 +125,7 @@ examples/      стенды (stand_motion, dispenser, keyboard, look, grab, net,
 
 ## Планы
 
-Кассеты (декларативное монтирование систем и сущностей), затем заморозка имён и раскладки перед подключением фреймворка в Overlive сабмодулем.
+Заморозка имён и раскладки перед подключением фреймворка в Overlive сабмодулем; консоль рантайма поверх `Scheduler`.
 
 ## Изменения
 

@@ -7,10 +7,11 @@ const Polygon = preload("Polygon.gd")
 const Meter = preload("Meter.gd")
 const PORT: int = 19777
 
-var polygon = Polygon.new()
-var scheduler: MeteredScheduler = MeteredScheduler.new()
-var meter = Meter.new(scheduler, "guest")
-var wire: Array = [[], []]
+var scheduler: MeteredScheduler
+var meter
+var wire: Array
+var clock: Array
+var corrections: Array
 var guest: NetGuest
 var link: NetLink
 var inputs: IntentInputs
@@ -56,8 +57,14 @@ func _ready() -> void:
 	if address.empty(): address = "127.0.0.1"
 	if rate == 0: rate = 60
 	Engine.iterations_per_second = rate
-	polygon.arena(self)
-	polygon.build(scheduler, self, Polygon.GUEST, wire, 42, journal, "user://bench/%d-guest-%d.log" % [OS.get_unix_time(), rate])
+	scheduler = MeteredScheduler.new(self)
+	meter = Meter.new(scheduler, "guest")
+	Polygon.Make.arena(self)
+	scheduler.include(Polygon.Guest)
+	wire = scheduler.find(NetWire)
+	journal = scheduler.find(Journal)
+	clock = scheduler.find(NetClock)
+	corrections = scheduler.find(Corrections)
 	camera = Camera.new()
 	camera.translation = Vector3(0, 25, 30)
 	camera.rotation_degrees = Vector3(-40, 0, 0)
@@ -122,7 +129,7 @@ func end(problem: String) -> void:
 
 
 func adopt() -> void:
-	own = scheduler.composer.components.tables[NetIndex][scheduler.pipeline.systems[scheduler.pipeline.positions[NetReceive]].id].get(pilot, -1)
+	own = scheduler.find(NetIndex).get(pilot, -1)
 	if own == -1: return
 	var proxy: Spatial = scheduler.composer.components.tables[Proxy][own]
 	if proxy == null:
@@ -179,8 +186,8 @@ func _physics_process(delta: float) -> void:
 		return
 	scheduler.update(delta)
 	watch()
-	var step: int = polygon.clock[0] - seen
-	seen = polygon.clock[0]
+	var step: int = clock[0] - seen
+	seen = clock[0]
 	arrivals[step] = arrivals.get(step, 0) + 1
 	if own == -1 and pilot != -1: adopt()
 	var traffic: Dictionary = {}
@@ -191,8 +198,8 @@ func _physics_process(delta: float) -> void:
 		traffic["rtt"] = total/max(guest.rtts.size(), 1)
 		guest.rtts.clear()
 		var fix: float = 0.0
-		for shift in polygon.reconcile.corrections: fix = max(fix, shift)
-		polygon.reconcile.corrections.clear()
+		for shift in corrections: fix = max(fix, shift)
+		corrections.clear()
 		traffic["fix"] = fix
 		traffic["arrivals"] = arrivals
 		traffic["stalls"] = 100.0*stalls/max(moving, 1)

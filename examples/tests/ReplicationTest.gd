@@ -113,13 +113,13 @@ func open_host(lossy: bool, ticket: NetTicket = NetTicket.new(), before: Array =
 	acking = {}
 	refused = []
 	var wire: Array = [[], []]
-	server.open(Intention, Latch.new(), [])
-	server.open(Fire, Fire.new(), [Shots.new(0)])
-	server.open(Drift, Drift.new(), [])
-	server.open(Mover, Mover.new(), [])
-	for system in before: server.open(system[0], system[1], [])
-	server.open(Transience, OneTick.new(), [])
-	server.open(NetSend, NetSnapshotSend.new(), [NetWire.new(wire), NetIssued.new(1), fields()])
+	server.open(Latch, [])
+	server.open(Fire, [Shots.new(0)])
+	server.open(Drift, [])
+	server.open(Mover, [])
+	for system in before: server.open(system, [])
+	server.open(OneTick, [])
+	server.open(NetSnapshotSend, [NetWire.new(wire), NetIssued.new(1), fields()])
 	host = NetHost.new(server, wire, ticket)
 	host.connect("refused", self, "on_refused")
 	loop = Loopback.new(host, lossy)
@@ -133,13 +133,11 @@ func on_message(a, b = null) -> void: messages.append([a, b])
 func join(pass_token: String = "anyone") -> Dictionary:
 	var client: Scheduler = Scheduler.new()
 	var wire: Array = [[], []]
-	var receive: NetSnapshotReceive = NetSnapshotReceive.new()
-	var heard: Heard = Heard.new()
 	var clock: Array = [0, 0.0]
-	client.open(NetReceive, receive, [NetWire.new(wire), NetIndex.new({}), fields(), NetClock.new(clock)])
-	client.open(Movement, LinearMovement.new(), [])
-	client.open(Interpolation, NetInterpolate.new(), [NetClock.new(clock), NetDelay.new(2), fields()])
-	client.open(Heard, heard, [])
+	var receive: NetSnapshotReceive = client.open(NetSnapshotReceive, [NetWire.new(wire), NetIndex.new({}), fields(), NetClock.new(clock)])
+	client.open(LinearMovement, [])
+	client.open(NetInterpolate, [NetClock.new(clock), NetDelay.new(2), fields()])
+	var heard: Heard = client.open(Heard, [])
 	var side: Dictionary = {"scheduler": client, "receive": receive, "heard": heard, "guest": NetGuest.new(wire, pass_token), "peer": clients.size() + 2}
 	clients.append(side)
 	loop.open(side.peer, side.guest)
@@ -410,16 +408,15 @@ class Tee:
 		for sink in sinks: sink.input(channel, intent, value)
 
 func test_reconcile_keeps_prediction_without_corrections() -> bool:
-	open_host(false, NetTicket.new(), [[Step, Step.new()]])
+	open_host(false, NetTicket.new(), [Step])
 	loop = Jitter.new(host)
 	var side: Dictionary = join()
 	var car: int = server.composer.spawn([Position.new(Vector3.ZERO), NetId.new(0), Acked.new(0), Controlled.new(side.peer), Held.new(0), Pressed.new(0), Released.new(0), Axes.new({})])
 	acking = {car: side.peer}
 	var client: Scheduler = side.scheduler
-	client.open(Intention, Latch.new(), [])
-	client.open(Step, Step.new(), [])
-	var reconcile: NetReconcile = NetReconcile.new()
-	client.open(Reconciliation, reconcile, [NetWire.new(side.guest.wire), fields()])
+	client.open(Latch, [])
+	client.open(Step, [])
+	var reconcile: NetReconcile = client.open(NetReconcile, [NetWire.new(side.guest.wire), fields(), Corrections.new([])])
 	tick(4)
 	var own: int = replica(side, car)
 	for component in [Controlled.new(0), Held.new(0), Pressed.new(0), Released.new(0), Axes.new({}), Predicted.new(true), NetTrail.new({})]: client.composer.add(own, component)
@@ -429,14 +426,14 @@ func test_reconcile_keeps_prediction_without_corrections() -> bool:
 	tee.input(0, 0, false)
 	tick(8)
 	var drift: float = 0.0
-	for shift in reconcile.corrections: drift = max(drift, shift)
+	for shift in client.composer.components.tables[Corrections][reconcile.id]: drift = max(drift, shift)
 	var mine: Vector3 = client.composer.components.tables[Position][own]
 	var theirs: Vector3 = served(Position, car)
-	return reconcile.corrections.size() > 5 and drift < 0.001 and mine == theirs and mine.x > 5
+	return client.composer.components.tables[Corrections][reconcile.id].size() > 5 and drift < 0.001 and mine == theirs and mine.x > 5
 
 
 func test_reckoned_motion_and_rest_stay_silent() -> bool:
-	open_host(false, NetTicket.new(), [[Movement, LinearMovement.new()]])
+	open_host(false, NetTicket.new(), [LinearMovement])
 	var side: Dictionary = join()
 	var shell: int = server.composer.spawn([Position.new(Vector3.ZERO), Velocity.new(Vector3(6, 0, 0)), NetId.new(0)])
 	var crate: int = server.composer.spawn([Position.new(Vector3(1, 0, 1)), NetId.new(0)])

@@ -5,17 +5,25 @@ extends Spatial
 
 const CRATE = preload("res://addons/MT-godot363-ecs-toolchain/content/blueprints/crate.blueprint")
 
-var scheduler: Scheduler = Scheduler.new()
+var deck: Scheduler
+
+
+class Dispenser:
+	extends Cassette
+
+	func drivers(deck: Scheduler) -> void:
+		deck.open(Periodic, [Interval.new(1.0), Countdown.new(0.0), Template.new(CRATE)])
+		deck.open(Expiry, [])
+
+	func actuators(deck: Scheduler) -> void:
+		deck.open(Instancer, [])
+		deck.open(DirectTranslator, [])
+
+
 
 
 func _ready() -> void:
-	scheduler.open(Translator, DirectTranslator.new(), [])
-	scheduler.open(Embodiment, Instancer.new(), [Root.new(self)])
-	scheduler.open(Aging, Expiry.new(), [])
-	scheduler.open(Emission, Periodic.new(), [
-		Interval.new(1.0),
-		Countdown.new(0.0),
-		Template.new(CRATE)
-	])
+	deck = Scheduler.new(self)
+	deck.include(Dispenser)
 
-func _physics_process(delta: float) -> void: scheduler.update(delta)
+func _physics_process(delta: float) -> void: deck.update(delta)

@@ -6,9 +6,9 @@ extends Spatial
 const Polygon = preload("Polygon.gd")
 const Meter = preload("Meter.gd")
 
-var polygon = Polygon.new()
-var scheduler: MeteredScheduler = MeteredScheduler.new()
-var meter = Meter.new(scheduler, "solo")
+var scheduler: MeteredScheduler
+var meter
+var run: Dictionary
 var inputs: IntentInputs
 var journal: Array = []
 var rate: int = 0
@@ -23,10 +23,14 @@ func _ready() -> void:
 		if argument.begins_with("--rate=") and rate == 0: rate = int(argument.split("=")[1])
 	if rate == 0: rate = 60
 	Engine.iterations_per_second = rate
+	scheduler = MeteredScheduler.new(self)
+	meter = Meter.new(scheduler, "solo")
 	meter.name = nick if not nick.empty() else OS.get_model_name()
-	polygon.arena(self)
-	polygon.build(scheduler, self, Polygon.SOLO, [], 42, journal, "user://bench/%d-solo-%d.log" % [OS.get_unix_time(), rate])
-	scheduler.composer.spawn(polygon.pilot(0, true))
+	Polygon.Make.arena(self)
+	scheduler.include(Polygon.Solo)
+	journal = scheduler.find(Journal)
+	run = scheduler.find(Polygon.Run)
+	scheduler.composer.spawn(Polygon.Make.pilot(0, scheduler.find(Polygon.Looks)))
 	inputs = IntentInputs.new(scheduler, Polygon.INTENTS, Polygon.BINDINGS, "user://settings/bindings.blueprint")
 	inputs.screen = get_viewport().get_visible_rect().size
 
@@ -37,13 +41,13 @@ func _process(_delta: float) -> void: meter.frame()
 
 func _physics_process(delta: float) -> void:
 	scheduler.update(delta)
-	var line: String = meter.tick(delta, Polygon.PHASES[min(polygon.phases.index, Polygon.PHASES.size() - 1)].name, {})
+	var line: String = meter.tick(delta, Polygon.PHASES[clamp(run.index, 0, Polygon.PHASES.size() - 1)].name, {})
 	if not line.empty(): scheduler.composer.spawn([Note.new([Note.INFO, line]), Transient.new(true)])
 	for entry in journal:
 		print("%d %s" % [entry[0], entry[2]])
 		emit_signal("noted", entry)
 	journal.clear()
-	if polygon.phases.done: finish()
+	if run.done: finish()
 
 func finish() -> void:
 	set_physics_process(false)

@@ -6,7 +6,7 @@ extends Reference
 
 func test_circle_orbit_keeps_radius_and_faces_center() -> bool:
 	var scheduler: Scheduler = Scheduler.new()
-	scheduler.open(Orbiting, CircleOrbit.new(), [])
+	scheduler.open(CircleOrbit, [])
 	var eye: int = scheduler.composer.spawn([Orbit.new(Vector3(1, 0, 1)), Speed.new(PI*8.0), Position.new(Vector3(1, 3, 5)), Orientation.new(Vector3.ZERO)])
 	scheduler.update(0.25)
 	var tables: Dictionary = scheduler.composer.components.tables

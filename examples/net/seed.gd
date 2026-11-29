@@ -8,7 +8,7 @@ const BINDINGS = preload("res://addons/MT-godot363-ecs-toolchain/content/setting
 const INTENTS: Dictionary = {"forward": 0, "back": 1, "left": 2, "right": 3, "fire": 4, "aim": 5, "look": 6, "up": 7, "down": 8}
 const PORT: int = 19777
 
-var scheduler: Scheduler = Scheduler.new()
+var scheduler: Scheduler = Scheduler.new(self)
 var wire: Array = [[], []]
 var link: NetLink
 var inputs: IntentInputs
@@ -30,11 +30,11 @@ func _ready() -> void:
 	if "--server" in OS.get_cmdline_args():
 		peer.create_server(PORT, 8)
 		set_process_unhandled_input(false)
-		scheduler.open(Intention, Latch.new(), [])
-		scheduler.open(Conversion, DirectionFromIntents.new(), [Directions.new([3, 2, 7, 8, 0, 1])])
-		scheduler.open(Thrust, DirectThrust.new(), [])
-		scheduler.open(Movement, LinearMovement.new(), [])
-		scheduler.open(NetSend, NetSnapshotSend.new(), [NetWire.new(wire), NetIssued.new(1), fields])
+		scheduler.open(Latch, [])
+		scheduler.open(DirectionFromIntents, [Directions.new([3, 2, 7, 8, 0, 1])])
+		scheduler.open(DirectThrust, [])
+		scheduler.open(LinearMovement, [])
+		scheduler.open(NetSnapshotSend, [NetWire.new(wire), NetIssued.new(1), fields])
 		var host: NetHost = NetHost.new(scheduler, wire, NetTicket.new())
 		host.connect("admitted", self, "admitted")
 		host.connect("departed", self, "departed")
@@ -42,10 +42,12 @@ func _ready() -> void:
 	else:
 		peer.create_client("127.0.0.1", PORT)
 		var guest: NetGuest = NetGuest.new(wire, "player")
-		scheduler.open(NetReceive, NetSnapshotReceive.new(), [NetWire.new(wire), NetIndex.new({}), fields])
-		scheduler.open(Dress, Dress.new(), [])
-		scheduler.open(Embodiment, Instancer.new(), [Root.new(self)])
-		scheduler.open(Translator, DirectTranslator.new(), [])
+		var clock: NetClock = NetClock.new([0, 0.0])
+		scheduler.open(NetSnapshotReceive, [NetWire.new(wire), NetIndex.new({}), fields, clock])
+		scheduler.open(Dress, [])
+		scheduler.open(NetInterpolate, [clock, NetDelay.new(2), fields])
+		scheduler.open(Instancer, [])
+		scheduler.open(DirectTranslator, [])
 		inputs = IntentInputs.new(guest, INTENTS, BINDINGS, "user://settings/bindings.blueprint")
 		link = NetLink.new(peer, guest)
 

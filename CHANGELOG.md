@@ -4,6 +4,20 @@
 
 Versions follow the sky scheme `vR.sB.C`: `a` marks an alpha build, `B` is the build number, `C` the commit count.
 
+## Unreleased
+
+Added
+- Cassettes: `Cassette` is a saved piece of pipeline — `pipeline(deck)` or the blocks `providers`, `drivers`, `actuators` it calls in that order; its fields are local data, fresh on every include. `Scheduler.include` mounts a cassette once (depth first), `exclude` takes back what it opened and the cassettes it brought in, counting shared ones; `close(position)` removes one system and lets its subscribers go; `find(Component)` returns the value a system holds, for adapters in the seed.
+- `Corrections` collects the shifts of `NetReconcile`.
+
+Changed
+- `Scheduler.open(System, [data])` creates the system itself and takes its family from the parent class; it returns the system. `swap(System)` likewise. Breaking: `open(Family, System.new(), [...])` is gone.
+- `Scheduler.new(root)` gives the root node to every system that owns `Root` and got none — `Instancer` no longer needs `Root` in its data.
+- Stands use the new form; `dispenser` is a seed with a cassette, `bench` is built from cassettes (`Motion`, `Simulation`, `Render`, `Tail`, roles `Solo`, `Host`, `Guest`, menu `Backdrop`).
+
+Fixed
+- Stand `net`: the guest opens `NetClock` and `NetInterpolate` the receiver needs since Build 5.
+
 ## Build 5 alpha — Proving ground and lean replication (v1.a5.18)
 
 Added

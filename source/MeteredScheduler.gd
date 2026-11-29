@@ -10,6 +10,9 @@ var deaths: int = 0
 var ticks: int = 0
 
 
+func _init(root: Node = null).(root) -> void: pass
+
+
 func update(delta: float) -> void:
 	for system in pipeline.systems:
 		var start: int = OS.get_ticks_usec()

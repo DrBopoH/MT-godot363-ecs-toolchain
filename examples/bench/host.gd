@@ -7,10 +7,10 @@ const Polygon = preload("Polygon.gd")
 const Meter = preload("Meter.gd")
 const PORT: int = 19777
 
-var polygon = Polygon.new()
-var scheduler: MeteredScheduler = MeteredScheduler.new()
-var meter = Meter.new(scheduler, "host")
-var wire: Array = [[], []]
+var scheduler: MeteredScheduler
+var meter
+var wire: Array
+var run: Dictionary
 var host: NetHost
 var link: NetLink
 var journal: Array = []
@@ -35,9 +35,14 @@ func _ready() -> void:
 		if argument.begins_with("--duration="): duration = float(argument.split("=")[1])
 	Engine.iterations_per_second = rate
 	session = "user://bench/%d-host-%d" % [OS.get_unix_time(), rate]
-	polygon.arena(self)
-	polygon.build(scheduler, self, Polygon.HOST, wire, 42, journal, session + ".log")
-	polygon.phases.running = false
+	scheduler = MeteredScheduler.new(self)
+	meter = Meter.new(scheduler, "host")
+	Polygon.Make.arena(self)
+	scheduler.include(Polygon.Host)
+	wire = scheduler.find(NetWire)
+	journal = scheduler.find(Journal)
+	run = scheduler.find(Polygon.Run)
+	run.running = false
 	var peer: NetworkedMultiplayerENet = NetworkedMultiplayerENet.new()
 	peer.server_relay = false
 	peer.create_server(PORT, 8)
@@ -64,9 +69,9 @@ func command(line: String) -> void:
 	if words.empty(): return
 	match words[0]:
 		"start": start()
-		"status": note(Note.INFO, "%d Hz, phase %s, %s, guests %s" % [Engine.iterations_per_second, Polygon.PHASES[clamp(phase, 0, Polygon.PHASES.size() - 1)].name, "running" if polygon.phases.running else "waiting", pilots.keys()])
+		"status": note(Note.INFO, "%d Hz, phase %s, %s, guests %s" % [Engine.iterations_per_second, Polygon.PHASES[clamp(phase, 0, Polygon.PHASES.size() - 1)].name, "running" if run.running else "waiting", pilots.keys()])
 		"rate":
-			if words.size() < 2 or polygon.phases.running:
+			if words.size() < 2 or run.running:
 				note(Note.WARN, "rate <hz>, only before start")
 				return
 			Engine.iterations_per_second = int(words[1])
@@ -85,7 +90,7 @@ func command(line: String) -> void:
 func note(level: int, text: String) -> void: scheduler.composer.spawn([Note.new([level, text]), Transient.new(true)])
 
 func admitted(peer: int, player: String) -> void:
-	pilots[peer] = scheduler.composer.spawn(polygon.pilot(peer, false) + [Polygon.Nick.new(player)])
+	pilots[peer] = scheduler.composer.spawn(Polygon.Make.pilot(peer, {}) + [Polygon.Nick.new(player)])
 	note(Note.INFO, "joined %d as %s" % [peer, player])
 
 func departed(peer: int) -> void:
@@ -108,8 +113,8 @@ func message(peer: int, payload) -> void:
 
 
 func start() -> void:
-	if polygon.phases.running: return
-	polygon.phases.running = true
+	if run.running: return
+	run.running = true
 	running = 0.0
 	note(Note.INFO, "run started with %d guests" % pilots.size())
 
@@ -149,8 +154,8 @@ func _physics_process(delta: float) -> void:
 	if autostart > 0.0 and not pilots.empty():
 		autostart-= delta
 		if autostart <= 0.0: start()
-	if polygon.phases.index != phase:
-		phase = polygon.phases.index
+	if run.index != phase:
+		phase = run.index
 		for peer in pilots: host.send(peer, {"phase": phase, "rate": Engine.iterations_per_second})
 	var traffic: Dictionary = link.sample() if meter.window + delta >= Meter.WINDOW else {}
 	var line: String = meter.tick(delta, Polygon.PHASES[clamp(phase, 0, Polygon.PHASES.size() - 1)].name, traffic)

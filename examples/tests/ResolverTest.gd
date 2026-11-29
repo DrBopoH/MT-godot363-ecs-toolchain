@@ -10,8 +10,8 @@ const STEP: float = 0.1
 
 func rig() -> Array:
 	var scheduler: Scheduler = Scheduler.new()
-	scheduler.open(Intention, Latch.new(), [])
-	scheduler.open(Resolution, Resolver.new(), [Mask.new(1 << FIRE), Threshold.new(0.25)])
+	scheduler.open(Latch, [])
+	scheduler.open(Resolver, [Mask.new(1 << FIRE), Threshold.new(0.25)])
 	var pilot: int = scheduler.composer.spawn([
 		Controlled.new(0), Held.new(0), Pressed.new(0), Released.new(0), Axes.new({}),
 		Durations.new({}), Clicked.new(0), Holding.new(0)

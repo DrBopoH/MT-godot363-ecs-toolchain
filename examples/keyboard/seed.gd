@@ -7,16 +7,16 @@ const PILOT = preload("res://addons/MT-godot363-ecs-toolchain/content/blueprints
 const BINDINGS = preload("res://addons/MT-godot363-ecs-toolchain/content/settings/bindings.blueprint")
 const INTENTS: Dictionary = {"forward": 0, "back": 1, "left": 2, "right": 3, "fire": 4, "aim": 5, "look": 6, "up": 7, "down": 8}
 
-var scheduler: Scheduler = Scheduler.new()
+var scheduler: Scheduler = Scheduler.new(self)
 var inputs: IntentInputs = IntentInputs.new(scheduler, INTENTS, BINDINGS, "user://settings/bindings.blueprint")
 
 
 func _ready() -> void:
-	scheduler.open(Intention, Latch.new(), [])
-	scheduler.open(Conversion, DirectionFromIntents.new(), [Directions.new([3, 2, 7, 8, 0, 1])])
-	scheduler.open(Thrust, DirectThrust.new(), [])
-	scheduler.open(Movement, LinearMovement.new(), [])
-	scheduler.open(Translator, DirectTranslator.new(), [])
+	scheduler.open(Latch, [])
+	scheduler.open(DirectionFromIntents, [Directions.new([3, 2, 7, 8, 0, 1])])
+	scheduler.open(DirectThrust, [])
+	scheduler.open(LinearMovement, [])
+	scheduler.open(DirectTranslator, [])
 	var pilot: int = scheduler.composer.spawn(PILOT)
 	scheduler.composer.add(pilot, Proxy.new($craft))
 

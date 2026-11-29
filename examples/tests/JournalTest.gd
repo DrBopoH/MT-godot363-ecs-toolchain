@@ -10,8 +10,8 @@ func test_notes_reach_buffer_and_file_then_die() -> bool:
 	Directory.new().remove(PATH)
 	var scheduler: Scheduler = Scheduler.new()
 	var lines: Array = []
-	scheduler.open(Journaling, FileJournal.new(), [Journal.new(lines), JournalFile.new(PATH)])
-	scheduler.open(Transience, OneTick.new(), [])
+	scheduler.open(FileJournal, [Journal.new(lines), JournalFile.new(PATH)])
+	scheduler.open(OneTick, [])
 	var first: int = scheduler.composer.spawn([Note.new([Note.INFO, "phase light"]), Transient.new(true)])
 	scheduler.composer.spawn([Note.new([Note.ERROR, "peer refused"]), Transient.new(true)])
 	scheduler.update(0.1)

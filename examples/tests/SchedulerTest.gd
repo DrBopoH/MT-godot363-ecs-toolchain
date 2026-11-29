@@ -106,8 +106,7 @@ class Witness:
 
 func test_spawn_subscribes_by_needs() -> bool:
 	var scheduler: Scheduler = Scheduler.new()
-	var shift: Shift = Shift.new()
-	scheduler.open(Shift, shift, [Grav.new(2.0)])
+	var shift: Shift = scheduler.open(Shift, [Grav.new(2.0)])
 	var moving: int = scheduler.composer.spawn([Pos.new(0.0)])
 	var still: int = scheduler.composer.spawn([Tag.new(true)])
 	scheduler.update(0.0)
@@ -116,15 +115,13 @@ func test_spawn_subscribes_by_needs() -> bool:
 func test_open_subscribes_existing() -> bool:
 	var scheduler: Scheduler = Scheduler.new()
 	var early: int = scheduler.composer.spawn([Pos.new(0.0)])
-	var shift: Shift = Shift.new()
-	scheduler.open(Shift, shift, [Grav.new(2.0)])
+	var shift: Shift = scheduler.open(Shift, [Grav.new(2.0)])
 	var late: int = scheduler.composer.spawn([Pos.new(10.0)])
 	return shift.subscribers == [early, late]
 
 func test_add_and_remove_resubscribe() -> bool:
 	var scheduler: Scheduler = Scheduler.new()
-	var tagged: Tagged = Tagged.new()
-	scheduler.open(Tagged, tagged, [])
+	var tagged: Tagged = scheduler.open(Tagged, [])
 	var entity: int = scheduler.composer.spawn([Pos.new(0.0)])
 	var before: bool = tagged.subscribers.empty()
 	scheduler.composer.add(entity, Tag.new(true))
@@ -134,21 +131,18 @@ func test_add_and_remove_resubscribe() -> bool:
 
 func test_swap_keeps_id_params_and_subscribers() -> bool:
 	var scheduler: Scheduler = Scheduler.new()
-	var shift: Shift = Shift.new()
-	scheduler.open(Shift, shift, [Grav.new(2.0)])
+	var shift: Shift = scheduler.open(Shift, [Grav.new(2.0)])
 	var entity: int = scheduler.composer.spawn([Pos.new(0.0)])
 	scheduler.update(0.0)
-	var reverse: ReverseShift = ReverseShift.new()
-	scheduler.swap(Shift, reverse)
+	var reverse: ReverseShift = scheduler.swap(ReverseShift)
 	scheduler.update(0.0)
 	scheduler.update(0.0)
 	return reverse.id == shift.id and reverse.subscribers == [entity] and scheduler.composer.components.table(Pos)[entity] == -2.0
 
 func test_dying_kills_after_tick() -> bool:
 	var scheduler: Scheduler = Scheduler.new()
-	var shift: Shift = Shift.new()
-	scheduler.open(Shift, shift, [Grav.new(2.0)])
-	scheduler.open(Reaper, Reaper.new(), [])
+	var shift: Shift = scheduler.open(Shift, [Grav.new(2.0)])
+	scheduler.open(Reaper, [])
 	var doomed: int = scheduler.composer.spawn([Pos.new(2.0), Tag.new(true)])
 	var safe: int = scheduler.composer.spawn([Pos.new(-10.0)])
 	scheduler.update(0.0)
@@ -157,28 +151,24 @@ func test_dying_kills_after_tick() -> bool:
 
 func test_enter_and_exit_see_data() -> bool:
 	var scheduler: Scheduler = Scheduler.new()
-	var witness: Witness = Witness.new()
-	scheduler.open(Witness, witness, [])
+	var witness: Witness = scheduler.open(Witness, [])
 	var entity: int = scheduler.composer.spawn([Pos.new(3.0)])
 	scheduler.composer.remove(entity, Pos)
 	return witness.seen == [["enter", entity, 3.0], ["exit", entity, 3.0]]
 
 func test_appearing_adds_after_tick_before_dying() -> bool:
 	var scheduler: Scheduler = Scheduler.new()
-	var tagged: Tagged = Tagged.new()
-	scheduler.open(Shift, Shift.new(), [Grav.new(2.0)])
-	scheduler.open(Tagger, Tagger.new(), [])
-	scheduler.open(Tagged, tagged, [])
+	scheduler.open(Shift, [Grav.new(2.0)])
+	scheduler.open(Tagger, [])
+	var tagged: Tagged = scheduler.open(Tagged, [])
 	var entity: int = scheduler.composer.spawn([Pos.new(0.0)])
 	scheduler.update(0.0)
 	return tagged.subscribers == [entity] and scheduler.composer.components.table(Tag)[entity] == true
 
 func test_kill_exits_with_whole_entity_and_uses_does_not_subscribe() -> bool:
 	var scheduler: Scheduler = Scheduler.new()
-	var shift: Shift = Shift.new()
-	scheduler.open(Shift, shift, [Grav.new(0.0)])
-	var undertaker: Undertaker = Undertaker.new()
-	scheduler.open(Undertaker, undertaker, [])
+	var shift: Shift = scheduler.open(Shift, [Grav.new(0.0)])
+	var undertaker: Undertaker = scheduler.open(Undertaker, [])
 	var bare: int = scheduler.composer.spawn([Pos.new(5.0)])
 	var tagged: int = scheduler.composer.spawn([Pos.new(7.0), Tag.new(true)])
 	var subscribed: bool = undertaker.subscribers == [tagged]
@@ -187,9 +177,8 @@ func test_kill_exits_with_whole_entity_and_uses_does_not_subscribe() -> bool:
 
 func test_spawning_creates_entities_after_tick() -> bool:
 	var scheduler: Scheduler = Scheduler.new()
-	var tagged: Tagged = Tagged.new()
-	scheduler.open(Tagged, tagged, [])
-	scheduler.open(Emitter, Emitter.new(), [Pos.new(9.0)])
+	var tagged: Tagged = scheduler.open(Tagged, [])
+	scheduler.open(Emitter, [Pos.new(9.0)])
 	var before: int = scheduler.composer.components.count
 	scheduler.update(0.0)
 	var born: int = scheduler.composer.components.count - 1
@@ -197,8 +186,7 @@ func test_spawning_creates_entities_after_tick() -> bool:
 
 func test_killed_ids_are_reused_clean() -> bool:
 	var scheduler: Scheduler = Scheduler.new()
-	var tagged: Tagged = Tagged.new()
-	scheduler.open(Tagged, tagged, [])
+	var tagged: Tagged = scheduler.open(Tagged, [])
 	var first: int = scheduler.composer.spawn([Pos.new(1.0), Tag.new(true)])
 	scheduler.composer.kill(first)
 	var second: int = scheduler.composer.spawn([Pos.new(2.0)])
@@ -207,16 +195,14 @@ func test_killed_ids_are_reused_clean() -> bool:
 func test_open_without_needs_subscribes_nobody() -> bool:
 	var scheduler: Scheduler = Scheduler.new()
 	scheduler.composer.spawn([Pos.new(1.0)])
-	var emitter: Emitter = Emitter.new()
-	scheduler.open(Emitter, emitter, [Pos.new(0.0)])
+	var emitter: Emitter = scheduler.open(Emitter, [Pos.new(0.0)])
 	var other: int = scheduler.composer.spawn([Pos.new(2.0)])
 	scheduler.composer.kill(other)
 	return emitter.subscribers.empty() and emitter.exits == 0
 
 func test_killing_a_target_cuts_links_to_it_first() -> bool:
 	var scheduler: Scheduler = Scheduler.new()
-	var chase: Chase = Chase.new()
-	scheduler.open(Chase, chase, [])
+	var chase: Chase = scheduler.open(Chase, [])
 	var anchor: int = scheduler.composer.spawn([Pos.new(4.0)])
 	var body: int = scheduler.composer.spawn([Pos.new(0.0), Aim.new(anchor)])
 	var bystander: int = scheduler.composer.spawn([Pos.new(1.0)])
@@ -228,8 +214,7 @@ func test_killing_a_target_cuts_links_to_it_first() -> bool:
 func test_tables_double_when_ids_run_out() -> bool:
 	var scheduler: Scheduler = Scheduler.new()
 	scheduler.composer.components.capacity = 2
-	var shift: Shift = Shift.new()
-	scheduler.open(Shift, shift, [Grav.new(1.0)])
+	var shift: Shift = scheduler.open(Shift, [Grav.new(1.0)])
 	var first: int = scheduler.composer.spawn([Pos.new(0.0)])
 	var second: int = scheduler.composer.spawn([Pos.new(10.0)])
 	scheduler.update(0.0)
@@ -237,10 +222,9 @@ func test_tables_double_when_ids_run_out() -> bool:
 
 func test_events_live_exactly_one_tick() -> bool:
 	var scheduler: Scheduler = Scheduler.new()
-	var hearer: Hearer = Hearer.new()
-	scheduler.open(Shooter, Shooter.new(), [Pos.new(0.0)])
-	scheduler.open(Hearer, hearer, [])
-	scheduler.open(Transience, OneTick.new(), [])
+	scheduler.open(Shooter, [Pos.new(0.0)])
+	var hearer: Hearer = scheduler.open(Hearer, [])
+	scheduler.open(OneTick, [])
 	scheduler.update(0.0)
 	var born: bool = hearer.subscribers.size() == 1 and hearer.heard.empty()
 	scheduler.update(0.0)
@@ -260,8 +244,7 @@ func test_double_death_frees_the_id_once() -> bool:
 
 func test_add_present_component_overwrites_without_resubscribe() -> bool:
 	var scheduler: Scheduler = Scheduler.new()
-	var shift: Shift = Shift.new()
-	scheduler.open(Shift, shift, [Grav.new(2.0)])
+	var shift: Shift = scheduler.open(Shift, [Grav.new(2.0)])
 	var body: int = scheduler.composer.spawn([Pos.new(0.0), Pos.new(5.0)])
 	scheduler.update(0.1)
 	return shift.subscribers == [body] and scheduler.composer.components.tables[Pos][body] == 7.0
@@ -270,7 +253,7 @@ func test_metered_scheduler_keeps_behavior_and_counts() -> bool:
 	var plain: Scheduler = Scheduler.new()
 	var metered: MeteredScheduler = MeteredScheduler.new()
 	for scheduler in [plain, metered]:
-		scheduler.open(Shift, Shift.new(), [Grav.new(2.0)])
+		scheduler.open(Shift, [Grav.new(2.0)])
 		scheduler.composer.spawn([Pos.new(0.0)])
 		for i in 3: scheduler.update(0.1)
 	var report: Dictionary = metered.sample()
@@ -285,9 +268,54 @@ class WholeWitness:
 
 func test_enter_sees_the_whole_spawned_entity() -> bool:
 	var scheduler: Scheduler = Scheduler.new()
-	var witness: WholeWitness = WholeWitness.new()
-	scheduler.open(WholeWitness, witness, [])
+	var witness: WholeWitness = scheduler.open(WholeWitness, [])
 	scheduler.composer.spawn([Pos.new(0.0), Grav.new(3.0)])
 	scheduler.composer.requests.spawning.append([Pos.new(1.0), Grav.new(4.0)])
 	scheduler.update(0.1)
 	return witness.seen == [3.0, 4.0]
+
+
+class Inner:
+	extends Cassette
+
+	var grav: Grav = Grav.new(1.0)
+
+	func pipeline(deck: Scheduler) -> void: deck.open(Shift, [grav])
+
+
+class Outer:
+	extends Cassette
+
+	func drivers(deck: Scheduler) -> void:
+		deck.include(Inner)
+		deck.open(Tagged, [])
+
+
+class Twin:
+	extends Cassette
+
+	func pipeline(deck: Scheduler) -> void: deck.include(Inner)
+
+
+func test_include_mounts_once_and_exclude_unmounts() -> bool:
+	var scheduler: Scheduler = Scheduler.new()
+	scheduler.include(Outer)
+	scheduler.include(Twin)
+	var once: bool = scheduler.pipeline.systems.size() == 2
+	var entity: int = scheduler.composer.spawn([Pos.new(0.0)])
+	scheduler.update(0.0)
+	var moved: bool = scheduler.composer.components.table(Pos)[entity] == 1.0
+	scheduler.exclude(Outer)
+	var kept: bool = scheduler.pipeline.systems.size() == 1 and scheduler.pipeline.positions.has(Shift)
+	scheduler.exclude(Twin)
+	return once and moved and kept and scheduler.pipeline.systems.empty() and scheduler.mounted.empty()
+
+func test_find_and_family_and_ambient() -> bool:
+	var root: Node = Node.new()
+	var scheduler: Scheduler = Scheduler.new(root)
+	scheduler.include(Inner)
+	var grav: float = scheduler.find(Grav)
+	scheduler.open(Instancer, [])
+	var placed: bool = scheduler.find(Root) == root and scheduler.pipeline.positions.has(Embodiment)
+	root.free()
+	return grav == 1.0 and placed and scheduler.find(Aim) == null
