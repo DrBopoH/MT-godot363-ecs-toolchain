@@ -12,12 +12,12 @@ class Dispenser:
 	extends Cassette
 
 	func drivers(deck: Scheduler) -> void:
-		deck.open(Periodic, [Interval.new(1.0), Countdown.new(0.0), Template.new(CRATE)])
-		deck.open(Expiry, [])
+		deck.open(MT_Periodic, [MT_Interval.new(1.0), MT_Countdown.new(0.0), MT_Template.new(CRATE)])
+		deck.open(MT_Expiry, [])
 
 	func actuators(deck: Scheduler) -> void:
-		deck.open(Instancer, [])
-		deck.open(DirectTranslator, [])
+		deck.open(MT_Instancer, [])
+		deck.open(MT_DirectTranslator, [])
 
 
 

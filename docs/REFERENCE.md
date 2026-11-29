@@ -1,6 +1,6 @@
 # REFERENCE — справочник MT-godot363-ecs-toolchain
 
-Для того, кто пишет зерно, кассету или систему, и для заморозки имён на шаге 8. По состоянию на v1.7.3 (имена заморожены); путь класса — `source/library/<модуль>/<роль>/<Класс>.gd` (ядро — `source/`, кассеты — `content/cassettes/`).
+Для того, кто пишет зерно, кассету или систему, и для заморозки имён на шаге 8. По состоянию на v1.7.4 (имена заморожены); путь класса — `source/library/<модуль>/<роль>/<Класс>.gd` (ядро — `source/`, кассеты — `content/cassettes/`).
 Устройство и причины — [ARCHITECTURE.md](ARCHITECTURE.md); модули и зависимости — [PROJECT-GRAPH.md](PROJECT-GRAPH.md). Разделы идут по модулям реестра снизу вверх.
 
 Обозначения в таблицах систем: **needs** — подписка, **owns** — данные системы, **uses** — прочие таблицы; роль: P — provider, D — driver, A — actuator; ⏸ — работает на паузе (`always()`).
@@ -59,39 +59,39 @@
 
 | Компонент | value | Смысл |
 |---|---|---|
-| `Interval` | `float` | период, с |
-| `Countdown` | `float` | до следующего срабатывания, с |
+| `MT_Interval` | `float` | период, с |
+| `MT_Countdown` | `float` | до следующего срабатывания, с |
 
 ## blueprint
 
 | Класс | Что делает |
 |---|---|
-| `Blueprint` | ресурс со списком носителей; при обходе (`for c in blueprint`) массивы и словари копируются |
-| `BlueprintLoader` | загрузчик `*.blueprint` (JSON: имя класса → значение); статическая `decode(Компонент, raw)` по типу `value`: `Vector3` из `[x, y, z]`, `int`, `float`, `bool`, ресурс по пути, прочее как есть |
-| `BlueprintSaver` | обратная запись; `Vector3` → массив, ресурс → путь |
+| `MT_Blueprint` | ресурс со списком носителей; при обходе (`for c in blueprint`) массивы и словари копируются |
+| `MT_BlueprintLoader` | загрузчик `*.blueprint` (JSON: имя класса → значение); статическая `decode(Компонент, raw)` по типу `value`: `Vector3` из `[x, y, z]`, `int`, `float`, `bool`, ресурс по пути, прочее как есть |
+| `MT_BlueprintSaver` | обратная запись; `Vector3` → массив, ресурс → путь |
 
 | Компонент | value | Смысл |
 |---|---|---|
-| `Template` | `Array` компонентов | шаблон сущности; `Template.instance(компоненты)` даёт копию со свежими массивами и словарями |
+| `MT_Template` | `Array` компонентов | шаблон сущности; `MT_Template.instance(компоненты)` даёт копию со свежими массивами и словарями |
 
 ## journal
 
 | Компонент | value | Смысл |
 |---|---|---|
-| `Note` | `[уровень, текст]` | заметка; уровни `Note.INFO`, `WARN`, `ERROR`; `Journal.entry(уровень, текст)` даёт `[Note, Transient]` |
-| `Journal` | `[[мс, уровень, текст]]` | последние 256 записей |
-| `JournalFile` | `String` | путь файла журнала |
+| `MT_Note` | `[уровень, текст]` | заметка; уровни `MT_Note.INFO`, `WARN`, `ERROR`; `MT_Journal.entry(уровень, текст)` даёт `[MT_Note, Transient]` |
+| `MT_Journal` | `[[мс, уровень, текст]]` | последние 256 записей |
+| `MT_JournalFile` | `String` | путь файла журнала |
 
 | Семейство / реализация | Роль | needs | owns | uses | Поведение |
 |---|---|---|---|---|---|
-| `Transcription` / `FileJournal` | A | `Note` | `Journal`, `JournalFile` | — | запись в кольцо и строкой в файл (`мс УРОВЕНЬ текст`) |
-| `Echo` / `PrintNotes` | A | `Note` | — | — | печать в терминал (`мс текст`) |
+| `MT_Transcription` / `MT_FileJournal` | A | `MT_Note` | `MT_Journal`, `MT_JournalFile` | — | запись в кольцо и строкой в файл (`мс УРОВЕНЬ текст`) |
+| `MT_Echo` / `MT_PrintNotes` | A | `MT_Note` | — | — | печать в терминал (`мс текст`) |
 
 ## input
 
 ### IntentInputs (адаптер)
 
-`IntentInputs.new(приёмник | [приёмники], намерения: {имя: номер}, defaults: Blueprint, overrides: путь, channel = 0)`
+`MT_IntentInputs.new(приёмник | [приёмники], намерения: {имя: номер}, defaults: MT_Blueprint, overrides: путь, channel = 0)`
 
 | Член | Что делает |
 |---|---|
@@ -100,78 +100,78 @@
 | `screen` | размер видимой области для зон (задаёт зерно) |
 | `TOUCH_MOUSE` | `-1`: устройство эмулированной мыши; вне зоны `point` пропускается |
 
-Привязки — `Bindings` из blueprint, пользовательский слой поверх по пути `overrides`. Клавиши — по `OS.find_scancode_from_string`, мышь — `Mouse_L`, `Mouse_R`, `Mouse_M`, `Wheel_Up`, `Wheel_Down`, `Motion`. Зоны (`Zones`): `{kind, rect: [x0, y0, x1, y1] в долях экрана, intents}`; виды — `button` (нажатие на время касания), `stick` (4 намерения по отклонению, мёртвая зона 0.3, радиус 0.1 короткой стороны), `drag` (смещение как ось), `point` (только пропуск эмулированной мыши).
+Привязки — `MT_Bindings` из blueprint, пользовательский слой поверх по пути `overrides`. Клавиши — по `OS.find_scancode_from_string`, мышь — `Mouse_L`, `Mouse_R`, `Mouse_M`, `Wheel_Up`, `Wheel_Down`, `Motion`. Зоны (`MT_Zones`): `{kind, rect: [x0, y0, x1, y1] в долях экрана, intents}`; виды — `button` (нажатие на время касания), `stick` (4 намерения по отклонению, мёртвая зона 0.3, радиус 0.1 короткой стороны), `drag` (смещение как ось), `point` (только пропуск эмулированной мыши).
 
 ### Компоненты
 
 | Компонент | value | Смысл |
 |---|---|---|
-| `Controlled` | `int` | канал ввода сущности (на сервере — номер пира) |
-| `Held`, `Pressed`, `Released` | `int` | биты намерений: удерживается / нажато в этом тике / отпущено в этом тике |
-| `Axes` | `Dictionary` | намерение → значение оси за тик (сумма) |
-| `Trigger` | `int` | номер намерения, которым пользуется система |
-| `Bindings` | `Dictionary` | имя намерения → список клавиш |
-| `Zones` | `Array` | зоны касания |
-| `Durations` | `Dictionary` | намерение → секунд удержания |
-| `Clicked`, `Sustained` | `int` | биты: короткий клик в этом тике / удержание дольше порога |
-| `Mask` | `int` | биты намерений, которые различает `Resolver` |
-| `Threshold` | `float` | порог удержания, с |
-| `Direction` | `Vector3` | направление из намерений (−1…1 по осям) |
-| `Directions` | `Array` | 6 номеров: right, left, up, down, forward, back |
-| `Intents` | `Array` | номера намерений, которыми пользуется система (у `ScrollStep`: ближе, дальше) |
-| `Increments` | `int` | шагов за тик: +1, −1 или 0 |
+| `MT_Controlled` | `int` | канал ввода сущности (на сервере — номер пира) |
+| `MT_Held`, `MT_Pressed`, `MT_Released` | `int` | биты намерений: удерживается / нажато в этом тике / отпущено в этом тике |
+| `MT_Axes` | `Dictionary` | намерение → значение оси за тик (сумма) |
+| `MT_Trigger` | `int` | номер намерения, которым пользуется система |
+| `MT_Bindings` | `Dictionary` | имя намерения → список клавиш |
+| `MT_Zones` | `Array` | зоны касания |
+| `MT_Durations` | `Dictionary` | намерение → секунд удержания |
+| `MT_Clicked`, `MT_Sustained` | `int` | биты: короткий клик в этом тике / удержание дольше порога |
+| `MT_Mask` | `int` | биты намерений, которые различает `MT_Resolver` |
+| `MT_Threshold` | `float` | порог удержания, с |
+| `MT_Direction` | `Vector3` | направление из намерений (−1…1 по осям) |
+| `MT_Directions` | `Array` | 6 номеров: right, left, up, down, forward, back |
+| `MT_Intents` | `Array` | номера намерений, которыми пользуется система (у `MT_ScrollStep`: ближе, дальше) |
+| `MT_Increments` | `int` | шагов за тик: +1, −1 или 0 |
 
 ### Системы
 
 | Семейство / реализация | Роль | needs | owns | uses | Поведение |
 |---|---|---|---|---|---|
-| `Intention` / `Latch` | P | `Controlled`, `Held`, `Pressed`, `Released`, `Axes` | — | — | раскладывает `Requests.inputs` по каналу; отпускание в тике нажатия переносит на следующий тик |
-| `Resolution` / `Resolver` | D | `Held`, `Released`, `Durations`, `Clicked`, `Sustained` | `Mask`, `Threshold` | — | клик против удержания по порогу |
-| `Conversion` / `DirectionFromIntents` | D | `Held`, `Direction` | `Directions` | — | биты → `Direction` |
-| `Increment` / `ScrollStep` | D | `Pressed`, `Increments` | `Intents` | — | нажатие второго намерения → +1, первого → −1 (колесо мыши, кнопки зума) |
+| `MT_Intention` / `MT_Latch` | P | `MT_Controlled`, `MT_Held`, `MT_Pressed`, `MT_Released`, `MT_Axes` | — | — | раскладывает `Requests.inputs` по каналу; отпускание в тике нажатия переносит на следующий тик |
+| `MT_Resolution` / `MT_Resolver` | D | `MT_Held`, `MT_Released`, `MT_Durations`, `MT_Clicked`, `MT_Sustained` | `MT_Mask`, `MT_Threshold` | — | клик против удержания по порогу |
+| `MT_Conversion` / `MT_DirectionFromIntents` | D | `MT_Held`, `MT_Direction` | `MT_Directions` | — | биты → `MT_Direction` |
+| `MT_Increment` / `MT_ScrollStep` | D | `MT_Pressed`, `MT_Increments` | `MT_Intents` | — | нажатие второго намерения → +1, первого → −1 (колесо мыши, кнопки зума) |
 
 ## motion
 
 | Компонент | value | Смысл |
 |---|---|---|
-| `Position` | `Vector3` | положение |
-| `Velocity` | `Vector3` | скорость, м/с |
-| `Orientation` | `Vector3` | углы Эйлера, рад |
-| `Speed` | `float` | модуль скорости, м/с |
-| `Sensitivity` | `float` | рад на единицу оси |
-| `PitchLimits` | `Vector2` | пределы наклона, градусы |
-| `Orbit` | `Vector3` | центр орбиты |
-| `Target` | `int` (ссылка) | сущность, за которой следовать |
-| `Offset` | `Vector3` | смещение от цели; у `RaycastClamp` — отступ от препятствия в осях луча (x вправо, y вверх, z к цели) |
-| `Distance` | `float` | длина рычага: `OrbitLever` берёт направление из `Offset`, длину — отсюда |
+| `MT_Position` | `Vector3` | положение |
+| `MT_Velocity` | `Vector3` | скорость, м/с |
+| `MT_Orientation` | `Vector3` | углы Эйлера, рад |
+| `MT_Speed` | `float` | модуль скорости, м/с |
+| `MT_Sensitivity` | `float` | рад на единицу оси |
+| `MT_PitchLimits` | `Vector2` | пределы наклона, градусы |
+| `MT_Orbit` | `Vector3` | центр орбиты |
+| `MT_Target` | `int` (ссылка) | сущность, за которой следовать |
+| `MT_Offset` | `Vector3` | смещение от цели; у `MT_RaycastClamp` — отступ от препятствия в осях луча (x вправо, y вверх, z к цели) |
+| `MT_Distance` | `float` | длина рычага: `MT_OrbitLever` берёт направление из `MT_Offset`, длину — отсюда |
 
 | Семейство / реализация | Роль | needs | owns | uses | Поведение |
 |---|---|---|---|---|---|
-| `Thrust` / `DirectThrust` | D | `Direction`, `Speed`, `Velocity` | — | `Orientation` | скорость = направление·скорость в мировых осях |
-| `Thrust` / `LocalThrust` | D | то же | — | `Orientation` | то же в осях сущности по горизонтали |
-| `Movement` / `LinearMovement` | D | `Position`, `Velocity` | — | — | `Position += Velocity·dt` |
-| `Look` / `RelativeEuler` | D | `Axes`, `Orientation` | `Trigger`, `Sensitivity`, `PitchLimits` | — | поворот по оси `Trigger`, наклон в пределах |
-| `Revolution` / `CircleOrbit` | D | `Orbit`, `Speed`, `Position`, `Orientation` | — | — | движение по кругу вокруг центра лицом к нему |
-| `Attachment` / `AnchorFollow` | D | `Position`, `Target`, `Offset` | — | `Orientation`, `Distance` | положение = цель + смещение |
-| `Attachment` / `OrbitLever` | D | то же | — | `Orientation`, `Distance` | положение = цель + смещение в осях цели (длина — `Distance`, если есть), поворот = поворот цели |
-| `Occlusion` / `RaycastClamp` | D | `Position`, `Target` | `Offset` | `Proxy` | луч от цели к себе в мире физики узла цели (тело цели исключено); при ударе — точка удара + отступ |
+| `MT_Thrust` / `MT_DirectThrust` | D | `MT_Direction`, `MT_Speed`, `MT_Velocity` | — | `MT_Orientation` | скорость = направление·скорость в мировых осях |
+| `MT_Thrust` / `MT_LocalThrust` | D | то же | — | `MT_Orientation` | то же в осях сущности по горизонтали |
+| `MT_Movement` / `MT_LinearMovement` | D | `MT_Position`, `MT_Velocity` | — | — | `MT_Position += MT_Velocity·dt` |
+| `MT_Look` / `MT_RelativeEuler` | D | `MT_Axes`, `MT_Orientation` | `MT_Trigger`, `MT_Sensitivity`, `MT_PitchLimits` | — | поворот по оси `MT_Trigger`, наклон в пределах |
+| `MT_Revolution` / `MT_CircleOrbit` | D | `MT_Orbit`, `MT_Speed`, `MT_Position`, `MT_Orientation` | — | — | движение по кругу вокруг центра лицом к нему |
+| `MT_Attachment` / `MT_AnchorFollow` | D | `MT_Position`, `MT_Target`, `MT_Offset` | — | `MT_Orientation`, `MT_Distance` | положение = цель + смещение |
+| `MT_Attachment` / `MT_OrbitLever` | D | то же | — | `MT_Orientation`, `MT_Distance` | положение = цель + смещение в осях цели (длина — `MT_Distance`, если есть), поворот = поворот цели |
+| `MT_Occlusion` / `MT_RaycastClamp` | D | `MT_Position`, `MT_Target` | `MT_Offset` | `Proxy` | луч от цели к себе в мире физики узла цели (тело цели исключено); при ударе — точка удара + отступ |
 
 ## measure
 
 | Компонент | value | Смысл |
 |---|---|---|
-| `Bounds` | `Vector2` | пределы значения: мин, макс |
-| `Step` | `float` | шаг кривой |
-| `Subject` | `GDScript` | компонент-скаляр, который двигает система |
+| `MT_Range` | `Vector2` | пределы значения: мин, макс |
+| `MT_Step` | `float` | шаг кривой |
+| `MT_Subject` | `GDScript` | компонент-скаляр, который двигает система |
 
 | Семейство / реализация | Роль | needs | owns | uses | Поведение |
 |---|---|---|---|---|---|
-| `Gradation` / `LinearStep` | D | `Increments`, `Bounds`, компонент из `Subject` | `Step`, `Subject` | — | `v + n·step` |
-| `Gradation` / `NormalStep` | D | то же | то же | — | `v + n·step·(макс − мин)`: шаг — доля диапазона |
-| `Gradation` / `ExponentialStep` | D | то же | то же | — | `v·e^(n·step)`: равные отношения, мельче у минимума |
-| `Gradation` / `LogarithmicStep` | D | то же | то же | — | `макс − (макс − v)·e^(−n·step)`: мельче у максимума |
+| `MT_Gradation` / `MT_LinearStep` | D | `MT_Increments`, `MT_Range`, компонент из `MT_Subject` | `MT_Step`, `MT_Subject` | — | `v + n·step` |
+| `MT_Gradation` / `MT_NormalStep` | D | то же | то же | — | `v + n·step·(макс − мин)`: шаг — доля диапазона |
+| `MT_Gradation` / `MT_ExponentialStep` | D | то же | то же | — | `v·e^(n·step)`: равные отношения, мельче у минимума |
+| `MT_Gradation` / `MT_LogarithmicStep` | D | то же | то же | — | `макс − (макс − v)·e^(−n·step)`: мельче у максимума |
 
-Результат всегда в пределах `Bounds`; при `Increments` = 0 значение не трогается. `advance(v, шаги, пределы)` — кривая реализации, её можно звать и без пайплайна.
+Результат всегда в пределах `MT_Range`; при `MT_Increments` = 0 значение не трогается. `advance(v, шаги, пределы)` — кривая реализации, её можно звать и без пайплайна.
 
 ## Консоль
 
@@ -179,30 +179,30 @@
 
 ### ConsolePort (адаптер)
 
-`ConsolePort.new(wire: Array, port: int, address = "127.0.0.1")`; `pump()` каждый тик до `update`; `close()`. Клиенту при входе — `connected as N, type help`. Подключение: `nc 127.0.0.1 19778` (`rlwrap nc …` — история и стрелки).
+`MT_ConsolePort.new(wire: Array, port: int, address = "127.0.0.1")`; `pump()` каждый тик до `update`; `close()`. Клиенту при входе — `connected as N, type help`. Подключение: `nc 127.0.0.1 19778` (`rlwrap nc …` — история и стрелки).
 
 ### Компоненты
 
 | Компонент | value | Смысл |
 |---|---|---|
-| `ConsoleWire` | `[INBOX, OUTBOX, CLIENTS, LOGS]` | провод: входящие `[клиент, строка]`, исходящие `[клиент \| EVERYONE, текст \| null]`, подключённые, клиенты журнала → уровень |
-| `Command` | `[клиент, имя, [слова], строка]` | событие команды |
-| `Usage` | `[[имя, синтаксис, описание]]` | команды обработчика |
-| `Deck` | `WeakRef` на `Scheduler` | доступ обработчика к оркестратору |
+| `MT_ConsoleWire` | `[INBOX, OUTBOX, CLIENTS, LOGS]` | провод: входящие `[клиент, строка]`, исходящие `[клиент \| EVERYONE, текст \| null]`, подключённые, клиенты журнала → уровень |
+| `MT_Command` | `[клиент, имя, [слова], строка]` | событие команды |
+| `MT_Usage` | `[[имя, синтаксис, описание]]` | команды обработчика |
+| `MT_Deck` | `WeakRef` на `Scheduler` | доступ обработчика к оркестратору |
 
-Статические функции `ConsoleWire`: `fill`, `reply(wire, клиент, текст)`, `handles(usage, имя)`, `after(слова, с)`, `text(слова, с)`, `resolve(имя \| res://путь) -> GDScript`, `title(скрипт) -> имя`, `decode(Компонент, текст)` (JSON, иначе строка, затем `BlueprintLoader.decode`), `values(["Компонент=значение"])`.
+Статические функции `MT_ConsoleWire`: `fill`, `reply(wire, клиент, текст)`, `handles(usage, имя)`, `after(слова, с)`, `text(слова, с)`, `resolve(имя \| res://путь) -> GDScript`, `title(скрипт) -> имя`, `decode(Компонент, текст)` (JSON, иначе строка, затем `MT_BlueprintLoader.decode`), `values(["Компонент=значение"])`.
 
 ### Системы
 
 | Семейство / реализация | Роль | needs | owns | uses | Поведение |
 |---|---|---|---|---|---|
-| `Interpretation` / `ConsoleCommands` | P ⏸ | — | `ConsoleWire` | — | строки → `[Command, Transient]` |
-| `ConsoleSession` | D | `Command` | `ConsoleWire`, `Usage` | `Journal` | `help`, `who`, `quit`, `log`, `tail` |
-| `ConsolePipeline` | D | `Command` | `ConsoleWire`, `Usage`, `Deck` | — | `systems`, `cassettes`, `count`, `query`, `inspect`, `find` |
-| `ConsoleDebug` | D | `Command` | `ConsoleWire`, `Usage`, `Deck` | — | команды отладки |
-| `ConsoleLog` | A | `Note` | `ConsoleWire` | — | заметки клиентам из `LOGS` от их уровня |
+| `MT_Interpretation` / `MT_ConsoleCommands` | P ⏸ | — | `MT_ConsoleWire` | — | строки → `[MT_Command, Transient]` |
+| `MT_ConsoleSession` | D | `MT_Command` | `MT_ConsoleWire`, `MT_Usage` | `MT_Journal` | `help`, `who`, `quit`, `log`, `tail` |
+| `MT_ConsolePipeline` | D | `MT_Command` | `MT_ConsoleWire`, `MT_Usage`, `MT_Deck` | — | `systems`, `cassettes`, `count`, `query`, `inspect`, `find` |
+| `MT_ConsoleDebug` | D | `MT_Command` | `MT_ConsoleWire`, `MT_Usage`, `MT_Deck` | — | команды отладки |
+| `MT_ConsoleLog` | A | `MT_Note` | `MT_ConsoleWire` | — | заметки клиентам из `LOGS` от их уровня |
 
-Обработчики отвечают в `enter`, который зовёт `flush`; `flush` идёт и на паузе, а `ConsoleCommands` помечен ⏸ — поэтому консоль отвечает на паузе.
+Обработчики отвечают в `enter`, который зовёт `flush`; `flush` идёт и на паузе, а `MT_ConsoleCommands` помечен ⏸ — поэтому консоль отвечает на паузе.
 
 ### Кассеты
 
@@ -210,10 +210,10 @@
 
 | Кассета | Открывает |
 |---|---|
-| `Console` | `ConsoleCommands`, `ConsoleSession`, `ConsolePipeline`, `ConsoleLog` и свой `ConsoleWire` |
-| `Debug` | `Console` и `ConsoleDebug` |
-| `NetConsole` | `Console` и `ConsoleNet` |
-| `ChaseCamera` | `ScrollStep` (намерения `closer`, `farther`), `ExponentialStep` (шаг 0.15, `Subject` = `Distance`), `OrbitLever`, `RaycastClamp` (отступ `(0, 0.2, 0.3)`) — блок `drivers`; ставить после ввода и движения цели, до записи в узлы |
+| `MT_Console` | `MT_ConsoleCommands`, `MT_ConsoleSession`, `MT_ConsolePipeline`, `MT_ConsoleLog` и свой `MT_ConsoleWire` |
+| `MT_Debug` | `MT_Console` и `MT_ConsoleDebug` |
+| `MT_NetConsole` | `MT_Console` и `MT_ConsoleNet` |
+| `MT_ChaseCamera` | `MT_ScrollStep` (намерения `closer`, `farther`), `MT_ExponentialStep` (шаг 0.15, `MT_Subject` = `MT_Distance`), `MT_OrbitLever`, `MT_RaycastClamp` (отступ `(0, 0.2, 0.3)`) — блок `drivers`; ставить после ввода и движения цели, до записи в узлы |
 
 ### Команды
 
@@ -248,161 +248,161 @@
 
 | Компонент | value | Смысл |
 |---|---|---|
-| `Lifetime` | `float` | сколько ещё жить, с |
-| `Reload` | `float` | до готовности оружия, с |
+| `MT_Lifetime` | `float` | сколько ещё жить, с |
+| `MT_Reload` | `float` | до готовности оружия, с |
 
 | Семейство / реализация | Роль | needs | owns | uses | Поведение |
 |---|---|---|---|---|---|
-| `Decay` / `Expiry` | D | `Lifetime` | — | — | убивает по истечении |
-| `Emission` / `Periodic` | D | — | `Interval`, `Countdown`, `Template` | — | сущность из шаблона раз в период |
-| `Launch` / `HeldLauncher` | D | `Held`, `Position`, `Orientation`, `Reload` | `Trigger`, `Interval`, `Template`, `Speed` | — | пока удержано `Trigger` и перезарядка прошла — снаряд из шаблона вперёд со скоростью |
+| `MT_Decay` / `MT_Expiry` | D | `MT_Lifetime` | — | — | убивает по истечении |
+| `MT_Emission` / `MT_Periodic` | D | — | `MT_Interval`, `MT_Countdown`, `MT_Template` | — | сущность из шаблона раз в период |
+| `MT_Launch` / `MT_HeldLauncher` | D | `MT_Held`, `MT_Position`, `MT_Orientation`, `MT_Reload` | `MT_Trigger`, `MT_Interval`, `MT_Template`, `MT_Speed` | — | пока удержано `MT_Trigger` и перезарядка прошла — снаряд из шаблона вперёд со скоростью |
 
 ## render
 
 | Компонент | value | Смысл |
 |---|---|---|
-| `Scene` | `PackedScene` | из чего создать узел |
-| `Pose` | `Transform` | поза (для тел физики) |
+| `MT_Scene` | `PackedScene` | из чего создать узел |
+| `MT_Pose` | `Transform` | поза (для тел физики) |
 
 | Семейство / реализация | Роль | needs | owns | uses | Поведение |
 |---|---|---|---|---|---|
-| `Perception` / `PoseReader` | P | `Proxy`, `Pose` | — | — | поза узла → `Pose`; на входе ставит узел в `Pose` |
-| `Embodiment` / `Instancer` | A | `Scene` | `Root` | `Proxy` | экземпляр сцены под `Root` → `Proxy`; на выходе `queue_free` |
-| `Placement` / `PoseWriter` | A | `Pose`, `Proxy` | — | — | `Pose` → узел |
-| `Displacement` / `DirectTranslator` | A | `Position`, `Proxy` | — | — | `Position` → `translation` |
-| `Rotation` / `DirectRotator` | A | `Orientation`, `Proxy` | — | — | `Orientation` → `rotation` |
+| `MT_Perception` / `MT_PoseReader` | P | `Proxy`, `MT_Pose` | — | — | поза узла → `MT_Pose`; на входе ставит узел в `MT_Pose` |
+| `MT_Embodiment` / `MT_Instancer` | A | `MT_Scene` | `Root` | `Proxy` | экземпляр сцены под `Root` → `Proxy`; на выходе `queue_free` |
+| `MT_Placement` / `MT_PoseWriter` | A | `MT_Pose`, `Proxy` | — | — | `MT_Pose` → узел |
+| `MT_Translation` / `MT_DirectTranslator` | A | `MT_Position`, `Proxy` | — | — | `MT_Position` → `translation` |
+| `MT_Rotation` / `MT_DirectRotator` | A | `MT_Orientation`, `Proxy` | — | — | `MT_Orientation` → `rotation` |
 
 ## net
 
 ### Провод и протокол
 
-`NetWire.value` = `[INBOX, OUTBOX, CLOCK, EVENTS, ACKS]`: входящие пачки сообщений, исходящие пакеты `[цель, надёжно, [сообщения]]`, номер `SEQ` гостя, события `[вид, пир, данные]`, подтверждения пир → `SEQ`. `HOST = 1`, `EVERYONE = 0`. Статические: `fill`, `message(wire, цель, данные)`, `close(wire, цель, причина)`.
+`MT_NetWire.value` = `[INBOX, OUTBOX, CLOCK, EVENTS, ACKS]`: входящие пачки сообщений, исходящие пакеты `[цель, надёжно, [сообщения]]`, номер `SEQ` гостя, события `[вид, пир, данные]`, подтверждения пир → `SEQ`. `HOST = 1`, `EVERYONE = 0`. Статические: `fill`, `message(wire, цель, данные)`, `close(wire, цель, причина)`.
 
 | Сообщение | Поля | Кто шлёт |
 |---|---|---|
 | `TICKET` | `[TICKET, билет]` | гость, первым |
-| `JOIN` | `[JOIN, пир]` во INBOX хоста | `NetHost` после билета (рассылка мира) |
-| `APPEAR` | `[APPEAR, net, [[слот, значение]], тик]` | `NetSnapshotSend`, надёжно |
-| `STATE` | `[STATE, net, [[слот, значение]], тик]` | `NetSnapshotSend`, ненадёжно, по 8 |
-| `VANISH` | `[VANISH, net]` | `NetSnapshotSend`, надёжно |
-| `TICK` | `[TICK, тик]` | `NetSnapshotSend`, каждый тик |
+| `JOIN` | `[JOIN, пир]` во INBOX хоста | `MT_NetHost` после билета (рассылка мира) |
+| `APPEAR` | `[APPEAR, net, [[слот, значение]], тик]` | `MT_NetSnapshotSend`, надёжно |
+| `STATE` | `[STATE, net, [[слот, значение]], тик]` | `MT_NetSnapshotSend`, ненадёжно, по 8 |
+| `VANISH` | `[VANISH, net]` | `MT_NetSnapshotSend`, надёжно |
+| `TICK` | `[TICK, тик]` | `MT_NetSnapshotSend`, каждый тик |
 | `SEQ`, `INPUT` | `[SEQ, n]`, `[INPUT, намерение, значение]` | гость, пачкой за тик |
 | `PING`, `PONG` | `[PING, мкс]` | гость раз в секунду, хост отвечает |
 | `MESSAGE` | `[MESSAGE, данные]` | обе стороны: данные проекта |
 | `CLOSE` | `[CLOSE, причина]` | хост: закрыть гостя |
 | `LEAVE` | `[LEAVE, пир, причина]` в EVENTS | адаптеры: пир ушёл |
 
-Слот — индекс компонента в `NetFields`; значение ссылки (`Link`) идёт как `net`-номер цели.
+Слот — индекс компонента в `MT_NetFields`; значение ссылки (`Link`) идёт как `net`-номер цели.
 
 ### Адаптеры
 
 | Адаптер | Члены |
 |---|---|
-| `NetLink.new(peer, end)` | `pump()` — опрос пира, входящее в `end.received`, `end.commit()`, отправка OUTBOX; `sample()` — байты и пакеты за окно |
-| `NetHost.new(приёмник, wire, ticket)` | `joined`, `left`, `received`, `step()` (одна группа ввода за тик на пира), `send(пир, данные)`, `close(причина)`, `targets`; сигнал `refused(peer)`; `players`, `acks` |
-| `NetGuest.new(wire, билет)` | `input` (приёмник для `IntentInputs`), `send(данные)`, `commit()` (SEQ-пачка, пинг, проверка тишины), `silence()`, `limit` (3000 мс), `rtts`; сигналы `refused`, `departed(peer, reason)` — один раз, причины `""`, `silent`, текст `CLOSE` |
-| `NetTicket` | `verify(билет) -> игрок`: пустой → `guest` |
-| `HMACTicket.new(секрет, матч)` | `<base64 JSON>.<base64 HMAC-SHA256>`, JSON `{"v":1,"match","player","exp"}` |
+| `MT_NetLink.new(peer, end)` | `pump()` — опрос пира, входящее в `end.received`, `end.commit()`, отправка OUTBOX; `sample()` — байты и пакеты за окно |
+| `MT_NetHost.new(приёмник, wire, ticket)` | `joined`, `left`, `received`, `step()` (одна группа ввода за тик на пира), `send(пир, данные)`, `close(причина)`, `targets`; сигнал `refused(peer)`; `players`, `acks` |
+| `MT_NetGuest.new(wire, билет)` | `input` (приёмник для `MT_IntentInputs`), `send(данные)`, `commit()` (SEQ-пачка, пинг, проверка тишины), `silence()`, `limit` (3000 мс), `rtts`; сигналы `refused`, `departed(peer, reason)` — один раз, причины `""`, `silent`, текст `CLOSE` |
+| `MT_NetTicket` | `verify(билет) -> игрок`: пустой → `guest` |
+| `MT_HMACTicket.new(секрет, матч)` | `<base64 JSON>.<base64 HMAC-SHA256>`, JSON `{"v":1,"match","player","exp"}` |
 
 ### Компоненты
 
 | Компонент | value | Смысл |
 |---|---|---|
-| `NetWire` | `Array` | провод |
-| `NetId` | `int` | сетевой номер; метка «реплицировать» |
-| `NetFields` | `Array` классов | что реплицируется и в каком слоте |
-| `NetIssued` | `int` | следующий сетевой номер |
-| `NetIndex` | `Dictionary` | net → сущность (клиент) |
-| `NetClock` | `[тик хоста, тик показа]` | часы клиента |
-| `NetDelay` | `int` | отставание показа, тиков (2) |
-| `NetHistory` | `Dictionary` | слот → `[[тик, значение(, true)]]` до 16 |
-| `NetTrail` | `Dictionary` | SEQ → `[положение, ориентация]`; `-1` → последний сверенный тик |
-| `Acked` | `int` | последний применённый SEQ |
-| `Predicted` | `bool` | своя предсказываемая сущность |
-| `Corrections` | `Array` | длины сдвигов сверки (для замера) |
-| `NetJoined` | `[пир, игрок]` | событие входа |
-| `NetLeft` | `[пир, причина]` | событие выхода |
-| `NetMessage` | `[пир, данные]` | событие сообщения |
+| `MT_NetWire` | `Array` | провод |
+| `MT_NetId` | `int` | сетевой номер; метка «реплицировать» |
+| `MT_NetFields` | `Array` классов | что реплицируется и в каком слоте |
+| `MT_NetIssued` | `int` | следующий сетевой номер |
+| `MT_NetIndex` | `Dictionary` | net → сущность (клиент) |
+| `MT_NetClock` | `[тик хоста, тик показа]` | часы клиента |
+| `MT_NetDelay` | `int` | отставание показа, тиков (2) |
+| `MT_NetHistory` | `Dictionary` | слот → `[[тик, значение(, true)]]` до 16 |
+| `MT_NetTrail` | `Dictionary` | SEQ → `[положение, ориентация]`; `-1` → последний сверенный тик |
+| `MT_Acked` | `int` | последний применённый SEQ |
+| `MT_Predicted` | `bool` | своя предсказываемая сущность |
+| `MT_Corrections` | `Array` | длины сдвигов сверки (для замера) |
+| `MT_NetJoined` | `[пир, игрок]` | событие входа |
+| `MT_NetLeft` | `[пир, причина]` | событие выхода |
+| `MT_NetMessage` | `[пир, данные]` | событие сообщения |
 
 ### Системы
 
 | Семейство / реализация | Роль | needs | owns | uses | Поведение |
 |---|---|---|---|---|---|
-| `NetReception` / `NetSnapshotReceive` | P | `NetId` | `NetWire`, `NetIndex`, `NetFields`, `NetClock` | поля + `NetHistory` | снимки → копии и история; ссылки на ещё не пришедших — на следующий тик |
-| `NetDispatch` / `NetTransientEvents` | P | — | `NetWire` | — | EVENTS → `NetJoined`/`NetLeft`/`NetMessage` + `Transient` |
-| `Acknowledgement` / `NetAcks` | D | `Controlled`, `Acked` | `NetWire` | — | ACKS → `Acked` по каналу |
-| `Interpolation` / `NetInterpolate` | D | `NetHistory` | `NetClock`, `NetDelay`, `NetFields` | поля + `Predicted` | показ на `NetDelay` позади; после последнего снимка — одно значение и передача движению |
-| `Reconciliation` / `NetReconcile` | D | `Predicted`, `NetHistory`, `NetTrail`, `Position` | `NetWire`, `NetFields`, `Corrections` | `Acked`, `Orientation` | сверка своей сущности на подтверждённом SEQ |
-| `NetTransmission` / `NetSnapshotSend` | A | `NetId` | `NetWire`, `NetIssued`, `NetFields` | поля | APPEAR/STATE/VANISH/TICK; новому пиру — весь мир |
+| `MT_NetReception` / `MT_NetSnapshotReceive` | P | `MT_NetId` | `MT_NetWire`, `MT_NetIndex`, `MT_NetFields`, `MT_NetClock` | поля + `MT_NetHistory` | снимки → копии и история; ссылки на ещё не пришедших — на следующий тик |
+| `MT_NetDispatch` / `MT_NetTransientEvents` | P | — | `MT_NetWire` | — | EVENTS → `MT_NetJoined`/`MT_NetLeft`/`MT_NetMessage` + `Transient` |
+| `MT_Acknowledgement` / `MT_NetAcks` | D | `MT_Controlled`, `MT_Acked` | `MT_NetWire` | — | ACKS → `MT_Acked` по каналу |
+| `MT_Interpolation` / `MT_NetInterpolate` | D | `MT_NetHistory` | `MT_NetClock`, `MT_NetDelay`, `MT_NetFields` | поля + `MT_Predicted` | показ на `MT_NetDelay` позади; после последнего снимка — одно значение и передача движению |
+| `MT_Reconciliation` / `MT_NetReconcile` | D | `MT_Predicted`, `MT_NetHistory`, `MT_NetTrail`, `MT_Position` | `MT_NetWire`, `MT_NetFields`, `MT_Corrections` | `MT_Acked`, `MT_Orientation` | сверка своей сущности на подтверждённом SEQ |
+| `MT_NetTransmission` / `MT_NetSnapshotSend` | A | `MT_NetId` | `MT_NetWire`, `MT_NetIssued`, `MT_NetFields` | поля | APPEAR/STATE/VANISH/TICK; новому пиру — весь мир |
 
-Константы `NetSnapshotSend`: `CHUNK` 8, `REFRESH` 60, `EPSILON` 0.01. Статические `NetInterpolate`: `smooth(значение)`, `at(записи, момент)`, `reckon(положения, скорости, момент, шаг)`, `blend(a, b, вес)`.
+Константы `MT_NetSnapshotSend`: `CHUNK` 8, `REFRESH` 60, `EPSILON` 0.01. Статические `MT_NetInterpolate`: `smooth(значение)`, `at(записи, момент)`, `reckon(положения, скорости, момент, шаг)`, `blend(a, b, вес)`.
 
 ## pilot
 
 | Компонент | value | Смысл |
 |---|---|---|
-| `Moves` | `Array` | четыре номера намерений: основной ход, два поворота, дополнительное |
-| `Rng` | `RandomNumberGenerator` | случайность пилота (семя задаёт кассета) |
+| `MT_Moves` | `Array` | четыре номера намерений: основной ход, два поворота, дополнительное |
+| `MT_Rng` | `RandomNumberGenerator` | случайность пилота (семя задаёт кассета) |
 
 | Семейство / реализация | Роль | needs | owns | uses | Поведение |
 |---|---|---|---|---|---|
-| `Autopilot` / `WanderPilot` | D | `Controlled`, `Held`, `Countdown` | `Moves`, `Interval`, `Rng` | — | раз в 0.5–1.5 интервала отпускает удержанные ходы и жмёт случайный набор (ход 70 %, поворот 50 %, дополнительное 30 %) через `Requests.inputs` |
+| `MT_Autopilot` / `MT_WanderPilot` | D | `MT_Controlled`, `MT_Held`, `MT_Countdown` | `MT_Moves`, `MT_Interval`, `MT_Rng` | — | раз в 0.5–1.5 интервала отпускает удержанные ходы и жмёт случайный набор (ход 70 %, поворот 50 %, дополнительное 30 %) через `Requests.inputs` |
 
 ## grab
 
 | Компонент | value | Смысл |
 |---|---|---|
-| `Eye` | `bool` | камера, из которой берут луч |
-| `Grabber` | `int` (ссылка) | кто держит (камера) |
-| `Grabbed` | `int` (ссылка) | что держит (тело) |
-| `Grip` | `Vector3` | точка хвата в осях тела |
-| `Reach` | `float` | дальность хвата |
-| `Strength` | `float` | жёсткость пружины на единицу массы |
+| `MT_Eye` | `bool` | камера, из которой берут луч |
+| `MT_Grabber` | `int` (ссылка) | кто держит (камера) |
+| `MT_Grabbed` | `int` (ссылка) | что держит (тело) |
+| `MT_Grip` | `Vector3` | точка хвата в осях тела |
+| `MT_Reach` | `float` | дальность хвата |
+| `MT_Strength` | `float` | жёсткость пружины на единицу массы |
 
 | Семейство / реализация | Роль | needs | owns | uses | Поведение |
 |---|---|---|---|---|---|
-| `Capture` / `RaycastPicker` | P | `Pressed`, `Released`, `Proxy`, `Eye` | `Trigger` | `Grabber` | луч из камеры по `Trigger`: попадание в `RigidBody` → сущность хвата; отпускание — убить хват |
-| `Aim` / `CursorAnchor` | P | `Grabber`, `Reach`, `Position` | — | `Proxy` | точка под курсором на дальности → `Position` хвата |
-| `Traction` / `SpringFollow` | A | `Grabbed`, `Grip`, `Position` | `Strength` | `Proxy` | критически демпфированная пружина силой |
-| `Traction` / `ImpulseSpringFollow` | A | то же | `Strength` | `Proxy` | то же импульсом |
+| `MT_Capture` / `MT_RaycastPicker` | P | `MT_Pressed`, `MT_Released`, `Proxy`, `MT_Eye` | `MT_Trigger` | `MT_Grabber` | луч из камеры по `MT_Trigger`: попадание в `RigidBody` → сущность хвата; отпускание — убить хват |
+| `MT_Aim` / `MT_CursorAnchor` | P | `MT_Grabber`, `MT_Reach`, `MT_Position` | — | `Proxy` | точка под курсором на дальности → `MT_Position` хвата |
+| `MT_Traction` / `MT_SpringFollow` | A | `MT_Grabbed`, `MT_Grip`, `MT_Position` | `MT_Strength` | `Proxy` | критически демпфированная пружина силой |
+| `MT_Traction` / `MT_ImpulseSpringFollow` | A | то же | `MT_Strength` | `Proxy` | то же импульсом |
 
 ## seats
 
 | Компонент | value | Смысл |
 |---|---|---|
-| `Seats` | `Dictionary` | пир → аватар |
-| `Player` | `String` | игрок по билету |
+| `MT_Seats` | `Dictionary` | пир → аватар |
+| `MT_Player` | `String` | игрок по билету |
 
 | Семейство / реализация | Роль | needs | owns | uses | Поведение |
 |---|---|---|---|---|---|
-| `Embarkation` / `TemplateSeat` | D | `NetJoined` | `Template` | — | на входе — аватар из шаблона с `Controlled` и `Player` |
-| `Tally` / `ControlledTally` | D | `Controlled`, `Player` | `Seats` | — | ведёт `Seats` (боты без `Player` не попадают) |
-| `Disembarkation` / `NetDisembark` | D | `NetLeft` | `Seats` | — | на выходе убивает аватар |
+| `MT_Embarkation` / `MT_TemplateSeat` | D | `MT_NetJoined` | `MT_Template` | — | на входе — аватар из шаблона с `MT_Controlled` и `MT_Player` |
+| `MT_Tally` / `MT_ControlledTally` | D | `MT_Controlled`, `MT_Player` | `MT_Seats` | — | ведёт `MT_Seats` (боты без `MT_Player` не попадают) |
+| `MT_Disembarkation` / `MT_NetDisembark` | D | `MT_NetLeft` | `MT_Seats` | — | на выходе убивает аватар |
 
 ## netconsole
 
 | Семейство / реализация | Роль | needs | owns | uses | Поведение |
 |---|---|---|---|---|---|
-| `ConsoleNet` | D | `Command` | `ConsoleWire`, `Usage`, `NetWire`, `Seats` | `Player` | `peers`, `kick <пир> [причина]` (CLOSE пиру), `say <текст>` (MESSAGE `{"say": текст}` всем) |
+| `MT_ConsoleNet` | D | `MT_Command` | `MT_ConsoleWire`, `MT_Usage`, `MT_NetWire`, `MT_Seats` | `MT_Player` | `peers`, `kick <пир> [причина]` (CLOSE пиру), `say <текст>` (MESSAGE `{"say": текст}` всем) |
 
-Кассета `NetConsole` (`content/cassettes/`) = `Console` + `ConsoleNet`; `NetWire` и `Seats` берёт из уже открытых систем (`deck.find`), поэтому включается после сети и мест.
+Кассета `MT_NetConsole` (`content/cassettes/`) = `MT_Console` + `MT_ConsoleNet`; `MT_NetWire` и `MT_Seats` берёт из уже открытых систем (`deck.find`), поэтому включается после сети и мест.
 
 ## examples
 
 | Путь | Что это |
 |---|---|
 | `examples/common/Controls.gd` | кассета: `declare` одиннадцати намерений (forward, back, left, right, fire, aim, look, up, down, closer, farther) |
-| `examples/common/Walk.gd` | кассета: `DirectionFromIntents`, `DirectThrust`, `LinearMovement` |
+| `examples/common/Walk.gd` | кассета: `MT_DirectionFromIntents`, `MT_DirectThrust`, `MT_LinearMovement` |
 | `examples/stand_motion` | движение без ввода |
 | `examples/dispenser` | образец зерна с кассетой внутри: периодический выпуск, время жизни |
 | `examples/keyboard`, `look`, `grab` | ввод с клавиатуры, обзор мышью, захват тел |
-| `examples/chase` | камера от третьего лица: `ChaseCamera` над ходьбой, стены для упора луча, колесо меняет дистанцию |
+| `examples/chase` | камера от третьего лица: `MT_ChaseCamera` над ходьбой, стены для упора луча, колесо меняет дистанцию |
 | `examples/net` | сеть на двух окнах: места, предсказание, интерполяция |
 | `examples/bench` | полигон: `bench.tscn` меню, `solo.tscn`, `host.tscn`, `guest.tscn`; кассеты и системы в `Polygon.gd`, замер в `Perf.gd`, журнал в `Overlay.gd` |
 | `examples/tests` | `seed.tscn` запускает наборы: Scheduler, IntentInputs, Latch, Resolver, Direction, Thrust, Look, Replication, Journal, Pilot, Orbit, Console, Chase |
 
 ### Полигон: хост
 
-Аргументы `host.tscn`: `--rate=<гц>` (60), `--autostart=<с>` (старт через N секунд после первого гостя), `--duration=<с>` (shutdown через N секунд прогона), `--console=<порт>` (19778), `--debug-console` (смонтировать `Debug`). Порт игры 19777.
+Аргументы `host.tscn`: `--rate=<гц>` (60), `--autostart=<с>` (старт через N секунд после первого гостя), `--duration=<с>` (shutdown через N секунд прогона), `--console=<порт>` (19778), `--debug-console` (смонтировать `MT_Debug`). Порт игры 19777.
 
-Команды хоста сверх `NetConsole` (система `BenchCommands`): `start`, `status`, `rate <гц>` (только до старта, сообщает гостям), `shutdown [причина]` (CLOSE всем и выход через 0.5 с).
+Команды хоста сверх `MT_NetConsole` (система `BenchCommands`): `start`, `status`, `rate <гц>` (только до старта, сообщает гостям), `shutdown [причина]` (CLOSE всем и выход через 0.5 с).

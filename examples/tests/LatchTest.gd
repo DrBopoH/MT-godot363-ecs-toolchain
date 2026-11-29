@@ -10,14 +10,14 @@ const LOOK: int = 1
 
 func rig() -> Array:
 	var scheduler: Scheduler = Scheduler.new()
-	scheduler.open(Latch, [])
-	var pilot: int = scheduler.composer.spawn([Controlled.new(0), Held.new(0), Pressed.new(0), Released.new(0), Axes.new({})])
-	var other: int = scheduler.composer.spawn([Controlled.new(1), Held.new(0), Pressed.new(0), Released.new(0), Axes.new({})])
+	scheduler.open(MT_Latch, [])
+	var pilot: int = scheduler.composer.spawn([MT_Controlled.new(0), MT_Held.new(0), MT_Pressed.new(0), MT_Released.new(0), MT_Axes.new({})])
+	var other: int = scheduler.composer.spawn([MT_Controlled.new(1), MT_Held.new(0), MT_Pressed.new(0), MT_Released.new(0), MT_Axes.new({})])
 	return [scheduler, pilot, other]
 
 func state(scheduler: Scheduler, id: int) -> Array:
 	var tables: Dictionary = scheduler.composer.components.tables
-	return [tables[Held][id], tables[Pressed][id], tables[Released][id]]
+	return [tables[MT_Held][id], tables[MT_Pressed][id], tables[MT_Released][id]]
 
 
 
@@ -52,9 +52,9 @@ func test_axes_sum_within_a_tick_and_reset() -> bool:
 	scheduler.input(0, LOOK, Vector2(1, 0))
 	scheduler.input(0, LOOK, Vector2(2, -1))
 	scheduler.update(0.0)
-	var first: Vector2 = scheduler.composer.components.tables[Axes][rig[1]][LOOK]
+	var first: Vector2 = scheduler.composer.components.tables[MT_Axes][rig[1]][LOOK]
 	scheduler.update(0.0)
-	return first == Vector2(3, -1) and scheduler.composer.components.tables[Axes][rig[1]].empty()
+	return first == Vector2(3, -1) and scheduler.composer.components.tables[MT_Axes][rig[1]].empty()
 
 func test_repeated_press_keeps_one_edge() -> bool:
 	var rig: Array = rig()

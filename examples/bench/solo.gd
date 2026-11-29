@@ -9,7 +9,7 @@ const Perf = preload("Perf.gd")
 var deck: PerfScheduler
 var perf
 var run: Dictionary
-var inputs: IntentInputs
+var inputs: MT_IntentInputs
 var journal: Array = []
 var rate: int = 0
 var nick: String = ""
@@ -28,9 +28,9 @@ func _ready() -> void:
 	perf.name = nick if not nick.empty() else OS.get_model_name()
 	add_child(Polygon.ARENA_SCENE.instance())
 	deck.include(Polygon.Solo)
-	journal = deck.find(Journal)
+	journal = deck.find(MT_Journal)
 	run = deck.find(Polygon.Run)
-	inputs = IntentInputs.new(deck, deck.intents, Polygon.BINDINGS, "user://settings/bindings.blueprint")
+	inputs = MT_IntentInputs.new(deck, deck.intents, Polygon.BINDINGS, "user://settings/bindings.blueprint")
 	inputs.screen = get_viewport().get_visible_rect().size
 
 
@@ -41,7 +41,7 @@ func _process(_delta: float) -> void: perf.frame()
 func _physics_process(delta: float) -> void:
 	deck.update(delta)
 	var line: String = perf.tick(delta, Polygon.PHASES[clamp(run.index, 0, Polygon.PHASES.size() - 1)].name, {})
-	if not line.empty(): deck.composer.spawn(Journal.entry(Note.INFO, line))
+	if not line.empty(): deck.composer.spawn(MT_Journal.entry(MT_Note.INFO, line))
 	for entry in journal: emit_signal("noted", entry)
 	journal.clear()
 	if run.done: finish()

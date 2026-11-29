@@ -8,22 +8,22 @@ const Controls = preload("res://addons/MT-godot363-ecs-toolchain/examples/common
 const Walk = preload("res://addons/MT-godot363-ecs-toolchain/examples/common/Walk.gd")
 
 var scheduler: Scheduler = Scheduler.new(self)
-var inputs: IntentInputs
+var inputs: MT_IntentInputs
 
 
 func _ready() -> void:
 	scheduler.include(Controls)
-	inputs = IntentInputs.new(scheduler, scheduler.intents, BINDINGS, "user://settings/bindings.blueprint")
-	scheduler.open(Latch, [])
-	scheduler.open(RaycastPicker, [Trigger.new(scheduler.intent("fire"))])
-	scheduler.open(CursorAnchor, [])
-	scheduler.open(SpringFollow, [Strength.new(25.0)])
+	inputs = MT_IntentInputs.new(scheduler, scheduler.intents, BINDINGS, "user://settings/bindings.blueprint")
+	scheduler.open(MT_Latch, [])
+	scheduler.open(MT_RaycastPicker, [MT_Trigger.new(scheduler.intent("fire"))])
+	scheduler.open(MT_CursorAnchor, [])
+	scheduler.open(MT_SpringFollow, [MT_Strength.new(25.0)])
 	scheduler.include(Walk)
-	scheduler.open(DirectTranslator, [])
+	scheduler.open(MT_DirectTranslator, [])
 	scheduler.composer.spawn([
-		Controlled.new(0), Held.new(0), Pressed.new(0), Released.new(0), Axes.new({}),
-		Direction.new(Vector3.ZERO), Speed.new(4.0), Velocity.new(Vector3.ZERO),
-		Position.new($camera.translation), Proxy.new($camera), Eye.new(true)
+		MT_Controlled.new(0), MT_Held.new(0), MT_Pressed.new(0), MT_Released.new(0), MT_Axes.new({}),
+		MT_Direction.new(Vector3.ZERO), MT_Speed.new(4.0), MT_Velocity.new(Vector3.ZERO),
+		MT_Position.new($camera.translation), Proxy.new($camera), MT_Eye.new(true)
 	])
 	for body in $bodies.get_children(): scheduler.composer.spawn([Proxy.new(body)])
 

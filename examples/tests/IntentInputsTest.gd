@@ -7,19 +7,19 @@ const DEFAULTS = preload("res://addons/MT-godot363-ecs-toolchain/content/setting
 const INTENTS: Dictionary = {"forward": 0, "back": 1, "left": 2, "right": 3, "fire": 4, "aim": 5, "look": 6, "up": 7, "down": 8, "closer": 9, "farther": 10}
 const USER: String = "user://tests/bindings.blueprint"
 
-class Recorder:
+class Test_Recorder:
 	extends Scheduler
 	var heard: Array = []
 	func input(channel: int, intent: int, value) -> void: heard.append([channel, intent, value])
 
 
-func press(inputs: IntentInputs, scancode: int) -> void:
+func press(inputs: MT_IntentInputs, scancode: int) -> void:
 	var key: InputEventKey = InputEventKey.new()
 	key.scancode = scancode
 	key.pressed = true
 	inputs.capture(key)
 
-func click(inputs: IntentInputs, button: int) -> void:
+func click(inputs: MT_IntentInputs, button: int) -> void:
 	var event: InputEventMouseButton = InputEventMouseButton.new()
 	event.button_index = button
 	event.pressed = true
@@ -30,8 +30,8 @@ func click(inputs: IntentInputs, button: int) -> void:
 
 func test_one_stream_becomes_intents() -> bool:
 	Directory.new().remove(USER)
-	var recorder: Recorder = Recorder.new()
-	var inputs: IntentInputs = IntentInputs.new(recorder, INTENTS, DEFAULTS, USER, 3)
+	var recorder: Test_Recorder = Test_Recorder.new()
+	var inputs: MT_IntentInputs = MT_IntentInputs.new(recorder, INTENTS, DEFAULTS, USER, 3)
 	press(inputs, KEY_W)
 	press(inputs, KEY_UP)
 	var echo: InputEventKey = InputEventKey.new()
@@ -47,11 +47,11 @@ func test_one_stream_becomes_intents() -> bool:
 	return recorder.heard == [[3, 0, true], [3, 0, true], [3, 4, true], [3, 6, Vector2(3, -1)]]
 
 func test_user_layer_overrides_one_intent() -> bool:
-	var user: Blueprint = Blueprint.new()
-	user.carriers = [Bindings.new({"fire": ["Space"]})]
+	var user: MT_Blueprint = MT_Blueprint.new()
+	user.carriers = [MT_Bindings.new({"fire": ["Space"]})]
 	ResourceSaver.save(USER, user)
-	var recorder: Recorder = Recorder.new()
-	var inputs: IntentInputs = IntentInputs.new(recorder, INTENTS, DEFAULTS, USER)
+	var recorder: Test_Recorder = Test_Recorder.new()
+	var inputs: MT_IntentInputs = MT_IntentInputs.new(recorder, INTENTS, DEFAULTS, USER)
 	click(inputs, BUTTON_LEFT)
 	press(inputs, KEY_SPACE)
 	press(inputs, KEY_S)
@@ -66,24 +66,24 @@ func test_input_queues_intents_for_the_tick() -> bool:
 
 func test_blueprint_writes_and_reads_back() -> bool:
 	var path: String = "user://tests/roundtrip.blueprint"
-	var written: Blueprint = Blueprint.new()
-	written.carriers = [Position.new(Vector3(1, 2, 3)), Lifetime.new(0.5), Target.new(7), Scene.new(preload("res://addons/MT-godot363-ecs-toolchain/examples/dispenser/crate.tscn"))]
+	var written: MT_Blueprint = MT_Blueprint.new()
+	written.carriers = [MT_Position.new(Vector3(1, 2, 3)), MT_Lifetime.new(0.5), MT_Target.new(7), MT_Scene.new(preload("res://addons/MT-godot363-ecs-toolchain/examples/dispenser/crate.tscn"))]
 	ResourceSaver.save(path, written)
-	var read: Blueprint = ResourceLoader.load(path, "", true)
+	var read: MT_Blueprint = ResourceLoader.load(path, "", true)
 	var values: Array = []
 	for carrier in read: values.append(carrier.value)
 	Directory.new().remove(path)
 	return values[0] == Vector3(1, 2, 3) and values[1] == 0.5 and values[2] == 7 and values[3].resource_path.ends_with("crate.tscn")
 
 
-func finger(inputs: IntentInputs, index: int, at: Vector2, pressed: bool) -> void:
+func finger(inputs: MT_IntentInputs, index: int, at: Vector2, pressed: bool) -> void:
 	var event: InputEventScreenTouch = InputEventScreenTouch.new()
 	event.index = index
 	event.position = at
 	event.pressed = pressed
 	inputs.capture(event)
 
-func slide(inputs: IntentInputs, index: int, at: Vector2, relative: Vector2) -> void:
+func slide(inputs: MT_IntentInputs, index: int, at: Vector2, relative: Vector2) -> void:
 	var event: InputEventScreenDrag = InputEventScreenDrag.new()
 	event.index = index
 	event.position = at
@@ -91,8 +91,8 @@ func slide(inputs: IntentInputs, index: int, at: Vector2, relative: Vector2) -> 
 	inputs.capture(event)
 
 func touchscreen() -> Array:
-	var recorder: Recorder = Recorder.new()
-	var inputs: IntentInputs = IntentInputs.new(recorder, INTENTS, DEFAULTS, "user://tests/none.blueprint")
+	var recorder: Test_Recorder = Test_Recorder.new()
+	var inputs: MT_IntentInputs = MT_IntentInputs.new(recorder, INTENTS, DEFAULTS, "user://tests/none.blueprint")
 	inputs.screen = Vector2(1000, 500)
 	return [recorder, inputs]
 
@@ -130,7 +130,7 @@ func test_emulated_mouse_counts_only_in_point_zone() -> bool:
 	var pair: Array = touchscreen()
 	for at in [Vector2(950, 450), Vector2(500, 100)]:
 		var event: InputEventMouseButton = InputEventMouseButton.new()
-		event.device = IntentInputs.TOUCH_MOUSE
+		event.device = MT_IntentInputs.TOUCH_MOUSE
 		event.button_index = BUTTON_LEFT
 		event.pressed = true
 		event.position = at
@@ -138,9 +138,9 @@ func test_emulated_mouse_counts_only_in_point_zone() -> bool:
 	return pair[0].heard == [[0, 4, true]]
 
 func test_inputs_reach_every_sink() -> bool:
-	var one: Recorder = Recorder.new()
-	var two: Recorder = Recorder.new()
-	var inputs: IntentInputs = IntentInputs.new([one, two], INTENTS, DEFAULTS, "user://tests/none.blueprint")
+	var one: Test_Recorder = Test_Recorder.new()
+	var two: Test_Recorder = Test_Recorder.new()
+	var inputs: MT_IntentInputs = MT_IntentInputs.new([one, two], INTENTS, DEFAULTS, "user://tests/none.blueprint")
 	click(inputs, BUTTON_LEFT)
 	inputs.push(7, true)
 	return one.heard == two.heard and one.heard.size() == 2

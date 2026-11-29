@@ -1,7 +1,7 @@
 # PROJECT-GRAPH — реестр модулей MT-godot363-ecs-toolchain
 
 Автор: Δρ.ΒοροΗ. · MorangTong creative studio
-Для Автора и исполнителя. По состоянию на v1.7.3: имена заморожены и код разложен по модулям 29.11. Имена модулей отсюда идут в названия веток `модуль/ММДД-ЧЧММ` (MT-git-reglament, 3.4); для шага 8 (заморозка имён и раскладка) реестр — источник правды, а не код.
+Для Автора и исполнителя. По состоянию на v1.7.4: имена заморожены и код разложен по модулям 29.11. Имена модулей отсюда идут в названия веток `модуль/ММДД-ЧЧММ` (MT-git-reglament, 3.4); для шага 8 (заморозка имён и раскладка) реестр — источник правды, а не код.
 
 ## 1. Правила реестра
 
@@ -60,21 +60,21 @@ graph TD
 | Модуль | Компоненты | Системы (семейство/реализация, роль) | Прочее |
 |---|---|---|---|
 | core | `Root`, `Transient`, `Proxy` | `Transience`/`OneTick` (driver) | `Scheduler`, `PerfScheduler`, `Pipeline`, `Composer`, `Components`, `Functor`, `Requests`, `Cassette`, `Link` |
-| time | `Countdown`, `Interval` | — | — |
-| blueprint | `Template` | — | `Blueprint`, `BlueprintLoader`, `BlueprintSaver` (статическая `BlueprintLoader.decode`) |
-| journal | `Note`, `Journal`, `JournalFile` | `Transcription`/`FileJournal`, `Echo`/`PrintNotes` (actuator) | — |
-| input | `Controlled`, `Held`, `Pressed`, `Released`, `Axes`, `Trigger`, `Bindings`, `Zones`, `Durations`, `Clicked`, `Sustained`, `Mask`, `Threshold`, `Direction`, `Directions`, `Intents`, `Increments` | `Intention`/`Latch` (provider), `Resolution`/`Resolver`, `Conversion`/`DirectionFromIntents`, `Increment`/`ScrollStep` (driver) | адаптер `IntentInputs` |
-| motion | `Position`, `Velocity`, `Orientation`, `Speed`, `Sensitivity`, `PitchLimits`, `Orbit`, `Target`, `Offset`, `Distance` | `Thrust`/`DirectThrust`, `Thrust`/`LocalThrust`, `Movement`/`LinearMovement`, `Look`/`RelativeEuler`, `Revolution`/`CircleOrbit`, `Attachment`/`AnchorFollow`, `Attachment`/`OrbitLever`, `Occlusion`/`RaycastClamp` (driver) | — |
-| measure | `Bounds`, `Step`, `Subject` | `Gradation`/`LinearStep`, `NormalStep`, `ExponentialStep`, `LogarithmicStep` (driver) | — |
-| life | `Lifetime`, `Reload` | `Decay`/`Expiry`, `Emission`/`Periodic`, `Launch`/`HeldLauncher` (driver) | — |
-| pilot | `Moves`, `Rng` | `Autopilot`/`WanderPilot` (driver) | — |
-| render | `Scene`, `Pose` | `Perception`/`PoseReader` (provider), `Embodiment`/`Instancer`, `Placement`/`PoseWriter`, `Displacement`/`DirectTranslator`, `Rotation`/`DirectRotator` (actuator) | — |
-| grab | `Eye`, `Grabber`, `Grabbed`, `Grip`, `Reach`, `Strength` | `Capture`/`RaycastPicker`, `Aim`/`CursorAnchor` (provider), `Traction`/`SpringFollow`, `Traction`/`ImpulseSpringFollow` (actuator) | — |
-| net | `NetWire`, `NetId`, `NetFields`, `NetIssued`, `NetIndex`, `NetClock`, `NetDelay`, `NetHistory`, `NetTrail`, `Acked`, `Predicted`, `Corrections`, `NetJoined`, `NetLeft`, `NetMessage` | `NetReception`/`NetSnapshotReceive`, `NetDispatch`/`NetTransientEvents` (provider), `Acknowledgement`/`NetAcks`, `Interpolation`/`NetInterpolate`, `Reconciliation`/`NetReconcile` (driver), `NetTransmission`/`NetSnapshotSend` (actuator) | адаптеры `NetLink`, `NetHost`, `NetGuest`, `NetTicket`, `HMACTicket` |
-| seats | `Seats`, `Player` | `Embarkation`/`TemplateSeat`, `Tally`/`ControlledTally`, `Disembarkation`/`NetDisembark` (driver) | — |
-| console | `ConsoleWire`, `Command`, `Usage`, `Deck` | `Interpretation`/`ConsoleCommands` (provider), `ConsoleSession`, `ConsolePipeline`, `ConsoleDebug` (driver), `ConsoleLog` (actuator) | адаптер `ConsolePort` |
-| netconsole | — | `ConsoleNet` (driver) | — |
-| cassettes | — | — | `Console`, `Debug`, `NetConsole`, `ChaseCamera` |
+| time | `MT_Countdown`, `MT_Interval` | — | — |
+| blueprint | `MT_Template` | — | `MT_Blueprint`, `MT_BlueprintLoader`, `MT_BlueprintSaver` (статическая `MT_BlueprintLoader.decode`) |
+| journal | `MT_Note`, `MT_Journal`, `MT_JournalFile` | `MT_Transcription`/`MT_FileJournal`, `MT_Echo`/`MT_PrintNotes` (actuator) | — |
+| input | `MT_Controlled`, `MT_Held`, `MT_Pressed`, `MT_Released`, `MT_Axes`, `MT_Trigger`, `MT_Bindings`, `MT_Zones`, `MT_Durations`, `MT_Clicked`, `MT_Sustained`, `MT_Mask`, `MT_Threshold`, `MT_Direction`, `MT_Directions`, `MT_Intents`, `MT_Increments` | `MT_Intention`/`MT_Latch` (provider), `MT_Resolution`/`MT_Resolver`, `MT_Conversion`/`MT_DirectionFromIntents`, `MT_Increment`/`MT_ScrollStep` (driver) | адаптер `MT_IntentInputs` |
+| motion | `MT_Position`, `MT_Velocity`, `MT_Orientation`, `MT_Speed`, `MT_Sensitivity`, `MT_PitchLimits`, `MT_Orbit`, `MT_Target`, `MT_Offset`, `MT_Distance` | `MT_Thrust`/`MT_DirectThrust`, `MT_Thrust`/`MT_LocalThrust`, `MT_Movement`/`MT_LinearMovement`, `MT_Look`/`MT_RelativeEuler`, `MT_Revolution`/`MT_CircleOrbit`, `MT_Attachment`/`MT_AnchorFollow`, `MT_Attachment`/`MT_OrbitLever`, `MT_Occlusion`/`MT_RaycastClamp` (driver) | — |
+| measure | `MT_Range`, `MT_Step`, `MT_Subject` | `MT_Gradation`/`MT_LinearStep`, `MT_NormalStep`, `MT_ExponentialStep`, `MT_LogarithmicStep` (driver) | — |
+| life | `MT_Lifetime`, `MT_Reload` | `MT_Decay`/`MT_Expiry`, `MT_Emission`/`MT_Periodic`, `MT_Launch`/`MT_HeldLauncher` (driver) | — |
+| pilot | `MT_Moves`, `MT_Rng` | `MT_Autopilot`/`MT_WanderPilot` (driver) | — |
+| render | `MT_Scene`, `MT_Pose` | `MT_Perception`/`MT_PoseReader` (provider), `MT_Embodiment`/`MT_Instancer`, `MT_Placement`/`MT_PoseWriter`, `MT_Translation`/`MT_DirectTranslator`, `MT_Rotation`/`MT_DirectRotator` (actuator) | — |
+| grab | `MT_Eye`, `MT_Grabber`, `MT_Grabbed`, `MT_Grip`, `MT_Reach`, `MT_Strength` | `MT_Capture`/`MT_RaycastPicker`, `MT_Aim`/`MT_CursorAnchor` (provider), `MT_Traction`/`MT_SpringFollow`, `MT_Traction`/`MT_ImpulseSpringFollow` (actuator) | — |
+| net | `MT_NetWire`, `MT_NetId`, `MT_NetFields`, `MT_NetIssued`, `MT_NetIndex`, `MT_NetClock`, `MT_NetDelay`, `MT_NetHistory`, `MT_NetTrail`, `MT_Acked`, `MT_Predicted`, `MT_Corrections`, `MT_NetJoined`, `MT_NetLeft`, `MT_NetMessage` | `MT_NetReception`/`MT_NetSnapshotReceive`, `MT_NetDispatch`/`MT_NetTransientEvents` (provider), `MT_Acknowledgement`/`MT_NetAcks`, `MT_Interpolation`/`MT_NetInterpolate`, `MT_Reconciliation`/`MT_NetReconcile` (driver), `MT_NetTransmission`/`MT_NetSnapshotSend` (actuator) | адаптеры `MT_NetLink`, `MT_NetHost`, `MT_NetGuest`, `MT_NetTicket`, `MT_HMACTicket` |
+| seats | `MT_Seats`, `MT_Player` | `MT_Embarkation`/`MT_TemplateSeat`, `MT_Tally`/`MT_ControlledTally`, `MT_Disembarkation`/`MT_NetDisembark` (driver) | — |
+| console | `MT_ConsoleWire`, `MT_Command`, `MT_Usage`, `MT_Deck` | `MT_Interpretation`/`MT_ConsoleCommands` (provider), `MT_ConsoleSession`, `MT_ConsolePipeline`, `MT_ConsoleDebug` (driver), `MT_ConsoleLog` (actuator) | адаптер `MT_ConsolePort` |
+| netconsole | — | `MT_ConsoleNet` (driver) | — |
+| cassettes | — | — | `MT_Console`, `MT_Debug`, `MT_NetConsole`, `MT_ChaseCamera` |
 | examples | компоненты и системы стендов внутри их файлов | — | `examples/common`, `examples/<стенд>/seed.gd`, `examples/bench`, `examples/tests` |
 
 ## 4. Уровни
@@ -101,18 +101,19 @@ graph TD
 ## 6. Зафиксированные отклонения
 
 - `PerfScheduler` — ромб над `Scheduler` (п. 4.6): повторяет цикл тика с замером, потому что голова поверх `Scheduler.update` не видит отдельных систем.
-- `Perf` полигона остаётся в зерне (п. 5.2): он читает кадры движка, счётчики `NetLink` и внутренности `PerfScheduler`; системой ему пришлось бы выставлять эти внутренности наружу.
-- `NetLink` — адаптер зерна, а не система: настройку пира делает зерно, разнесение настройки и прокачки на две системы дало бы неявное объявление.
+- `Perf` полигона остаётся в зерне (п. 5.2): он читает кадры движка, счётчики `MT_NetLink` и внутренности `PerfScheduler`; системой ему пришлось бы выставлять эти внутренности наружу.
+- `MT_NetLink` — адаптер зерна, а не система: настройку пира делает зерно, разнесение настройки и прокачки на две системы дало бы неявное объявление.
 
 ## 7. Решения заморозки (29.11)
 
-- Таймеры `Countdown` и `Interval` — модуль `time`: `pilot` больше не зависит от `life`.
-- `Proxy` — в `core` как общая граница с узлами; `Eye` — в `grab`: `grab` больше не зависит от `render`.
-- `BlueprintLoader.decode` — статическая функция; консоль зовёт её без экземпляра загрузчика.
+- Таймеры `MT_Countdown` и `MT_Interval` — модуль `time`: `pilot` больше не зависит от `life`.
+- `Proxy` — в `core` как общая граница с узлами; `MT_Eye` — в `grab`: `grab` больше не зависит от `render`.
+- `MT_BlueprintLoader.decode` — статическая функция; консоль зовёт её без экземпляра загрузчика.
 - `seats` — отдельный модуль: места понадобятся и вне боя (лобби).
-- `Holding` → `Sustained` (input); `Holder` → `Grabber`, `Holds` → `Grabbed` (grab).
-- Семейство — существительное-процесс, без -ing и без -er/-or: `Transcription`, `Echo`, `Look`, `Revolution`, `Attachment`, `Decay`, `Launch`, `Autopilot`, `Perception`, `Placement`, `Displacement`, `Rotation`, `Capture`, `Aim`, `Traction`, `NetReception`, `NetTransmission`, `NetDispatch`, `Acknowledgement`, `Embarkation`, `Disembarkation`, `Tally`, `Interpretation`. Реализации прежние. `Translation` занят классом движка (локализация), поэтому семейство записи положения — `Displacement`.
+- `Holding` → `MT_Sustained` (input); `Holder` → `MT_Grabber`, `Holds` → `MT_Grabbed` (grab).
+- Семейство — существительное-процесс, без -ing и без -er/-or: `MT_Transcription`, `MT_Echo`, `MT_Look`, `MT_Revolution`, `MT_Attachment`, `MT_Decay`, `MT_Launch`, `MT_Autopilot`, `MT_Perception`, `MT_Placement`, `MT_Translation`, `MT_Rotation`, `MT_Capture`, `MT_Aim`, `MT_Traction`, `MT_NetReception`, `MT_NetTransmission`, `MT_NetDispatch`, `MT_Acknowledgement`, `MT_Embarkation`, `MT_Disembarkation`, `MT_Tally`, `MT_Interpretation`. Реализации прежние.
 - Раскладка: ядро — корень `source/`, модули — `source/library/<модуль>/<роль>/`; `drivers/converters/` упразднён.
-- Кассеты: механизм (`Cassette`, `Scheduler.include`/`exclude`) — в ядре; декларации составов библиотеки (`Console`, `Debug`, `NetConsole`) — модуль `cassettes` в `content/cassettes/`, рядом с прочими данными. Кассеты стендов остаются в `examples/common`, кассеты игры — в её зерне и контенте.
-- Реализации под новые семейства: `NetUnseat` → `NetDisembark`, `ControlledSeats` → `ControlledTally`; `NetSnapshotReceive` и `NetSnapshotSend` — глагольная форма, как `NetInterpolate`, без изменений.
-- Механика собирается из сегментов (камера от третьего лица, 29.11): общие куски — системы библиотеки (`ScrollStep` — колесо в шаги, `Gradation` — шаг по кривой, `OrbitLever` — рычаг, `RaycastClamp` — упор луча), связь между ними — данные кассеты, а не своя система. `Gradation` двигает тот компонент, класс которого лежит в `Subject` (как список классов в `NetFields`): кассета `ChaseCamera` отдаёт ему `Distance`, и рычаг читает ту же `Distance` — `motion` не зависит от `measure`. Отступ упора — общий `Offset` системы (в осях луча: x вправо, y вверх, z к цели), а не отдельный `Margin`. `Range` занят классом движка → `Bounds`.
+- Кассеты: механизм (`Cassette`, `Scheduler.include`/`exclude`) — в ядре; декларации составов библиотеки (`MT_Console`, `MT_Debug`, `MT_NetConsole`) — модуль `cassettes` в `content/cassettes/`, рядом с прочими данными. Кассеты стендов остаются в `examples/common`, кассеты игры — в её зерне и контенте.
+- Реализации под новые семейства: `NetUnseat` → `MT_NetDisembark`, `ControlledSeats` → `MT_ControlledTally`; `MT_NetSnapshotReceive` и `MT_NetSnapshotSend` — глагольная форма, как `MT_NetInterpolate`, без изменений.
+- Механика собирается из сегментов (камера от третьего лица, 29.11): общие куски — системы библиотеки (`MT_ScrollStep` — колесо в шаги, `MT_Gradation` — шаг по кривой, `MT_OrbitLever` — рычаг, `MT_RaycastClamp` — упор луча), связь между ними — данные кассеты, а не своя система. `MT_Gradation` двигает тот компонент, класс которого лежит в `MT_Subject` (как список классов в `MT_NetFields`): кассета `MT_ChaseCamera` отдаёт ему `MT_Distance`, и рычаг читает ту же `MT_Distance` — `motion` не зависит от `measure`. Отступ упора — общий `MT_Offset` системы (в осях луча: x вправо, y вверх, z к цели), а не отдельный `Margin`.
+- Префиксы (29.11): все классы библиотеки и кассет — `MT_<Имя>`, файл `MT_<Имя>.gd`; ядро (`Scheduler`, `Functor`, `Cassette`, `Composer`, `Components`, `Pipeline`, `Requests`, `Link`, `PerfScheduler` и его компоненты и системы) — без префикса; внутренние классы тестов — `Test_<Имя>`. В консоли и blueprints имя пишется полностью (`MT_Position`). Префикс снимает столкновения со встроенными классами Godot (`Translation`, `Range`) и с классами игры, поэтому прежние обходные имена (`Displacement`, `Bounds`, `Mark`, `Stride`) возвращены к исходным.
