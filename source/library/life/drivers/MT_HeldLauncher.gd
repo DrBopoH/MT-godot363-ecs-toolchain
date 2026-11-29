@@ -14,5 +14,5 @@ func update(delta: float) -> void:
 		var orientation: Vector3 = tables[MT_Orientation][subscriber]
 		var forward: Vector3 = -Basis(orientation).z
 		var shot: Array = MT_Template.instance(tables[MT_Template][id])
-		shot+= [MT_Position.new(tables[MT_Position][subscriber]), MT_Orientation.new(orientation), MT_Velocity.new(forward*tables[MT_Speed][id])]
+		shot+= [MT_Position.new(tables[MT_Position][subscriber]), MT_Orientation.new(orientation), MT_Velocity.new(forward*tables[MT_Speed][id]), Origin.new(subscriber)]
 		requests.spawning.append(shot)

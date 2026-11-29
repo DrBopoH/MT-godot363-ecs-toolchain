@@ -3,7 +3,7 @@
 
 extends Node
 
-const suites: Array = [preload("SchedulerTest.gd"), preload("IntentInputsTest.gd"), preload("LatchTest.gd"), preload("ResolverTest.gd"), preload("DirectionTest.gd"), preload("ThrustTest.gd"), preload("LookTest.gd"), preload("ReplicationTest.gd"), preload("JournalTest.gd"), preload("PilotTest.gd"), preload("OrbitTest.gd"), preload("ConsoleTest.gd"), preload("ChaseTest.gd")]
+const suites: Array = [preload("SchedulerTest.gd"), preload("IntentInputsTest.gd"), preload("LatchTest.gd"), preload("ResolverTest.gd"), preload("DirectionTest.gd"), preload("ThrustTest.gd"), preload("LookTest.gd"), preload("ReplicationTest.gd"), preload("JournalTest.gd"), preload("PilotTest.gd"), preload("OrbitTest.gd"), preload("ConsoleTest.gd"), preload("ChaseTest.gd"), preload("ShotTest.gd")]
 
 var next: int = 0
 var passed: int = 0

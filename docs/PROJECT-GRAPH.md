@@ -1,7 +1,7 @@
 # PROJECT-GRAPH — реестр модулей MT-godot363-ecs-toolchain
 
 Автор: Δρ.ΒοροΗ. · MorangTong creative studio
-Для Автора и исполнителя. По состоянию на v1.7.5: имена заморожены и код разложен по модулям 29.11. Имена модулей отсюда идут в названия веток `модуль/ММДД-ЧЧММ` (MT-git-reglament, 3.4); для шага 8 (заморозка имён и раскладка) реестр — источник правды, а не код.
+Для Автора и исполнителя. По состоянию на v1.7.6: имена заморожены и код разложен по модулям 29.11. Имена модулей отсюда идут в названия веток `модуль/ММДД-ЧЧММ` (MT-git-reglament, 3.4); для шага 8 (заморозка имён и раскладка) реестр — источник правды, а не код.
 
 ## 1. Правила реестра
 
@@ -59,7 +59,7 @@ graph TD
 
 | Модуль | Компоненты | Системы (семейство/реализация, роль) | Прочее |
 |---|---|---|---|
-| core | `Root`, `Transient`, `Proxy` | `Transience`/`OneTick` (driver) | `Scheduler`, `PerfScheduler`, `Pipeline`, `Composer`, `Components`, `Functor`, `Requests`, `Cassette`, `Link` |
+| core | `Root`, `Transient`, `Proxy`, `Origin` | `Transience`/`OneTick` (driver) | `Scheduler`, `PerfScheduler`, `Pipeline`, `Composer`, `Components`, `Functor`, `Requests`, `Cassette`, `Link` |
 | time | `MT_Countdown`, `MT_Interval` | — | — |
 | blueprint | `MT_Template` | — | `MT_Blueprint`, `MT_BlueprintLoader`, `MT_BlueprintSaver` (статическая `MT_BlueprintLoader.decode`) |
 | journal | `MT_Note`, `MT_Journal`, `MT_JournalFile` | `MT_Transcription`/`MT_FileJournal`, `MT_Echo`/`MT_PrintNotes` (actuator) | — |
@@ -70,7 +70,7 @@ graph TD
 | pilot | `MT_Moves`, `MT_Rng` | `MT_Autopilot`/`MT_WanderPilot` (driver) | — |
 | render | `MT_Scene`, `MT_Pose` | `MT_Perception`/`MT_PoseReader` (provider), `MT_Embodiment`/`MT_Instancer`, `MT_Placement`/`MT_PoseWriter`, `MT_Translation`/`MT_DirectTranslator`, `MT_Rotation`/`MT_DirectRotator` (actuator) | — |
 | grab | `MT_Eye`, `MT_Grabber`, `MT_Grabbed`, `MT_Grip`, `MT_Reach`, `MT_Strength` | `MT_Capture`/`MT_RaycastPicker`, `MT_Aim`/`MT_CursorAnchor` (provider), `MT_Traction`/`MT_SpringFollow`, `MT_Traction`/`MT_ImpulseSpringFollow` (actuator) | — |
-| net | `MT_NetWire`, `MT_NetId`, `MT_NetFields`, `MT_NetIssued`, `MT_NetIndex`, `MT_NetClock`, `MT_NetDelay`, `MT_NetHistory`, `MT_NetTrail`, `MT_Acked`, `MT_Predicted`, `MT_Corrections`, `MT_NetJoined`, `MT_NetLeft`, `MT_NetMessage` | `MT_NetReception`/`MT_NetSnapshotReceive`, `MT_NetDispatch`/`MT_NetTransientEvents` (provider), `MT_Acknowledgement`/`MT_NetAcks`, `MT_Interpolation`/`MT_NetInterpolate`, `MT_Reconciliation`/`MT_NetReconcile` (driver), `MT_NetTransmission`/`MT_NetSnapshotSend` (actuator) | адаптеры `MT_NetLink`, `MT_NetHost`, `MT_NetGuest`, `MT_NetTicket`, `MT_HMACTicket` |
+| net | `MT_NetWire`, `MT_NetId`, `MT_NetFields`, `MT_NetIssued`, `MT_NetIndex`, `MT_NetClock`, `MT_NetDelay`, `MT_NetHistory`, `MT_NetTrail`, `MT_Acked`, `MT_Predicted`, `MT_Corrections`, `MT_NetJoined`, `MT_NetLeft`, `MT_NetMessage` | `MT_NetReception`/`MT_NetSnapshotReceive`, `MT_NetDispatch`/`MT_NetTransientEvents` (provider), `MT_Acknowledgement`/`MT_NetAcks`, `MT_Interpolation`/`MT_NetInterpolate`, `MT_Reconciliation`/`MT_NetReconcile`, `MT_Exclusion`/`MT_OwnExclusion` (driver), `MT_NetTransmission`/`MT_NetSnapshotSend` (actuator) | адаптеры `MT_NetLink`, `MT_NetHost`, `MT_NetGuest`, `MT_NetTicket`, `MT_HMACTicket` |
 | seats | `MT_Seats`, `MT_Player` | `MT_Embarkation`/`MT_TemplateSeat`, `MT_Tally`/`MT_ControlledTally`, `MT_Disembarkation`/`MT_NetDisembark` (driver) | — |
 | console | `MT_ConsoleWire`, `MT_Command`, `MT_Usage`, `MT_Deck` | `MT_Interpretation`/`MT_ConsoleCommands` (provider), `MT_ConsoleSession`, `MT_ConsolePipeline`, `MT_ConsoleDebug` (driver), `MT_ConsoleLog` (actuator) | адаптер `MT_ConsolePort` |
 | netconsole | — | `MT_ConsoleNet` (driver) | — |

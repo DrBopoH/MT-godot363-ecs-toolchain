@@ -158,7 +158,7 @@ class Phases:
 		return [Kind.new(PILOT), MT_Held.new(0), MT_Pressed.new(0), MT_Released.new(0), MT_Axes.new({}),
 			MT_Durations.new({}), MT_Clicked.new(0), MT_Sustained.new(0), MT_Direction.new(Vector3.ZERO), MT_Speed.new(6.0), MT_Velocity.new(Vector3.ZERO),
 			MT_Position.new(Vector3(0, 1.6, 12)), MT_Orientation.new(Vector3.ZERO), MT_Reload.new(0.0), MT_NetId.new(0), MT_Acked.new(0)]
-	static func replicated() -> MT_NetFields: return MT_NetFields.new([Kind, MT_Position, MT_Velocity, MT_Orientation, MT_Pose, Transient, MT_Acked, Tint, MT_Player])
+	static func replicated() -> MT_NetFields: return MT_NetFields.new([Kind, MT_Position, MT_Velocity, MT_Orientation, MT_Pose, Transient, MT_Acked, Tint, MT_Player, Origin])
 	static func seeded(value: int) -> RandomNumberGenerator:
 		var made: RandomNumberGenerator = RandomNumberGenerator.new()
 		made.seed = value
@@ -312,7 +312,7 @@ class Adopt:
 		var own: int = tables[MT_NetIndex][id].get(run.pilot, -1)
 		if own == -1 or tables[Proxy][own] == null: return
 		run.own = own
-		for component in [MT_Controlled.new(0), MT_Held.new(0), MT_Pressed.new(0), MT_Released.new(0), MT_Axes.new({}), MT_Durations.new({}), MT_Clicked.new(0), MT_Sustained.new(0), MT_Direction.new(Vector3.ZERO), MT_Speed.new(6.0), MT_Velocity.new(Vector3.ZERO), MT_Predicted.new(true), MT_NetTrail.new({})]:
+		for component in [MT_Controlled.new(0), MT_Held.new(0), MT_Pressed.new(0), MT_Released.new(0), MT_Axes.new({}), MT_Durations.new({}), MT_Clicked.new(0), MT_Sustained.new(0), MT_Direction.new(Vector3.ZERO), MT_Speed.new(6.0), MT_Velocity.new(Vector3.ZERO), MT_Predicted.new(true), MT_NetTrail.new({}), MT_Reload.new(0.0)]:
 			requests.appearing.append([own, component])
 		var eye: Camera = SCENES[PILOT].instance()
 		eye.transform = Transform(Basis(Vector3(-0.35, 0, 0)), Vector3(0, 2.5, 5))
@@ -453,6 +453,9 @@ class Guest:
 		deck.include(Motion)
 		deck.open(MT_NetInterpolate, [clock, MT_NetDelay.new(2), fields])
 		deck.open(MT_NetReconcile, [wire, fields, MT_Corrections.new([])])
+		deck.open(MT_HeldLauncher, [MT_Trigger.new(deck.intent("fire")), MT_Interval.new(0.25), MT_Template.new([MT_Scene.new(SCENES[SHELL]), MT_Lifetime.new(2.0)]), MT_Speed.new(25.0)])
+		deck.open(MT_OwnExclusion, [])
+		deck.open(MT_Expiry, [])
 
 	func actuators(deck: Scheduler) -> void:
 		deck.include(Render)

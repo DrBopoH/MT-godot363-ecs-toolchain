@@ -96,6 +96,8 @@ func steer() -> void:
 	if drive%90 == 46: inputs.push(deck.intent("forward"), false)
 	if drive%150 == 1: inputs.push(deck.intent("left"), true)
 	if drive%150 == 31: inputs.push(deck.intent("left"), false)
+	if drive%120 == 60: inputs.push(deck.intent("fire"), true)
+	if drive%120 == 90: inputs.push(deck.intent("fire"), false)
 
 
 func _unhandled_input(event: InputEvent) -> void: inputs.capture(event)

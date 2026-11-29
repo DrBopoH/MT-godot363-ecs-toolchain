@@ -7,6 +7,7 @@
 ## Не выпущено
 
 Добавлено
+- Предсказание своего выстрела: `MT_HeldLauncher` ставит на каждый снаряд `Origin` (ссылка ядра: кто породил); гость открывает тот же пускатель для своего предсказанного пилота и видит выстрел сразу, у своего куба, а `MT_Exclusion`/`MT_OwnExclusion` убирает серверную копию своих снарядов до первого кадра. Стенд `bench`: `Origin` реплицируется, `--drive` ещё и стреляет.
 - `docs/`: `ARCHITECTURE.md` (принципы, тик, подсистемы, инварианты, рецепты), `PROJECT-GRAPH.md` (реестр модулей с зависимостями, уровнями, зерном и вопросами к заморозке имён), `REFERENCE.md` (каждый класс, компонент, система, адаптер, кассета, команда консоли и сетевое сообщение).
 - Камера от третьего лица из сегментов (OrbitLever, RaycastClamp и RangeStep из prototype1, разобранные на части): `MT_Increment`/`MT_ScrollStep` превращает два намерения в `MT_Increments`; модуль `measure` двигает любой скалярный компонент, названный в `MT_Subject`, в пределах `MT_Range` по кривой (`MT_Gradation`/`MT_LinearStep`, `MT_NormalStep`, `MT_ExponentialStep`, `MT_LogarithmicStep`); `MT_Attachment`/`MT_OrbitLever` ставит сущность на рычаг в осях цели с длиной из `MT_Distance`; `MT_Occlusion`/`MT_RaycastClamp` не пускает её в стены, отступ — `MT_Offset` в осях луча. Кассета `MT_ChaseCamera` соединяет их, стенд `examples/chase` показывает. `Controls` объявляет `closer` и `farther` (колесо мыши).
 

@@ -1,6 +1,6 @@
 # REFERENCE — справочник MT-godot363-ecs-toolchain
 
-Для того, кто пишет зерно, кассету или систему, и для заморозки имён на шаге 8. По состоянию на v1.7.5 (имена заморожены); путь класса — `source/library/<модуль>/<роль>/<Класс>.gd` (ядро — `source/`, кассеты — `content/cassettes/`).
+Для того, кто пишет зерно, кассету или систему, и для заморозки имён на шаге 8. По состоянию на v1.7.6 (имена заморожены); путь класса — `source/library/<модуль>/<роль>/<Класс>.gd` (ядро — `source/`, кассеты — `content/cassettes/`).
 Устройство и причины — [ARCHITECTURE.md](ARCHITECTURE.md); модули и зависимости — [PROJECT-GRAPH.md](PROJECT-GRAPH.md). Разделы идут по модулям реестра снизу вверх.
 
 Обозначения в таблицах систем: **needs** — подписка, **owns** — данные системы, **uses** — прочие таблицы; роль: P — provider, D — driver, A — actuator; ⏸ — работает на паузе (`always()`).
@@ -50,6 +50,7 @@
 | `Root` | `Node` | узел, куда добавляются экземпляры сцен; заполняется из окружения |
 | `Transient` | `bool` | одноразовая сущность (событие) |
 | `Proxy` | `Spatial` | узел сущности |
+| `Origin` | `int` (ссылка) | кто породил сущность (стрелок у снаряда); при смерти источника снимается |
 
 | Семейство / реализация | Роль | needs | owns | uses | Поведение |
 |---|---|---|---|---|---|
@@ -255,7 +256,7 @@
 |---|---|---|---|---|---|
 | `MT_Decay` / `MT_Expiry` | D | `MT_Lifetime` | — | — | убивает по истечении |
 | `MT_Emission` / `MT_Periodic` | D | — | `MT_Interval`, `MT_Countdown`, `MT_Template` | — | сущность из шаблона раз в период |
-| `MT_Launch` / `MT_HeldLauncher` | D | `MT_Held`, `MT_Position`, `MT_Orientation`, `MT_Reload` | `MT_Trigger`, `MT_Interval`, `MT_Template`, `MT_Speed` | — | пока удержано `MT_Trigger` и перезарядка прошла — снаряд из шаблона вперёд со скоростью |
+| `MT_Launch` / `MT_HeldLauncher` | D | `MT_Held`, `MT_Position`, `MT_Orientation`, `MT_Reload` | `MT_Trigger`, `MT_Interval`, `MT_Template`, `MT_Speed` | — | пока удержано `MT_Trigger` и перезарядка прошла — снаряд из шаблона вперёд со скоростью и `Origin` = стрелок |
 
 ## render
 
@@ -333,6 +334,7 @@
 | `MT_Acknowledgement` / `MT_NetAcks` | D | `MT_Controlled`, `MT_Acked` | `MT_NetWire` | — | ACKS → `MT_Acked` по каналу |
 | `MT_Interpolation` / `MT_NetInterpolate` | D | `MT_NetHistory` | `MT_NetClock`, `MT_NetDelay`, `MT_NetFields` | поля + `MT_Predicted` | показ на `MT_NetDelay` позади; после последнего снимка — одно значение и передача движению |
 | `MT_Reconciliation` / `MT_NetReconcile` | D | `MT_Predicted`, `MT_NetHistory`, `MT_NetTrail`, `MT_Position` | `MT_NetWire`, `MT_NetFields`, `MT_Corrections` | `MT_Acked`, `MT_Orientation` | сверка своей сущности на подтверждённом SEQ |
+| `MT_Exclusion` / `MT_OwnExclusion` | D | `Origin`, `MT_NetId` | — | `MT_Predicted` | реплика, порождённая своей предсказанной сущностью, умирает в том же `flush`, до первого кадра: свой выстрел клиент уже показал сам |
 | `MT_NetTransmission` / `MT_NetSnapshotSend` | A | `MT_NetId` | `MT_NetWire`, `MT_NetIssued`, `MT_NetFields` | поля | APPEAR/STATE/VANISH/TICK; новому пиру — весь мир |
 
 Константы `MT_NetSnapshotSend`: `CHUNK` 8, `REFRESH` 60, `EPSILON` 0.01. Статические `MT_NetInterpolate`: `smooth(значение)`, `at(записи, момент)`, `reckon(положения, скорости, момент, шаг)`.
@@ -399,7 +401,7 @@
 | `examples/chase` | камера от третьего лица: `MT_ChaseCamera` над ходьбой, стены для упора луча, колесо меняет дистанцию |
 | `examples/net` | сеть на двух окнах: места, предсказание, интерполяция |
 | `examples/bench` | полигон: `bench.tscn` меню, `solo.tscn`, `host.tscn`, `guest.tscn`; кассеты и системы в `Polygon.gd`, замер в `Perf.gd`, журнал в `Overlay.gd` |
-| `examples/tests` | `seed.tscn` запускает наборы: Scheduler, IntentInputs, Latch, Resolver, Direction, Thrust, Look, Replication, Journal, Pilot, Orbit, Console, Chase |
+| `examples/tests` | `seed.tscn` запускает наборы: Scheduler, IntentInputs, Latch, Resolver, Direction, Thrust, Look, Replication, Journal, Pilot, Orbit, Console, Chase, Shot |
 
 ### Полигон: хост
 
