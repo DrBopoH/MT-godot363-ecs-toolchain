@@ -4,7 +4,7 @@
 
 Versions follow the sky scheme `vR.sB.C`: `a` marks an alpha build, `B` is the build number, `C` the commit count.
 
-## Unreleased
+## Build 7 alpha — Name freeze, editor and voxel grid (v1.a7.18)
 
 Added
 - Editor: module `grid` (`MT_Cells` with grid functions — outer faces, reachability from outside, ray through cells, mesh and `ConcavePolygonShape` from voxels; `MT_Pins`; `MT_Tessellation`/`MT_VoxelMesh`), module `editor` (`MT_Focus`, `MT_Sculpture`/`MT_VoxelBrush`, adapters `MT_Workbench`, `MT_Inspector`, `MT_ContentTree`), render `MT_Mesh`, `MT_Materials`, `MT_Skin`/`MT_MeshSkin`, console `MT_ConsoleView`; cassette `MT_Editor` and the scene `examples/editor/seed.tscn` (tabs, orbit camera, inspector, content tree, console on Tab; a cassette opens as a sandbox tab with its systems' data in the inspector; the mouse edits the cells or pins row selected in the inspector (LMB adds, RMB removes, a drag fills a box, mirror), the held wheel orbits, undo and redo, mesh fitting, texture previews, the grid step belongs to the grid, not to the part). Console replies to `EVERYONE` fan out to each connected console; `MT_ConsolePort` leaves other consoles' lines alone. `MT_BlueprintSaver.encode` is static.

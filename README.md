@@ -166,7 +166,7 @@ examples/      stands (stand_motion, dispenser, keyboard, look, grab, chase, edi
 
 ## Roadmap
 
-Network polish (send cost, start-of-run bursts, input catch-up) before the framework goes into Overlive as a submodule.
+The framework goes into Overlive as a submodule; next come the vehicle mechanics on raycast wheels and parts glued by pins.
 
 ## Changes
 
