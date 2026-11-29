@@ -30,19 +30,28 @@ func test_mesh_and_shape_cover_outer_faces() -> bool:
 func test_brush_places_erases_and_pins() -> bool:
 	var brush: MT_VoxelBrush = MT_VoxelBrush.new()
 	var deck: Scheduler = Scheduler.new()
-	deck.open(MT_VoxelMesh, [])
-	brush = deck.open(MT_VoxelBrush, [MT_Intents.new([0, 1, 2])])
-	var part: int = deck.composer.spawn([MT_Cells.new([]), MT_Pins.new([]), MT_Step.new(1.0)])
-	brush.apply(part, Vector3(0, 5, 0), Vector3.DOWN, false, false)
-	brush.apply(part, Vector3(0, 5, 0), Vector3.DOWN, false, false)
+	deck.open(MT_VoxelMesh, [MT_Step.new(1.0)])
+	brush = deck.open(MT_VoxelBrush, [MT_Intents.new([0]), MT_Step.new(1.0)])
+	var part: int = deck.composer.spawn([MT_Cells.new([]), MT_Pins.new([])])
+	brush.apply(part, Vector3(0, 5, 0), Vector3.DOWN, MT_VoxelBrush.ADD)
+	brush.apply(part, Vector3(0, 5, 0), Vector3.DOWN, MT_VoxelBrush.ADD)
 	var cells: Array = deck.composer.components.table(MT_Cells)[part]
 	var two: bool = cells.size() == 2 and MT_Cells.cell(cells[1]) == Vector3(0, 1, 0)
-	brush.apply(part, Vector3(0, 5, 0), Vector3.DOWN, false, true)
+	brush.apply(part, Vector3(0, 5, 0), Vector3.DOWN, MT_VoxelBrush.PIN)
 	var pins: Array = deck.composer.components.table(MT_Pins)[part]
 	var pinned: bool = pins.size() == 1 and MT_Cells.cell(pins[0][1]) == Vector3.UP
-	brush.apply(part, Vector3(0, 5, 0), Vector3.DOWN, true, false)
+	brush.apply(part, Vector3(0, 5, 0), Vector3.DOWN, MT_VoxelBrush.ERASE)
 	var unpinned: bool = pins.empty()
-	brush.apply(part, Vector3(0, 5, 0), Vector3.DOWN, false, true)
+	brush.apply(part, Vector3(0, 5, 0), Vector3.DOWN, MT_VoxelBrush.PIN)
 	var again: bool = pins.size() == 1
-	brush.apply(part, Vector3(0, 5, 0), Vector3.DOWN, false, false)
+	brush.apply(part, Vector3(0, 5, 0), Vector3.DOWN, MT_VoxelBrush.ADD)
 	return two and pinned and cells.size() == 2 and unpinned and again and pins.empty()
+
+func test_box_and_mirror_fill() -> bool:
+	var deck: Scheduler = Scheduler.new()
+	var brush: MT_VoxelBrush = deck.open(MT_VoxelBrush, [MT_Intents.new([0]), MT_Step.new(1.0), MT_Symmetry.new(Vector3(1, 0, 0))])
+	var part: int = deck.composer.spawn([MT_Cells.new([]), MT_Pins.new([])])
+	brush.apply(part, Vector3(1, 5, 0), Vector3.DOWN, MT_VoxelBrush.BOX_ADD)
+	brush.apply(part, Vector3(2, 5, 1), Vector3.DOWN, MT_VoxelBrush.BOX_ADD)
+	var filled: Dictionary = MT_Cells.occupied(deck.composer.components.table(MT_Cells)[part])
+	return filled.size() == 8 and filled.has(Vector3(-2, 0, 1)) and filled.has(Vector3(1, 0, 0))

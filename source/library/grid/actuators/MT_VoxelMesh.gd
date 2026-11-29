@@ -33,7 +33,7 @@ func update(_delta: float) -> void:
 	for subscriber in subscribers:
 		var cells: Array = tables[MT_Cells][subscriber]
 		var pins: Array = tables[MT_Pins][subscriber] if tables[MT_Pins][subscriber] != null else []
-		var step: float = tables[MT_Step][subscriber]
+		var step: float = tables[MT_Step][id]
 		var margin: float = tables[MT_Distance][id] if tables[MT_Distance][id] != null else 0.1
 		var stamp: int = [cells, pins, step, margin].hash()
 		if built.get(subscriber) == stamp: continue

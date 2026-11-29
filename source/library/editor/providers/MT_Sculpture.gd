@@ -7,6 +7,6 @@ extends Functor
 
 func needs() -> Array: return [MT_Pressed, MT_Held, Proxy, MT_Focus]
 
-func owns() -> Array: return [MT_Intents]
+func owns() -> Array: return [MT_Intents, MT_Step, MT_Symmetry, MT_Tool]
 
-func uses() -> Array: return [MT_Cells, MT_Pins, MT_Step]
+func uses() -> Array: return [MT_Cells, MT_Pins]

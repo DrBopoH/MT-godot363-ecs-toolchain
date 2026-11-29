@@ -31,6 +31,29 @@ func _init(_bench: MT_Workbench) -> void:
 	scroll.add_child(body)
 	add_child(scroll)
 	add_child(status)
+	body.add_child(title("Mouse"))
+	var modes: HBoxContainer = HBoxContainer.new()
+	var group: ButtonGroup = ButtonGroup.new()
+	for entry in [["Off", MT_VoxelBrush.OFF], ["Voxel +", MT_VoxelBrush.ADD], ["Voxel −", MT_VoxelBrush.ERASE], ["Box +", MT_VoxelBrush.BOX_ADD], ["Box −", MT_VoxelBrush.BOX_ERASE], ["Pin", MT_VoxelBrush.PIN]]:
+		var choice: Button = button(entry[0], "choose", [entry[1]])
+		choice.toggle_mode = true
+		choice.group = group
+		choice.pressed = entry[1] == MT_VoxelBrush.OFF
+		modes.add_child(choice)
+	body.add_child(modes)
+	var mirror: HBoxContainer = HBoxContainer.new()
+	mirror.add_child(title("Mirror"))
+	for axis in ["X", "Y", "Z"]:
+		var check: CheckBox = CheckBox.new()
+		check.text = axis
+		check.connect("toggled", self, "mirror", [axis])
+		mirror.add_child(check)
+	body.add_child(mirror)
+	body.add_child(title("Mesh fit"))
+	var fit: HBoxContainer = HBoxContainer.new()
+	for entry in [["−X", Vector3(-1, 0, 0), Vector3.ZERO], ["+X", Vector3(1, 0, 0), Vector3.ZERO], ["−Y", Vector3(0, -1, 0), Vector3.ZERO], ["+Y", Vector3(0, 1, 0), Vector3.ZERO], ["−Z", Vector3(0, 0, -1), Vector3.ZERO], ["+Z", Vector3(0, 0, 1), Vector3.ZERO], ["⟳Y", Vector3.ZERO, Vector3(0, 90, 0)], ["⟳X", Vector3.ZERO, Vector3(90, 0, 0)]]:
+		fit.add_child(button(entry[0], "fit", [entry[1], entry[2]]))
+	body.add_child(fit)
 	body.add_child(title("Components"))
 	body.add_child(rows)
 	var named: Array = []
@@ -72,6 +95,18 @@ func line(nodes: Array) -> HBoxContainer:
 	return made
 
 func say(text: String) -> void: status.text = text
+
+func choose(mode: int) -> void:
+	bench.setting(MT_Tool, mode)
+	say(["mouse off", "voxel add", "voxel erase", "box add: click two corners", "box erase: click two corners", "pin toggle"][mode])
+
+func mirror(on: bool, axis: String) -> void:
+	var axes = bench.read(MT_Symmetry)
+	if axes == null: axes = Vector3.ZERO
+	axes[["X", "Y", "Z"].find(axis)] = 1.0 if on else 0.0
+	bench.setting(MT_Symmetry, axes)
+
+func fit(shift: Vector3, turn: Vector3) -> void: bench.nudge(shift*MT_Workbench.STEP*0.25, turn)
 
 func tables() -> Dictionary: return bench.deck.composer.components.tables
 
@@ -197,7 +232,16 @@ func show_material(_index: int) -> void:
 		var label: Label = Label.new()
 		label.text = name.replace("shader_param/", "")
 		label.rect_min_size.x = 140
-		properties.add_child(line([label, field]))
+		var parts: Array = [label, field]
+		var value = shown.get(name)
+		if value is Texture:
+			var preview: TextureRect = TextureRect.new()
+			preview.texture = value
+			preview.expand = true
+			preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			preview.rect_min_size = Vector2(40, 40)
+			parts.append(preview)
+		properties.add_child(line(parts))
 
 func text_of(value):
 	match typeof(value):
@@ -224,7 +268,7 @@ func set_property(text: String, name: String) -> void:
 	if typeof(old) == TYPE_OBJECT or old == null and typeof(raw) == TYPE_STRING: value = load(raw) if typeof(raw) == TYPE_STRING and ResourceLoader.exists(raw) else null
 	shown.set(name, value)
 	say("%s = %s" % [name, text])
-	if name == "shader": show_material(0)
+	if name == "shader" or value is Texture or value == null: show_material(0)
 
 func assign(file: String) -> void:
 	if mesh() == null or surfaces.selected < 0: return

@@ -6,16 +6,16 @@ extends Cassette
 
 
 func providers(deck: Scheduler) -> void:
-	deck.declare(["orbit", "closer", "farther", "place", "erase", "pin"])
+	deck.declare(["orbit", "closer", "farther", "place"])
 	deck.open(MT_Latch, [])
-	deck.open(MT_VoxelBrush, [MT_Intents.new(deck.intent(["place", "erase", "pin"]))])
+	deck.open(MT_VoxelBrush, [MT_Intents.new(deck.intent(["place"])), MT_Step.new(MT_Workbench.STEP), MT_Symmetry.new(Vector3.ZERO), MT_Tool.new(MT_VoxelBrush.OFF)])
 
 func drivers(deck: Scheduler) -> void:
 	deck.open(MT_RelativeEuler, [MT_Trigger.new(deck.intent("orbit")), MT_Sensitivity.new(0.006), MT_PitchLimits.new(Vector2(-89, 89))])
 	deck.include(MT_ChaseCamera)
 
 func actuators(deck: Scheduler) -> void:
-	deck.open(MT_VoxelMesh, [MT_Distance.new(0.1)])
+	deck.open(MT_VoxelMesh, [MT_Distance.new(0.1), MT_Step.new(MT_Workbench.STEP)])
 	deck.open(MT_MeshSkin, [])
 	deck.open(MT_DirectTranslator, [])
 	deck.open(MT_DirectRotator, [])

@@ -5,8 +5,8 @@ class_name MT_Tessellation
 extends Functor
 
 
-func needs() -> Array: return [MT_Cells, MT_Step, Proxy]
+func needs() -> Array: return [MT_Cells, Proxy]
 
-func owns() -> Array: return [MT_Distance]
+func owns() -> Array: return [MT_Distance, MT_Step]
 
 func uses() -> Array: return [MT_Pins]

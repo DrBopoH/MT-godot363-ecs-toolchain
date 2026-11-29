@@ -46,8 +46,8 @@ static func title(script: Script) -> String:
 	return script.resource_path.get_file().get_basename() if not script.resource_path.empty() else "inner"
 
 static func decode(component: GDScript, text: String):
-	var raw = parse_json(text)
-	if raw == null: raw = text
+	var parsed: JSONParseResult = JSON.parse(text)
+	var raw = parsed.result if parsed.error == OK else text
 	return MT_BlueprintLoader.decode(component, raw)
 
 static func values(words: Array) -> Array:

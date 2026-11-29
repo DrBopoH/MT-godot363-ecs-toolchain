@@ -72,14 +72,14 @@ graph TD
 | measure | `MT_Range`, `MT_Step`, `MT_Subject` | `MT_Gradation`/`MT_LinearStep`, `MT_NormalStep`, `MT_ExponentialStep`, `MT_LogarithmicStep` (driver) | — |
 | life | `MT_Lifetime`, `MT_Reload` | `MT_Decay`/`MT_Expiry`, `MT_Emission`/`MT_Periodic`, `MT_Launch`/`MT_HeldLauncher` (driver) | — |
 | pilot | `MT_Moves`, `MT_Rng` | `MT_Autopilot`/`MT_WanderPilot` (driver) | — |
-| render | `MT_Scene`, `MT_Pose`, `MT_Mesh`, `MT_Materials` | `MT_Perception`/`MT_PoseReader` (provider), `MT_Embodiment`/`MT_Instancer`, `MT_Placement`/`MT_PoseWriter`, `MT_Translation`/`MT_DirectTranslator`, `MT_Rotation`/`MT_DirectRotator`, `MT_Skin`/`MT_MeshSkin` (actuator) | — |
+| render | `MT_Scene`, `MT_Pose`, `MT_Mesh`, `MT_Materials`, `MT_Fitting` | `MT_Perception`/`MT_PoseReader` (provider), `MT_Embodiment`/`MT_Instancer`, `MT_Placement`/`MT_PoseWriter`, `MT_Translation`/`MT_DirectTranslator`, `MT_Rotation`/`MT_DirectRotator`, `MT_Skin`/`MT_MeshSkin` (actuator) | — |
 | grab | `MT_Eye`, `MT_Grabber`, `MT_Grabbed`, `MT_Grip`, `MT_Reach`, `MT_Strength` | `MT_Capture`/`MT_RaycastPicker`, `MT_Aim`/`MT_CursorAnchor` (provider), `MT_Traction`/`MT_SpringFollow`, `MT_Traction`/`MT_ImpulseSpringFollow` (actuator) | — |
 | net | `MT_NetWire`, `MT_NetId`, `MT_NetFields`, `MT_NetIssued`, `MT_NetIndex`, `MT_NetClock`, `MT_NetDelay`, `MT_NetHistory`, `MT_NetTrail`, `MT_Acked`, `MT_Predicted`, `MT_Corrections`, `MT_NetJoined`, `MT_NetLeft`, `MT_NetMessage` | `MT_NetReception`/`MT_NetSnapshotReceive`, `MT_NetDispatch`/`MT_NetTransientEvents` (provider), `MT_Acknowledgement`/`MT_NetAcks`, `MT_Interpolation`/`MT_NetInterpolate`, `MT_Reconciliation`/`MT_NetReconcile`, `MT_Exclusion`/`MT_OwnExclusion` (driver), `MT_NetTransmission`/`MT_NetSnapshotSend` (actuator) | адаптеры `MT_NetLink`, `MT_NetHost`, `MT_NetGuest`, `MT_NetTicket`, `MT_HMACTicket` |
 | seats | `MT_Seats`, `MT_Player` | `MT_Embarkation`/`MT_TemplateSeat`, `MT_Tally`/`MT_ControlledTally`, `MT_Disembarkation`/`MT_NetDisembark` (driver) | — |
 | console | `MT_ConsoleWire`, `MT_Command`, `MT_Usage`, `MT_Deck` | `MT_Interpretation`/`MT_ConsoleCommands` (provider), `MT_ConsoleSession`, `MT_ConsolePipeline`, `MT_ConsoleDebug` (driver), `MT_ConsoleLog` (actuator) | адаптеры `MT_ConsolePort`, `MT_ConsoleView` |
 | netconsole | — | `MT_ConsoleNet` (driver) | — |
-| grid | `MT_Cells` (статические функции сетки), `MT_Pins` | `MT_Tessellation`/`MT_VoxelMesh` (actuator) | — |
-| editor | `MT_Focus` | `MT_Sculpture`/`MT_VoxelBrush` (provider) | адаптеры `MT_Workbench`, `MT_Inspector`, `MT_ContentTree` |
+| grid | `MT_Cells` (статические функции сетки), `MT_Pins`, `MT_Symmetry` | `MT_Tessellation`/`MT_VoxelMesh` (actuator) | — |
+| editor | `MT_Focus`, `MT_Tool` | `MT_Sculpture`/`MT_VoxelBrush` (provider) | адаптеры `MT_Workbench`, `MT_Inspector`, `MT_ContentTree` |
 | cassettes | — | — | `MT_Console`, `MT_Debug`, `MT_NetConsole`, `MT_ChaseCamera`, `MT_Editor` |
 | examples | компоненты и системы стендов внутри их файлов | — | `examples/common`, `examples/<стенд>/seed.gd`, `examples/bench`, `examples/tests` |
 

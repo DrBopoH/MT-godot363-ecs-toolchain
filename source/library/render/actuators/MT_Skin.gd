@@ -7,4 +7,4 @@ extends Functor
 
 func needs() -> Array: return [MT_Mesh, Proxy]
 
-func uses() -> Array: return [MT_Materials]
+func uses() -> Array: return [MT_Materials, MT_Fitting]

@@ -30,12 +30,11 @@ func part(name: String, components: Array, path: String = "") -> int:
 	for component in made: kinds.append(component.get_script())
 	if not MT_Cells in kinds: made.append(MT_Cells.new([]))
 	if not MT_Pins in kinds: made.append(MT_Pins.new([]))
-	if not MT_Step in kinds: made.append(MT_Step.new(STEP))
 	made.append(Proxy.new(proxy))
 	for component in made:
 		if component is MT_Scene and component.value != null: proxy.add_child(component.value.instance())
 	var entity: int = deck.composer.spawn(made)
-	tabs.append({"name": name, "entity": entity, "path": path, "deck": null})
+	tabs.append({"name": name, "entity": entity, "path": path, "deck": null, "undo": [], "redo": [], "last": {}, "stamp": 0})
 	focus(tabs.size() - 1)
 	return entity
 
@@ -47,7 +46,7 @@ func open(path: String) -> int:
 		var components: Array = []
 		for carrier in resource: components.append(carrier)
 		return part(path.get_file().get_basename(), components, path)
-	if resource is Mesh: return part(path.get_file().get_basename(), [MT_Mesh.new(resource), MT_Materials.new([])])
+	if resource is Mesh: return part(path.get_file().get_basename(), [MT_Mesh.new(resource), MT_Materials.new([]), MT_Fitting.new([0, 0, 0, 0, 0, 0, 1])])
 	if resource is GDScript and resource.can_instance() and resource.new() is Cassette: return sandbox(path, resource)
 	return -1
 
@@ -61,14 +60,67 @@ func sandbox(path: String, cassette: GDScript) -> int:
 	inner.declare(names)
 	inner.include(cassette)
 	var entity: int = deck.composer.spawn([Proxy.new(proxy)])
-	tabs.append({"name": proxy.name, "entity": entity, "path": path, "deck": inner})
+	tabs.append({"name": proxy.name, "entity": entity, "path": path, "deck": inner, "undo": [], "redo": [], "last": {}, "stamp": 0})
 	focus(tabs.size() - 1)
 	return entity
 
 func by_number(a: String, b: String) -> bool: return deck.intents[a] < deck.intents[b]
 
 func tick(delta: float) -> void:
-	if current != -1 and tabs[current].deck != null: tabs[current].deck.update(delta)
+	if current == -1: return
+	var tab: Dictionary = tabs[current]
+	if tab.deck != null: tab.deck.update(delta)
+	var now: Dictionary = snapshot(tab.entity)
+	var stamp: int = now.hash()
+	if stamp == tab.stamp: return
+	if tab.stamp != 0:
+		tab.undo.append(tab.last)
+		tab.redo.clear()
+	tab.last = now
+	tab.stamp = stamp
+
+func snapshot(target: int) -> Dictionary:
+	var made: Dictionary = {}
+	var tables: Dictionary = deck.composer.components.tables
+	for key in tables:
+		var value = tables[key][target]
+		if value != null and persistent(value): made[key] = value.duplicate(true) if typeof(value) in [TYPE_ARRAY, TYPE_DICTIONARY] else value
+	return made
+
+func restore(state: Dictionary) -> void:
+	var target: int = entity()
+	var tables: Dictionary = deck.composer.components.tables
+	for key in tables.keys():
+		var value = tables[key][target]
+		if value != null and persistent(value) and not state.has(key): deck.composer.remove(target, key)
+	for key in state:
+		var value = state[key].duplicate(true) if typeof(state[key]) in [TYPE_ARRAY, TYPE_DICTIONARY] else state[key]
+		if not tables.has(key) or tables[key][target] == null: deck.composer.add(target, key.new(value))
+		else: tables[key][target] = value
+	tabs[current].last = state
+	tabs[current].stamp = state.hash()
+
+func undo() -> bool:
+	if current == -1 or tabs[current].undo.empty(): return false
+	tabs[current].redo.append(tabs[current].last)
+	restore(tabs[current].undo.pop_back())
+	return true
+
+func redo() -> bool:
+	if current == -1 or tabs[current].redo.empty(): return false
+	tabs[current].undo.append(tabs[current].last)
+	restore(tabs[current].redo.pop_back())
+	return true
+
+func nudge(shift: Vector3, turn: Vector3 = Vector3.ZERO) -> void:
+	var target: int = entity()
+	var tables: Dictionary = deck.composer.components.tables
+	if target == -1 or not tables.has(MT_Fitting) or tables[MT_Fitting][target] == null: return
+	var fitting: Array = tables[MT_Fitting][target].duplicate()
+	for axis in 3:
+		fitting[axis]+= shift[axis]
+		fitting[3 + axis] = fmod(fitting[3 + axis] + turn[axis], 360.0)
+	tables[MT_Fitting][target] = fitting
 
 func inner() -> Scheduler: return tabs[current].deck if current != -1 else null
 
@@ -123,4 +175,10 @@ func collision(path: String) -> int:
 	clean(target)
 	var tables: Dictionary = deck.composer.components.tables
 	Directory.new().make_dir_recursive(path.get_base_dir())
-	return ResourceSaver.save(path, MT_Cells.shape(tables[MT_Cells][target], tables[MT_Step][target]))
+	return ResourceSaver.save(path, MT_Cells.shape(tables[MT_Cells][target], STEP))
+
+func setting(component: GDScript, value) -> void:
+	for system in deck.pipeline.systems:
+		if system.tables.has(component) and system.tables[component][system.id] != null: system.tables[component][system.id] = value
+
+func read(component: GDScript): return deck.find(component)

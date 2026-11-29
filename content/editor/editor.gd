@@ -68,7 +68,7 @@ func layout() -> void:
 	side.add_child(content)
 	var hint: Label = Label.new()
 	hint.autowrap = true
-	hint.text = "RMB orbit · wheel distance · LMB place · Shift+LMB erase · Ctrl+LMB pin · Tab console · Alt+N tab"
+	hint.text = "RMB orbit · wheel distance · LMB uses the mouse tool chosen above · Ctrl+Z / Ctrl+Shift+Z undo, redo · Tab console · Alt+N tab"
 	panel.add_child(side)
 	panel.add_child(hint)
 	screen.add_child(panel)
@@ -94,6 +94,12 @@ func _input(event: InputEvent) -> void:
 	if event.scancode == KEY_TAB:
 		console.visible = not console.visible
 		if console.visible: console.line.grab_focus()
+		get_tree().set_input_as_handled()
+	elif event.control and event.scancode == KEY_Z and not get_viewport().gui_get_focus_owner() is LineEdit:
+		if bench.redo() if event.shift else bench.undo(): inspector.show_entity()
+		get_tree().set_input_as_handled()
+	elif event.control and event.scancode == KEY_Y and not get_viewport().gui_get_focus_owner() is LineEdit:
+		if bench.redo(): inspector.show_entity()
 		get_tree().set_input_as_handled()
 	elif event.alt and event.scancode >= KEY_1 and event.scancode <= KEY_9:
 		bench.focus(event.scancode - KEY_1)
