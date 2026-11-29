@@ -10,17 +10,17 @@ const STEP: float = 0.1
 
 func rig() -> Array:
 	var scheduler: Scheduler = Scheduler.new()
-	scheduler.open(Latch, [])
-	scheduler.open(Resolver, [Mask.new(1 << FIRE), Threshold.new(0.25)])
+	scheduler.open(MT_Latch, [])
+	scheduler.open(MT_Resolver, [MT_Mask.new(1 << FIRE), MT_Threshold.new(0.25)])
 	var pilot: int = scheduler.composer.spawn([
-		Controlled.new(0), Held.new(0), Pressed.new(0), Released.new(0), Axes.new({}),
-		Durations.new({}), Clicked.new(0), Holding.new(0)
+		MT_Controlled.new(0), MT_Held.new(0), MT_Pressed.new(0), MT_Released.new(0), MT_Axes.new({}),
+		MT_Durations.new({}), MT_Clicked.new(0), MT_Sustained.new(0)
 	])
 	return [scheduler, pilot]
 
 func read(scheduler: Scheduler, id: int) -> Array:
 	var tables: Dictionary = scheduler.composer.components.tables
-	return [tables[Clicked][id], tables[Holding][id]]
+	return [tables[MT_Clicked][id], tables[MT_Sustained][id]]
 
 
 

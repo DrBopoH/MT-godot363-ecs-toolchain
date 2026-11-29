@@ -7,7 +7,7 @@ var scheduler: Scheduler = Scheduler.new(self)
 
 
 func _ready() -> void:
-	scheduler.open(DirectTranslator, [])
-	scheduler.composer.spawn([Position.new(Vector3(0, 0, -5)), Proxy.new($craft)])
+	scheduler.open(MT_DirectTranslator, [])
+	scheduler.composer.spawn([MT_Position.new(Vector3(0, 0, -5)), Proxy.new($craft)])
 
 func _physics_process(delta: float) -> void: scheduler.update(delta)

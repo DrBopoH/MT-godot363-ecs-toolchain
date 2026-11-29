@@ -9,15 +9,15 @@ const Controls = preload("res://addons/MT-godot363-ecs-toolchain/examples/common
 const Walk = preload("res://addons/MT-godot363-ecs-toolchain/examples/common/Walk.gd")
 
 var scheduler: Scheduler = Scheduler.new(self)
-var inputs: IntentInputs
+var inputs: MT_IntentInputs
 
 
 func _ready() -> void:
 	scheduler.include(Controls)
-	inputs = IntentInputs.new(scheduler, scheduler.intents, BINDINGS, "user://settings/bindings.blueprint")
-	scheduler.open(Latch, [])
+	inputs = MT_IntentInputs.new(scheduler, scheduler.intents, BINDINGS, "user://settings/bindings.blueprint")
+	scheduler.open(MT_Latch, [])
 	scheduler.include(Walk)
-	scheduler.open(DirectTranslator, [])
+	scheduler.open(MT_DirectTranslator, [])
 	var pilot: int = scheduler.composer.spawn(PILOT)
 	scheduler.composer.add(pilot, Proxy.new($craft))
 

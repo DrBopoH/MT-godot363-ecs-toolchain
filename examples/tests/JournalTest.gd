@@ -10,10 +10,10 @@ func test_notes_reach_buffer_and_file_then_die() -> bool:
 	Directory.new().remove(PATH)
 	var scheduler: Scheduler = Scheduler.new()
 	var lines: Array = []
-	scheduler.open(FileJournal, [Journal.new(lines), JournalFile.new(PATH)])
+	scheduler.open(MT_FileJournal, [MT_Journal.new(lines), MT_JournalFile.new(PATH)])
 	scheduler.open(OneTick, [])
-	var first: int = scheduler.composer.spawn(Journal.entry(Note.INFO, "phase light"))
-	scheduler.composer.spawn(Journal.entry(Note.ERROR, "peer refused"))
+	var first: int = scheduler.composer.spawn(MT_Journal.entry(MT_Note.INFO, "phase light"))
+	scheduler.composer.spawn(MT_Journal.entry(MT_Note.ERROR, "peer refused"))
 	scheduler.update(0.1)
 	scheduler.update(0.1)
 	var file: File = File.new()
@@ -21,4 +21,4 @@ func test_notes_reach_buffer_and_file_then_die() -> bool:
 	var text: String = file.get_as_text()
 	file.close()
 	var levels: Array = [lines[0][1], lines[1][1]]
-	return levels == [Note.INFO, Note.ERROR] and lines[1][2] == "peer refused" and text.find("INFO phase light") != -1 and text.find("ERROR peer refused") != -1 and scheduler.composer.components.free.has(first)
+	return levels == [MT_Note.INFO, MT_Note.ERROR] and lines[1][2] == "peer refused" and text.find("INFO phase light") != -1 and text.find("ERROR peer refused") != -1 and scheduler.composer.components.free.has(first)

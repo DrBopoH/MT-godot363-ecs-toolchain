@@ -83,10 +83,10 @@ class Paint:
 
 class Tag:
 	extends Functor
-	func needs() -> Array: return [Player, Proxy]
+	func needs() -> Array: return [MT_Player, Proxy]
 	func enter(entity: int) -> void:
 		var label: Label3D = Label3D.new()
-		label.text = tables[Player][entity]
+		label.text = tables[MT_Player][entity]
 		label.billboard = SpatialMaterial.BILLBOARD_ENABLED
 		label.pixel_size = 0.01
 		label.translation = Vector3(0, 0.8, 0)
@@ -99,7 +99,7 @@ class Dress:
 	func enter(entity: int) -> void:
 		var kind: int = tables[Kind][entity]
 		var look: int = BOT if kind == PILOT else PROP if kind == BODY else kind
-		requests.appearing.append([entity, Scene.new(SCENES[look])])
+		requests.appearing.append([entity, MT_Scene.new(SCENES[look])])
 
 
 class Phases:
@@ -109,8 +109,8 @@ class Phases:
 	var bodies: Array = []
 	var channel: int = 1000
 	func needs() -> Array: return [Kind]
-	func owns() -> Array: return [Rng, Run, Emitter]
-	func uses() -> Array: return [Interval, Position]
+	func owns() -> Array: return [MT_Rng, Run, Emitter]
+	func uses() -> Array: return [MT_Interval, MT_Position]
 	func enter(entity: int) -> void:
 		match tables[Kind][entity]:
 			BOT: bots.append(entity)
@@ -124,66 +124,66 @@ class Phases:
 		elapsed+= delta
 		if run.index == -1 or elapsed >= PHASES[run.index].time: advance(run)
 		for bot in bots:
-			var at: Vector3 = tables[Position][bot]
+			var at: Vector3 = tables[MT_Position][bot]
 			if abs(at.x) > ARENA: at.x = -sign(at.x)*ARENA
 			if abs(at.z) > ARENA: at.z = -sign(at.z)*ARENA
-			tables[Position][bot] = at
+			tables[MT_Position][bot] = at
 	func advance(run: Dictionary) -> void:
 		run.index+= 1
 		elapsed = 0.0
 		if run.index == PHASES.size():
 			run.done = true
-			note(Note.INFO, "run finished")
+			note(MT_Note.INFO, "run finished")
 			return
 		var phase: Dictionary = PHASES[run.index]
 		for i in phase.bots - bots.size(): requests.spawning.append(bot())
 		for i in bots.size() - phase.bots: requests.dying.append(bots[i])
 		for i in phase.bodies - bodies.size(): requests.spawning.append(body())
 		for i in bodies.size() - phase.bodies: requests.dying.append(bodies[i])
-		tables[Interval][tables[Emitter][id]] = 1.0/phase.rate if phase.rate > 0.0 else 3600.0
-		note(Note.INFO, "phase %s: %d bots, %d bodies, %.0f/s" % [phase.name, phase.bots, phase.bodies, phase.rate])
+		tables[MT_Interval][tables[Emitter][id]] = 1.0/phase.rate if phase.rate > 0.0 else 3600.0
+		note(MT_Note.INFO, "phase %s: %d bots, %d bodies, %.0f/s" % [phase.name, phase.bots, phase.bodies, phase.rate])
 	func bot() -> Array:
-		var rng: RandomNumberGenerator = tables[Rng][id]
+		var rng: RandomNumberGenerator = tables[MT_Rng][id]
 		channel+= 1
-		return [Kind.new(BOT), Scene.new(SCENES[BOT]), Controlled.new(channel), Held.new(0), Pressed.new(0), Released.new(0), Axes.new({}),
-			Durations.new({}), Clicked.new(0), Holding.new(0), Direction.new(Vector3.ZERO), Speed.new(4.0), Velocity.new(Vector3.ZERO),
-			Position.new(Vector3(rng.randf_range(-ARENA, ARENA), 0.5, rng.randf_range(-ARENA, ARENA))), Orientation.new(Vector3(0, rng.randf_range(-PI, PI), 0)),
-			Reload.new(0.0), Countdown.new(0.0), NetId.new(0)]
+		return [Kind.new(BOT), MT_Scene.new(SCENES[BOT]), MT_Controlled.new(channel), MT_Held.new(0), MT_Pressed.new(0), MT_Released.new(0), MT_Axes.new({}),
+			MT_Durations.new({}), MT_Clicked.new(0), MT_Sustained.new(0), MT_Direction.new(Vector3.ZERO), MT_Speed.new(4.0), MT_Velocity.new(Vector3.ZERO),
+			MT_Position.new(Vector3(rng.randf_range(-ARENA, ARENA), 0.5, rng.randf_range(-ARENA, ARENA))), MT_Orientation.new(Vector3(0, rng.randf_range(-PI, PI), 0)),
+			MT_Reload.new(0.0), MT_Countdown.new(0.0), MT_NetId.new(0)]
 	func body() -> Array:
-		var rng: RandomNumberGenerator = tables[Rng][id]
+		var rng: RandomNumberGenerator = tables[MT_Rng][id]
 		var at: Vector3 = Vector3(rng.randf_range(-10, 10), rng.randf_range(4, 14), rng.randf_range(-10, 10))
-		return [Kind.new(BODY), Scene.new(SCENES[BODY]), Pose.new(Transform(Basis(), at)), NetId.new(0)]
-	func note(level: int, text: String) -> void: requests.spawning.append(Journal.entry(level, text))
+		return [Kind.new(BODY), MT_Scene.new(SCENES[BODY]), MT_Pose.new(Transform(Basis(), at)), MT_NetId.new(0)]
+	func note(level: int, text: String) -> void: requests.spawning.append(MT_Journal.entry(level, text))
 	static func pilot() -> Array:
-		return [Kind.new(PILOT), Held.new(0), Pressed.new(0), Released.new(0), Axes.new({}),
-			Durations.new({}), Clicked.new(0), Holding.new(0), Direction.new(Vector3.ZERO), Speed.new(6.0), Velocity.new(Vector3.ZERO),
-			Position.new(Vector3(0, 1.6, 12)), Orientation.new(Vector3.ZERO), Reload.new(0.0), NetId.new(0), Acked.new(0)]
-	static func replicated() -> NetFields: return NetFields.new([Kind, Position, Velocity, Orientation, Pose, Transient, Acked, Tint, Player])
+		return [Kind.new(PILOT), MT_Held.new(0), MT_Pressed.new(0), MT_Released.new(0), MT_Axes.new({}),
+			MT_Durations.new({}), MT_Clicked.new(0), MT_Sustained.new(0), MT_Direction.new(Vector3.ZERO), MT_Speed.new(6.0), MT_Velocity.new(Vector3.ZERO),
+			MT_Position.new(Vector3(0, 1.6, 12)), MT_Orientation.new(Vector3.ZERO), MT_Reload.new(0.0), MT_NetId.new(0), MT_Acked.new(0)]
+	static func replicated() -> MT_NetFields: return MT_NetFields.new([Kind, MT_Position, MT_Velocity, MT_Orientation, MT_Pose, Transient, MT_Acked, Tint, MT_Player, Origin])
 	static func seeded(value: int) -> RandomNumberGenerator:
 		var made: RandomNumberGenerator = RandomNumberGenerator.new()
 		made.seed = value
 		return made
-	static func shell() -> Array: return [Kind.new(SHELL), Scene.new(SCENES[SHELL]), Lifetime.new(2.0), NetId.new(0)]
-	static func crate() -> Array: return [Kind.new(CRATE), Scene.new(SCENES[CRATE]), Position.new(Vector3(0, 0.15, -12)), Lifetime.new(3.0), NetId.new(0)]
+	static func shell() -> Array: return [Kind.new(SHELL), MT_Scene.new(SCENES[SHELL]), MT_Lifetime.new(2.0), MT_NetId.new(0)]
+	static func crate() -> Array: return [Kind.new(CRATE), MT_Scene.new(SCENES[CRATE]), MT_Position.new(Vector3(0, 0.15, -12)), MT_Lifetime.new(3.0), MT_NetId.new(0)]
 
 
 class Paintjob:
 	extends Functor
-	func needs() -> Array: return [NetMessage]
-	func owns() -> Array: return [Seats]
+	func needs() -> Array: return [MT_NetMessage]
+	func owns() -> Array: return [MT_Seats]
 	func enter(event: int) -> void:
-		var message: Array = tables[NetMessage][event]
-		var seats: Dictionary = tables[Seats][id]
+		var message: Array = tables[MT_NetMessage][event]
+		var seats: Dictionary = tables[MT_Seats][id]
 		if typeof(message[1]) == TYPE_DICTIONARY and message[1].has("color") and seats.has(message[0]):
 			requests.appearing.append([seats[message[0]], Tint.new(Color(message[1].color))])
 
 
 class Reports:
 	extends Functor
-	func needs() -> Array: return [NetMessage]
+	func needs() -> Array: return [MT_NetMessage]
 	func owns() -> Array: return [ReportFile]
 	func enter(event: int) -> void:
-		var message: Array = tables[NetMessage][event]
+		var message: Array = tables[MT_NetMessage][event]
 		if typeof(message[1]) != TYPE_STRING: return
 		var file: File = File.new()
 		var path: String = tables[ReportFile][id]
@@ -191,29 +191,29 @@ class Reports:
 		file.seek_end()
 		file.store_line("== peer %d\n%s" % message)
 		file.close()
-		requests.spawning.append(Journal.entry(Note.INFO, "report from %d saved" % message[0]))
+		requests.spawning.append(MT_Journal.entry(MT_Note.INFO, "report from %d saved" % message[0]))
 
 
 class Watch:
 	extends Functor
 	var last: Dictionary = {}
 	var seen: int = 0
-	func needs() -> Array: return [NetHistory, Position]
-	func owns() -> Array: return [NetClock, Corrections, Probe]
-	func uses() -> Array: return [Predicted]
+	func needs() -> Array: return [MT_NetHistory, MT_Position]
+	func owns() -> Array: return [MT_NetClock, MT_Corrections, Probe]
+	func uses() -> Array: return [MT_Predicted]
 	func exit(entity: int) -> void: last.erase(entity)
 	func update(_delta: float) -> void:
 		var probe: Dictionary = tables[Probe][id]
-		var clock: Array = tables[NetClock][id]
+		var clock: Array = tables[MT_NetClock][id]
 		var step: int = clock[0] - seen
 		seen = clock[0]
 		probe.arrivals[step] = probe.arrivals.get(step, 0) + 1
-		var corrections: Array = tables[Corrections][id]
+		var corrections: Array = tables[MT_Corrections][id]
 		for shift in corrections: probe.fix = max(probe.fix, shift)
 		corrections.clear()
 		for subscriber in subscribers:
-			if tables[Predicted][subscriber] != null: continue
-			var at: Vector3 = tables[Position][subscriber]
+			if tables[MT_Predicted][subscriber] != null: continue
+			var at: Vector3 = tables[MT_Position][subscriber]
 			var moved: bool = last.has(subscriber) and last[subscriber][0].distance_to(at) > 0.0001
 			if last.has(subscriber) and last[subscriber][1]:
 				probe.moving+= 1
@@ -223,28 +223,28 @@ class Watch:
 
 class Greet:
 	extends Functor
-	func needs() -> Array: return [NetJoined]
-	func enter(event: int) -> void: requests.spawning.append(Journal.entry(Note.INFO, "joined %d as %s" % tables[NetJoined][event]))
+	func needs() -> Array: return [MT_NetJoined]
+	func enter(event: int) -> void: requests.spawning.append(MT_Journal.entry(MT_Note.INFO, "joined %d as %s" % tables[MT_NetJoined][event]))
 
 
 class Farewell:
 	extends Functor
-	func needs() -> Array: return [NetLeft]
-	func enter(event: int) -> void: requests.spawning.append(Journal.entry(Note.WARN, "left %d %s" % tables[NetLeft][event]))
+	func needs() -> Array: return [MT_NetLeft]
+	func enter(event: int) -> void: requests.spawning.append(MT_Journal.entry(MT_Note.WARN, "left %d %s" % tables[MT_NetLeft][event]))
 
 
 class Announce:
 	extends Functor
 	var index: int = -1
-	func needs() -> Array: return [Controlled, Player, NetId]
-	func owns() -> Array: return [NetWire, Run]
-	func enter(entity: int) -> void: send(tables[Controlled][entity], {"pilot": tables[NetId][entity], "phase": tables[Run][id].index, "rate": Engine.iterations_per_second})
+	func needs() -> Array: return [MT_Controlled, MT_Player, MT_NetId]
+	func owns() -> Array: return [MT_NetWire, Run]
+	func enter(entity: int) -> void: send(tables[MT_Controlled][entity], {"pilot": tables[MT_NetId][entity], "phase": tables[Run][id].index, "rate": Engine.iterations_per_second})
 	func update(_delta: float) -> void:
 		var run: Dictionary = tables[Run][id]
 		if run.index == index: return
 		index = run.index
-		send(NetWire.EVERYONE, {"phase": index, "rate": Engine.iterations_per_second})
-	func send(target: int, payload: Dictionary) -> void: NetWire.message(tables[NetWire][id], target, payload)
+		send(MT_NetWire.EVERYONE, {"phase": index, "rate": Engine.iterations_per_second})
+	func send(target: int, payload: Dictionary) -> void: MT_NetWire.message(tables[MT_NetWire][id], target, payload)
 
 
 class BenchCommands:
@@ -255,49 +255,49 @@ class BenchCommands:
 		["rate", "rate <hz>", "tick rate for everyone, only before start"],
 		["shutdown", "shutdown [reason]", "close every guest and quit"]
 	]
-	func needs() -> Array: return [Command]
-	func owns() -> Array: return [ConsoleWire, Usage, Run, Seats, NetWire]
+	func needs() -> Array: return [MT_Command]
+	func owns() -> Array: return [MT_ConsoleWire, MT_Usage, Run, MT_Seats, MT_NetWire]
 	func enter(event: int) -> void:
-		var command: Array = tables[Command][event]
-		if ConsoleWire.handles(tables[Usage][id], command[1]): call("run_" + command[1], command[0], command[2])
+		var command: Array = tables[MT_Command][event]
+		if MT_ConsoleWire.handles(tables[MT_Usage][id], command[1]): call("run_" + command[1], command[0], command[2])
 	func say(client: int, text: String) -> void:
-		ConsoleWire.reply(tables[ConsoleWire][id], client, text)
-		requests.spawning.append(Journal.entry(Note.INFO, text))
+		MT_ConsoleWire.reply(tables[MT_ConsoleWire][id], client, text)
+		requests.spawning.append(MT_Journal.entry(MT_Note.INFO, text))
 	func run_start(client: int, _words: Array) -> void:
 		var run: Dictionary = tables[Run][id]
 		if run.running: return
 		run.running = true
-		say(client, "run started with %d guests" % tables[Seats][id].size())
+		say(client, "run started with %d guests" % tables[MT_Seats][id].size())
 	func run_status(client: int, _words: Array) -> void:
 		var run: Dictionary = tables[Run][id]
-		say(client, "%d Hz, phase %s, %s, guests %s" % [Engine.iterations_per_second, PHASES[clamp(run.index, 0, PHASES.size() - 1)].name, "running" if run.running else "waiting", tables[Seats][id].keys()])
+		say(client, "%d Hz, phase %s, %s, guests %s" % [Engine.iterations_per_second, PHASES[clamp(run.index, 0, PHASES.size() - 1)].name, "running" if run.running else "waiting", tables[MT_Seats][id].keys()])
 	func run_rate(client: int, words: Array) -> void:
 		if words.empty() or tables[Run][id].running:
 			say(client, "rate <hz>, only before start")
 			return
 		Engine.iterations_per_second = int(words[0])
-		NetWire.message(tables[NetWire][id], NetWire.EVERYONE, {"rate": int(words[0])})
+		MT_NetWire.message(tables[MT_NetWire][id], MT_NetWire.EVERYONE, {"rate": int(words[0])})
 		say(client, "tick rate %d Hz" % int(words[0]))
 	func run_shutdown(client: int, words: Array) -> void:
-		var reason: String = ConsoleWire.text(words, 0) if not words.empty() else "shutdown"
-		NetWire.close(tables[NetWire][id], NetWire.EVERYONE, reason)
+		var reason: String = MT_ConsoleWire.text(words, 0) if not words.empty() else "shutdown"
+		MT_NetWire.close(tables[MT_NetWire][id], MT_NetWire.EVERYONE, reason)
 		tables[Run][id].quit = true
 		say(client, "shutdown: %s" % reason)
 
 
 class Hearing:
 	extends Functor
-	func needs() -> Array: return [NetMessage]
+	func needs() -> Array: return [MT_NetMessage]
 	func owns() -> Array: return [Run]
 	func enter(event: int) -> void:
-		var payload = tables[NetMessage][event][1]
+		var payload = tables[MT_NetMessage][event][1]
 		if typeof(payload) != TYPE_DICTIONARY: return
 		var run: Dictionary = tables[Run][id]
 		if payload.has("pilot"): run.pilot = payload.pilot
-		if payload.has("say"): requests.spawning.append(Journal.entry(Note.WARN, "server: %s" % payload.say))
+		if payload.has("say"): requests.spawning.append(MT_Journal.entry(MT_Note.WARN, "server: %s" % payload.say))
 		if payload.has("rate") and payload.rate != Engine.iterations_per_second:
 			Engine.iterations_per_second = payload.rate
-			requests.spawning.append(Journal.entry(Note.WARN, "tick rate %d Hz" % payload.rate))
+			requests.spawning.append(MT_Journal.entry(MT_Note.WARN, "tick rate %d Hz" % payload.rate))
 		if payload.has("phase"):
 			run.index = payload.phase
 			run.done = run.index == PHASES.size()
@@ -305,19 +305,19 @@ class Hearing:
 
 class Adopt:
 	extends Functor
-	func owns() -> Array: return [Run, NetIndex]
+	func owns() -> Array: return [Run, MT_NetIndex]
 	func update(_delta: float) -> void:
 		var run: Dictionary = tables[Run][id]
 		if run.own != -1 or run.pilot == -1: return
-		var own: int = tables[NetIndex][id].get(run.pilot, -1)
+		var own: int = tables[MT_NetIndex][id].get(run.pilot, -1)
 		if own == -1 or tables[Proxy][own] == null: return
 		run.own = own
-		for component in [Controlled.new(0), Held.new(0), Pressed.new(0), Released.new(0), Axes.new({}), Durations.new({}), Clicked.new(0), Holding.new(0), Direction.new(Vector3.ZERO), Speed.new(6.0), Velocity.new(Vector3.ZERO), Predicted.new(true), NetTrail.new({})]:
+		for component in [MT_Controlled.new(0), MT_Held.new(0), MT_Pressed.new(0), MT_Released.new(0), MT_Axes.new({}), MT_Durations.new({}), MT_Clicked.new(0), MT_Sustained.new(0), MT_Direction.new(Vector3.ZERO), MT_Speed.new(6.0), MT_Velocity.new(Vector3.ZERO), MT_Predicted.new(true), MT_NetTrail.new({}), MT_Reload.new(0.0)]:
 			requests.appearing.append([own, component])
 		var eye: Camera = SCENES[PILOT].instance()
 		eye.transform = Transform(Basis(Vector3(-0.35, 0, 0)), Vector3(0, 2.5, 5))
 		tables[Proxy][own].add_child(eye)
-		requests.spawning.append(Journal.entry(Note.INFO, "own pilot %d predicted locally" % run.pilot))
+		requests.spawning.append(MT_Journal.entry(MT_Note.INFO, "own pilot %d predicted locally" % run.pilot))
 	func uses() -> Array: return [Proxy]
 
 
@@ -327,25 +327,25 @@ class Motion:
 	extends Cassette
 
 	func pipeline(deck: Scheduler) -> void:
-		deck.open(Resolver, [Mask.new(deck.mask(["fire"])), Threshold.new(0.3)])
-		deck.open(DirectionFromIntents, [Directions.new(deck.intent(["right", "left", "up", "down", "forward", "back"]))])
-		deck.open(RelativeEuler, [Trigger.new(deck.intent("look")), Sensitivity.new(0.005), PitchLimits.new(Vector2(-80, 80))])
-		deck.open(LocalThrust, [])
-		deck.open(LinearMovement, [])
+		deck.open(MT_Resolver, [MT_Mask.new(deck.mask(["fire"])), MT_Threshold.new(0.3)])
+		deck.open(MT_DirectionFromIntents, [MT_Directions.new(deck.intent(["right", "left", "up", "down", "forward", "back"]))])
+		deck.open(MT_RelativeEuler, [MT_Trigger.new(deck.intent("look")), MT_Sensitivity.new(0.005), MT_PitchLimits.new(Vector2(-80, 80))])
+		deck.open(MT_LocalThrust, [])
+		deck.open(MT_LinearMovement, [])
 
 
 class Simulation:
 	extends Cassette
 
-	var rng: Rng = Rng.new(Phases.seeded(42))
+	var rng: MT_Rng = MT_Rng.new(Phases.seeded(42))
 	var run: Run = Run.new({"running": true, "done": false, "index": -1, "quit": false})
 
 	func pipeline(deck: Scheduler) -> void:
-		deck.open(WanderPilot, [Moves.new(deck.intent(["forward", "left", "right", "fire"])), Interval.new(0.8), rng])
+		deck.open(MT_WanderPilot, [MT_Moves.new(deck.intent(["forward", "left", "right", "fire"])), MT_Interval.new(0.8), rng])
 		deck.include(Motion)
-		deck.open(HeldLauncher, [Trigger.new(deck.intent("fire")), Interval.new(0.25), Template.new(Phases.shell()), Speed.new(25.0)])
-		var periodic: Functor = deck.open(Periodic, [Interval.new(3600.0), Countdown.new(0.0), Template.new(Phases.crate())])
-		deck.open(Expiry, [])
+		deck.open(MT_HeldLauncher, [MT_Trigger.new(deck.intent("fire")), MT_Interval.new(0.25), MT_Template.new(Phases.shell()), MT_Speed.new(25.0)])
+		var periodic: Functor = deck.open(MT_Periodic, [MT_Interval.new(3600.0), MT_Countdown.new(0.0), MT_Template.new(Phases.crate())])
+		deck.open(MT_Expiry, [])
 		deck.open(Phases, [rng, run, Emitter.new(periodic.id)])
 
 
@@ -353,19 +353,19 @@ class Render:
 	extends Cassette
 
 	func pipeline(deck: Scheduler) -> void:
-		deck.open(Instancer, [])
-		deck.open(DirectTranslator, [])
-		deck.open(DirectRotator, [])
+		deck.open(MT_Instancer, [])
+		deck.open(MT_DirectTranslator, [])
+		deck.open(MT_DirectRotator, [])
 
 
 class Tail:
 	extends Cassette
 
-	var journal: Journal = Journal.new([])
+	var journal: MT_Journal = MT_Journal.new([])
 
 	func pipeline(deck: Scheduler) -> void:
-		deck.open(FileJournal, [journal, JournalFile.new("user://bench/%d.log" % OS.get_unix_time())])
-		deck.open(PrintNotes, [])
+		deck.open(MT_FileJournal, [journal, MT_JournalFile.new("user://bench/%d.log" % OS.get_unix_time())])
+		deck.open(MT_PrintNotes, [])
 		deck.open(OneTick, [])
 
 
@@ -376,20 +376,20 @@ class Solo:
 
 	func pipeline(deck: Scheduler) -> void:
 		.pipeline(deck)
-		deck.composer.spawn(Phases.pilot() + [Controlled.new(0), Scene.new(SCENES[PILOT]), Eye.new(true)])
+		deck.composer.spawn(Phases.pilot() + [MT_Controlled.new(0), MT_Scene.new(SCENES[PILOT]), MT_Eye.new(true)])
 
 	func providers(deck: Scheduler) -> void:
 		deck.include(Controls)
-		deck.open(Latch, [])
-		deck.open(PoseReader, [])
-		deck.open(RaycastPicker, [Trigger.new(deck.intent("fire"))])
+		deck.open(MT_Latch, [])
+		deck.open(MT_PoseReader, [])
+		deck.open(MT_RaycastPicker, [MT_Trigger.new(deck.intent("fire"))])
 
 	func drivers(deck: Scheduler) -> void:
-		deck.open(CursorAnchor, [])
+		deck.open(MT_CursorAnchor, [])
 		deck.include(Simulation)
 
 	func actuators(deck: Scheduler) -> void:
-		deck.open(SpringFollow, [Strength.new(25.0)])
+		deck.open(MT_SpringFollow, [MT_Strength.new(25.0)])
 		deck.include(Render)
 		deck.open(Paint, [])
 		deck.include(Tail)
@@ -398,67 +398,70 @@ class Solo:
 class Host:
 	extends Cassette
 
-	var wire: NetWire = NetWire.new([[], []])
-	var seats: Seats = Seats.new({})
+	var wire: MT_NetWire = MT_NetWire.new([[], []])
+	var seats: MT_Seats = MT_Seats.new({})
 
 	func providers(deck: Scheduler) -> void:
 		deck.include(Controls)
-		deck.open(NetTransientEvents, [wire])
-		deck.open(Latch, [])
-		deck.open(PoseReader, [])
+		deck.open(MT_NetTransientEvents, [wire])
+		deck.open(MT_Latch, [])
+		deck.open(MT_PoseReader, [])
 
 	func drivers(deck: Scheduler) -> void:
-		deck.open(TemplateSeat, [Template.new(Phases.pilot())])
-		deck.open(ControlledSeats, [seats])
-		deck.open(NetUnseat, [seats])
+		deck.open(MT_TemplateSeat, [MT_Template.new(Phases.pilot())])
+		deck.open(MT_ControlledTally, [seats])
+		deck.open(MT_NetDisembark, [seats])
 		deck.open(Greet, [])
 		deck.open(Farewell, [])
 		deck.open(Paintjob, [seats])
 		deck.open(Reports, [ReportFile.new("user://bench/%d-reports.txt" % OS.get_unix_time())])
-		deck.open(NetAcks, [wire])
+		deck.open(MT_NetAcks, [wire])
 		deck.include(Simulation)
 
 	func actuators(deck: Scheduler) -> void:
 		deck.include(Render)
-		deck.open(NetSnapshotSend, [wire, NetIssued.new(1), Phases.replicated()])
+		deck.open(MT_NetSnapshotSend, [wire, MT_NetIssued.new(1), Phases.replicated()])
 		deck.open(Announce, [wire, Run.new(deck.find(Run))])
-		deck.include(NetConsole)
-		deck.open(BenchCommands, [ConsoleWire.new(deck.find(ConsoleWire)), Usage.new(BenchCommands.MANUAL), Run.new(deck.find(Run)), seats, wire])
+		deck.include(MT_NetConsole)
+		deck.open(BenchCommands, [MT_ConsoleWire.new(deck.find(MT_ConsoleWire)), MT_Usage.new(BenchCommands.MANUAL), Run.new(deck.find(Run)), seats, wire])
 		deck.include(Tail)
 
 
 class Guest:
 	extends Cassette
 
-	var wire: NetWire = NetWire.new([[], []])
-	var fields: NetFields = Phases.replicated()
-	var clock: NetClock = NetClock.new([0, 0.0])
-	var index: NetIndex = NetIndex.new({})
+	var wire: MT_NetWire = MT_NetWire.new([[], []])
+	var fields: MT_NetFields = Phases.replicated()
+	var clock: MT_NetClock = MT_NetClock.new([0, 0.0])
+	var index: MT_NetIndex = MT_NetIndex.new({})
 	var run: Run = Run.new({"running": true, "done": false, "index": -1, "pilot": -1, "own": -1})
 
 	func pipeline(deck: Scheduler) -> void:
 		.pipeline(deck)
-		deck.composer.spawn([Scene.new(SCENES[-PILOT])])
+		deck.composer.spawn([MT_Scene.new(SCENES[-PILOT])])
 
 	func providers(deck: Scheduler) -> void:
 		deck.include(Controls)
-		deck.open(NetTransientEvents, [wire])
-		deck.open(Latch, [])
-		deck.open(NetSnapshotReceive, [wire, index, fields, clock])
+		deck.open(MT_NetTransientEvents, [wire])
+		deck.open(MT_Latch, [])
+		deck.open(MT_NetSnapshotReceive, [wire, index, fields, clock])
 
 	func drivers(deck: Scheduler) -> void:
 		deck.open(Hearing, [run])
 		deck.open(Dress, [])
 		deck.open(Adopt, [run, index])
 		deck.include(Motion)
-		deck.open(NetInterpolate, [clock, NetDelay.new(2), fields])
-		deck.open(NetReconcile, [wire, fields, Corrections.new([])])
+		deck.open(MT_NetInterpolate, [clock, MT_NetDelay.new(2), fields])
+		deck.open(MT_NetReconcile, [wire, fields, MT_Corrections.new([])])
+		deck.open(MT_HeldLauncher, [MT_Trigger.new(deck.intent("fire")), MT_Interval.new(0.25), MT_Template.new([MT_Scene.new(SCENES[SHELL]), MT_Lifetime.new(2.0)]), MT_Speed.new(25.0)])
+		deck.open(MT_OwnExclusion, [])
+		deck.open(MT_Expiry, [])
 
 	func actuators(deck: Scheduler) -> void:
 		deck.include(Render)
 		deck.open(Paint, [])
 		deck.open(Tag, [])
-		deck.open(PoseWriter, [])
+		deck.open(MT_PoseWriter, [])
 		deck.include(Tail)
 
 
@@ -467,7 +470,7 @@ class Probes:
 
 	var probe: Probe = Probe.new({"moving": 0, "stalls": 0, "arrivals": {}, "fix": 0.0})
 
-	func pipeline(deck: Scheduler) -> void: deck.open(Watch, [NetClock.new(deck.find(NetClock)), Corrections.new(deck.find(Corrections)), probe])
+	func pipeline(deck: Scheduler) -> void: deck.open(Watch, [MT_NetClock.new(deck.find(MT_NetClock)), MT_Corrections.new(deck.find(MT_Corrections)), probe])
 
 
 class Backdrop:
@@ -475,8 +478,8 @@ class Backdrop:
 
 	func pipeline(deck: Scheduler) -> void:
 		.pipeline(deck)
-		deck.composer.spawn([Scene.new(SCENES[PILOT]), Orbit.new(Vector3.ZERO), Speed.new(15.0), Position.new(Vector3(0, 14, 30)), Orientation.new(Vector3.ZERO)])
+		deck.composer.spawn([MT_Scene.new(SCENES[PILOT]), MT_Orbit.new(Vector3.ZERO), MT_Speed.new(15.0), MT_Position.new(Vector3(0, 14, 30)), MT_Orientation.new(Vector3.ZERO)])
 
-	func drivers(deck: Scheduler) -> void: deck.open(CircleOrbit, [])
+	func drivers(deck: Scheduler) -> void: deck.open(MT_CircleOrbit, [])
 
 	func actuators(deck: Scheduler) -> void: deck.include(Render)

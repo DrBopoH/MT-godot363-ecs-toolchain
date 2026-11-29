@@ -12,9 +12,9 @@ var perf
 var run: Dictionary
 var wire: Array
 var probe: Dictionary
-var guest: NetGuest
-var link: NetLink
-var inputs: IntentInputs
+var guest: MT_NetGuest
+var link: MT_NetLink
+var inputs: MT_IntentInputs
 var journal: Array = []
 var address: String = ""
 var nick: String = ""
@@ -42,8 +42,8 @@ func _ready() -> void:
 	perf = Perf.new(deck, "guest")
 	add_child(Polygon.ARENA_SCENE.instance())
 	deck.include(Polygon.Guest)
-	wire = deck.find(NetWire)
-	journal = deck.find(Journal)
+	wire = deck.find(MT_NetWire)
+	journal = deck.find(MT_Journal)
 	deck.include(Polygon.Probes)
 	probe = deck.find(Polygon.Probe)
 	run = deck.find(Polygon.Run)
@@ -51,16 +51,16 @@ func _ready() -> void:
 	peer.create_client(address, PORT)
 	if nick.empty(): nick = OS.get_model_name()
 	perf.name = nick
-	guest = NetGuest.new(wire, nick)
+	guest = MT_NetGuest.new(wire, nick)
 	guest.send({"color": color.to_html(false)})
 	guest.connect("departed", self, "departed")
-	link = NetLink.new(peer, guest)
-	inputs = IntentInputs.new([guest, deck], deck.intents, Polygon.BINDINGS, "user://settings/bindings.blueprint")
+	link = MT_NetLink.new(peer, guest)
+	inputs = MT_IntentInputs.new([guest, deck], deck.intents, Polygon.BINDINGS, "user://settings/bindings.blueprint")
 	inputs.screen = get_viewport().get_visible_rect().size
-	note(Note.INFO, "connecting to %s:%d" % [address, PORT])
+	note(MT_Note.INFO, "connecting to %s:%d" % [address, PORT])
 
 
-func note(level: int, text: String) -> void: deck.composer.spawn(Journal.entry(level, text))
+func note(level: int, text: String) -> void: deck.composer.spawn(MT_Journal.entry(level, text))
 
 func departed(_peer: int, reason: String) -> void:
 	match reason:
@@ -71,7 +71,7 @@ func departed(_peer: int, reason: String) -> void:
 func finish() -> void:
 	report = save()
 	guest.send(report)
-	note(Note.INFO, "run finished, report sent")
+	note(MT_Note.INFO, "run finished, report sent")
 	closing = 1.0
 
 func save() -> String: return perf.save("user://bench/%d-guest-%d-report.txt" % [OS.get_unix_time(), Engine.iterations_per_second])
@@ -84,7 +84,7 @@ func end(problem: String) -> void:
 	if report.empty(): report = save()
 	if not problem.empty():
 		print(problem)
-		emit_signal("noted", [OS.get_ticks_msec(), Note.ERROR, problem])
+		emit_signal("noted", [OS.get_ticks_msec(), MT_Note.ERROR, problem])
 	(link.peer as NetworkedMultiplayerENet).close_connection()
 	set_physics_process(false)
 	emit_signal("ended", report, problem)
@@ -96,6 +96,8 @@ func steer() -> void:
 	if drive%90 == 46: inputs.push(deck.intent("forward"), false)
 	if drive%150 == 1: inputs.push(deck.intent("left"), true)
 	if drive%150 == 31: inputs.push(deck.intent("left"), false)
+	if drive%120 == 60: inputs.push(deck.intent("fire"), true)
+	if drive%120 == 90: inputs.push(deck.intent("fire"), false)
 
 
 func _unhandled_input(event: InputEvent) -> void: inputs.capture(event)
@@ -114,6 +116,6 @@ func _physics_process(delta: float) -> void:
 	if run.done and closing < 0.0: finish()
 	var traffic: Dictionary = perf.network(link, guest, probe) if perf.window + delta >= Perf.WINDOW else {}
 	var line: String = perf.tick(delta, Polygon.PHASES[clamp(run.index, 0, Polygon.PHASES.size() - 1)].name, traffic)
-	if not line.empty(): note(Note.INFO, line)
+	if not line.empty(): note(MT_Note.INFO, line)
 	for entry in journal: emit_signal("noted", entry)
 	journal.clear()

@@ -61,7 +61,7 @@ func save(path: String) -> String:
 	file.close()
 	return text
 
-func network(link: NetLink, guest: NetGuest, probe: Dictionary) -> Dictionary:
+func network(link: MT_NetLink, guest: MT_NetGuest, probe: Dictionary) -> Dictionary:
 	var traffic: Dictionary = link.sample()
 	var total: int = 0
 	for rtt in guest.rtts: total+= rtt

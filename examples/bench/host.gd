@@ -12,14 +12,14 @@ var perf
 var wire: Array
 var run: Dictionary
 var seats: Dictionary
-var host: NetHost
-var link: NetLink
+var host: MT_NetHost
+var link: MT_NetLink
 var phase: int = -1
 var autostart: float = -1.0
 var duration: float = -1.0
 var running: float = 0.0
 var quitting: float = -1.0
-var port: ConsolePort
+var port: MT_ConsolePort
 var console: Array
 
 
@@ -35,26 +35,26 @@ func _ready() -> void:
 	add_child(Polygon.ARENA_SCENE.instance())
 	deck = PerfScheduler.new(self)
 	deck.include(Polygon.Host)
-	if "--debug-console" in OS.get_cmdline_args(): deck.include(Debug)
-	console = deck.find(ConsoleWire)
-	port = ConsolePort.new(console, listen)
-	wire = deck.find(NetWire)
+	if "--debug-console" in OS.get_cmdline_args(): deck.include(MT_Debug)
+	console = deck.find(MT_ConsoleWire)
+	port = MT_ConsolePort.new(console, listen)
+	wire = deck.find(MT_NetWire)
 	run = deck.find(Polygon.Run)
-	seats = deck.find(Seats)
+	seats = deck.find(MT_Seats)
 	run.running = false
 	perf = Perf.new(deck, "host")
 	var peer: NetworkedMultiplayerENet = NetworkedMultiplayerENet.new()
 	peer.server_relay = false
 	peer.create_server(PORT, 8)
-	host = NetHost.new(deck, wire, NetTicket.new())
-	link = NetLink.new(peer, host)
-	note(Note.INFO, "host on port %d at %d Hz, waiting for start; console: nc 127.0.0.1 %d" % [PORT, rate, listen])
+	host = MT_NetHost.new(deck, wire, MT_NetTicket.new())
+	link = MT_NetLink.new(peer, host)
+	note(MT_Note.INFO, "host on port %d at %d Hz, waiting for start; console: nc 127.0.0.1 %d" % [PORT, rate, listen])
 
 
-func note(level: int, text: String) -> void: deck.composer.spawn(Journal.entry(level, text))
+func note(level: int, text: String) -> void: deck.composer.spawn(MT_Journal.entry(level, text))
 
 
-func order(line: String) -> void: console[ConsoleWire.INBOX].append([ConsoleWire.EVERYONE, line])
+func order(line: String) -> void: console[MT_ConsoleWire.INBOX].append([MT_ConsoleWire.EVERYONE, line])
 
 
 func _process(_delta: float) -> void: perf.frame()
@@ -82,5 +82,5 @@ func _physics_process(delta: float) -> void:
 	phase = run.index
 	var traffic: Dictionary = link.sample() if perf.window + delta >= Perf.WINDOW else {}
 	var line: String = perf.tick(delta, Polygon.PHASES[clamp(phase, 0, Polygon.PHASES.size() - 1)].name, traffic)
-	if not line.empty(): note(Note.INFO, line)
+	if not line.empty(): note(MT_Note.INFO, line)
 

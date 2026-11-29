@@ -1,0 +1,23 @@
+{
+	"MT_Bindings": {
+		"orbit": ["Motion"],
+		"grip": ["Mouse_M"],
+		"closer": ["Wheel_Up"],
+		"farther": ["Wheel_Down"],
+		"add": ["Mouse_L"],
+		"remove": ["Mouse_R"],
+		"undo": ["Control+Z"],
+		"redo": ["Shift+Control+Z"],
+		"again": ["Control+Y"],
+		"console": ["Tab"],
+		"tab1": ["Alt+1"],
+		"tab2": ["Alt+2"],
+		"tab3": ["Alt+3"],
+		"tab4": ["Alt+4"],
+		"tab5": ["Alt+5"],
+		"tab6": ["Alt+6"],
+		"tab7": ["Alt+7"],
+		"tab8": ["Alt+8"],
+		"tab9": ["Alt+9"]
+	}
+}

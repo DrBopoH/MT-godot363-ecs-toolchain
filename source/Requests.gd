@@ -6,5 +6,6 @@ extends Reference
 
 var spawning: Array = []
 var appearing: Array = []
+var removing: Array = []
 var dying: Array = []
 var inputs: Array = []

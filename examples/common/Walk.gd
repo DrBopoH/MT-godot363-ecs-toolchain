@@ -5,6 +5,6 @@ extends Cassette
 
 
 func pipeline(deck: Scheduler) -> void:
-	deck.open(DirectionFromIntents, [Directions.new(deck.intent(["right", "left", "up", "down", "forward", "back"]))])
-	deck.open(DirectThrust, [])
-	deck.open(LinearMovement, [])
+	deck.open(MT_DirectionFromIntents, [MT_Directions.new(deck.intent(["right", "left", "up", "down", "forward", "back"]))])
+	deck.open(MT_DirectThrust, [])
+	deck.open(MT_LinearMovement, [])

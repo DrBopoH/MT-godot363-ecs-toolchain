@@ -9,20 +9,20 @@ const Controls = preload("res://addons/MT-godot363-ecs-toolchain/examples/common
 const RATES: Array = [60, 30, 20]
 
 var scheduler: Scheduler = Scheduler.new(self)
-var inputs: IntentInputs
+var inputs: MT_IntentInputs
 var rate: int = 0
 
 
 func _ready() -> void:
 	scheduler.include(Controls)
-	inputs = IntentInputs.new(scheduler, scheduler.intents, BINDINGS, "user://settings/bindings.blueprint")
-	scheduler.open(Latch, [])
-	scheduler.open(RelativeEuler, [Trigger.new(scheduler.intent("look")), Sensitivity.new(0.005), PitchLimits.new(Vector2(-86, 86))])
-	scheduler.open(DirectionFromIntents, [Directions.new(scheduler.intent(["right", "left", "up", "down", "forward", "back"]))])
-	scheduler.open(LocalThrust, [])
-	scheduler.open(LinearMovement, [])
-	scheduler.open(DirectTranslator, [])
-	scheduler.open(DirectRotator, [])
+	inputs = MT_IntentInputs.new(scheduler, scheduler.intents, BINDINGS, "user://settings/bindings.blueprint")
+	scheduler.open(MT_Latch, [])
+	scheduler.open(MT_RelativeEuler, [MT_Trigger.new(scheduler.intent("look")), MT_Sensitivity.new(0.005), MT_PitchLimits.new(Vector2(-86, 86))])
+	scheduler.open(MT_DirectionFromIntents, [MT_Directions.new(scheduler.intent(["right", "left", "up", "down", "forward", "back"]))])
+	scheduler.open(MT_LocalThrust, [])
+	scheduler.open(MT_LinearMovement, [])
+	scheduler.open(MT_DirectTranslator, [])
+	scheduler.open(MT_DirectRotator, [])
 	var camera: int = scheduler.composer.spawn(FREECAM)
 	scheduler.composer.add(camera, Proxy.new($camera))
 	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)

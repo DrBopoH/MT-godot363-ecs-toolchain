@@ -13,14 +13,14 @@ const BACK: int = 1
 
 func rig() -> Array:
 	var scheduler: Scheduler = Scheduler.new()
-	scheduler.open(Latch, [])
-	scheduler.open(DirectionFromIntents, [Directions.new([RIGHT, LEFT, UP, DOWN, FORWARD, BACK])])
+	scheduler.open(MT_Latch, [])
+	scheduler.open(MT_DirectionFromIntents, [MT_Directions.new([RIGHT, LEFT, UP, DOWN, FORWARD, BACK])])
 	var pilot: int = scheduler.composer.spawn([
-		Controlled.new(0), Held.new(0), Pressed.new(0), Released.new(0), Axes.new({}), Direction.new(Vector3.ZERO)
+		MT_Controlled.new(0), MT_Held.new(0), MT_Pressed.new(0), MT_Released.new(0), MT_Axes.new({}), MT_Direction.new(Vector3.ZERO)
 	])
 	return [scheduler, pilot]
 
-func direction(rig: Array) -> Vector3: return rig[0].composer.components.tables[Direction][rig[1]]
+func direction(rig: Array) -> Vector3: return rig[0].composer.components.tables[MT_Direction][rig[1]]
 
 
 
