@@ -147,6 +147,10 @@ func _physics_process(delta: float) -> void:
 `examples/bench` wires every system together under staged load (warmup, light, medium, heavy, cooldown) and reports tick time per system, frames, traffic, round trip and prediction error.
 `bench.tscn` is a menu for solo runs and joining a server; `host.tscn` is the server, best run with the headless server build of Godot 3.6.3; its console (`--console=<port>`, 19778 by default) adds `start`, `status`, `rate <hz>`, `shutdown [reason]` to `NetConsole`; `--debug-console` mounts `Debug`.
 
+## Docs
+
+Architecture, module graph and full reference: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/PROJECT-GRAPH.md](docs/PROJECT-GRAPH.md), [docs/REFERENCE.md](docs/REFERENCE.md) (in Russian).
+
 ## Layout
 
 ```

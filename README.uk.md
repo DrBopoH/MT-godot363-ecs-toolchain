@@ -147,6 +147,10 @@ func _physics_process(delta: float) -> void:
 `examples/bench` поєднує всі системи під ступінчастим навантаженням (розминка, легка, середня, важка, спад) і звітує часом тіку за системами, кадрами, трафіком, пінгом і помилкою передбачення.
 `bench.tscn` — меню для соло і входу на сервер; `host.tscn` — сервер, краще запускати серверною збіркою Godot 3.6.3 без вікна; його консоль (`--console=<порт>`, типово 19778) додає до `NetConsole` команди `start`, `status`, `rate <гц>`, `shutdown [причина]`; `--debug-console` монтує `Debug`.
 
+## Документація
+
+Устрій, граф модулів і повний довідник: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/PROJECT-GRAPH.md](docs/PROJECT-GRAPH.md), [docs/REFERENCE.md](docs/REFERENCE.md) (російською).
+
 ## Структура
 
 ```

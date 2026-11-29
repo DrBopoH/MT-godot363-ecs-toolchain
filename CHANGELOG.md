@@ -4,6 +4,11 @@
 
 Versions follow the sky scheme `vR.sB.C`: `a` marks an alpha build, `B` is the build number, `C` the commit count.
 
+## Unreleased
+
+Added
+- `docs/`: `ARCHITECTURE.md` (principles, tick, subsystems, invariants, recipes), `PROJECT-GRAPH.md` (module registry with dependencies, levels, seed and open questions for the name freeze), `REFERENCE.md` (every class, component, system, adapter, cassette, console command and network message), in Russian.
+
 ## Build 6 alpha — Cassettes and runtime console (v1.a6.7)
 
 Added
