@@ -1,6 +1,7 @@
 {
 	"MT_Bindings": {
 		"orbit": ["Motion"],
+		"grip": ["Mouse_M"],
 		"closer": ["Wheel_Up"],
 		"farther": ["Wheel_Down"],
 		"add": ["Mouse_L"],

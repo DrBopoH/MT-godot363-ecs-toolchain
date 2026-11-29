@@ -5,20 +5,21 @@ class_name MT_Workbench
 extends Reference
 
 signal focused(entity)
+signal assigned(path)
 
 const STEP: float = 0.25
 
 var deck: Scheduler
 var stage: Spatial
-var camera: int
 var tabs: Array = []
 var current: int = -1
 
 
-func _init(_deck: Scheduler, _stage: Spatial, _camera: int) -> void:
+func _init(_deck: Scheduler) -> void:
 	deck = _deck
-	stage = _stage
-	camera = _camera
+	stage = Spatial.new()
+	stage.name = "stage"
+	deck.ambient[Root].add_child(stage)
 
 
 func part(name: String, components: Array, path: String = "") -> int:
@@ -68,8 +69,12 @@ func by_number(a: String, b: String) -> bool: return deck.intents[a] < deck.inte
 
 func tick(delta: float) -> void:
 	if current == -1: return
-	var tab: Dictionary = tabs[current]
-	if tab.deck != null: tab.deck.update(delta)
+	if tabs[current].deck != null: tabs[current].deck.update(delta)
+	record(current)
+
+func record(index: int) -> void:
+	if index < 0 or index >= tabs.size(): return
+	var tab: Dictionary = tabs[index]
 	var now: Dictionary = snapshot(tab.entity)
 	var stamp: int = now.hash()
 	if stamp == tab.stamp: return
@@ -126,9 +131,10 @@ func inner() -> Scheduler: return tabs[current].deck if current != -1 else null
 
 func focus(index: int) -> void:
 	if index < 0 or index >= tabs.size(): return
+	record(current)
 	current = index
 	for i in tabs.size(): deck.composer.components.table(Proxy)[tabs[i].entity].visible = i == index
-	deck.composer.add(camera, MT_Focus.new(tabs[index].entity))
+	setting(MT_Focus, tabs[index].entity)
 	emit_signal("focused", tabs[index].entity)
 
 func close(index: int) -> void:
@@ -139,6 +145,11 @@ func close(index: int) -> void:
 	tabs.remove(index)
 	if tabs.empty(): current = -1
 	else: focus(min(index, tabs.size() - 1))
+
+func choose(path: String) -> void:
+	var resource: Resource = ResourceLoader.load(path, "", true)
+	if resource is MT_Blueprint or resource is Mesh or resource is GDScript: open(path)
+	elif resource is Material or resource is Shader: emit_signal("assigned", path)
 
 func entity() -> int: return tabs[current].entity if current != -1 else -1
 
@@ -179,6 +190,6 @@ func collision(path: String) -> int:
 
 func setting(component: GDScript, value) -> void:
 	for system in deck.pipeline.systems:
-		if system.tables.has(component) and system.tables[component][system.id] != null: system.tables[component][system.id] = value
+		if component in system.owns(): system.tables[component][system.id] = value
 
 func read(component: GDScript): return deck.find(component)

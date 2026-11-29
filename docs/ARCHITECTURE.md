@@ -36,7 +36,7 @@ content/                   данные и декларации составов
   cassettes/               кассеты библиотеки: MT_Console, MT_Debug, MT_NetConsole, MT_ChaseCamera
 examples/                  зерно репозитория
   common/                  общие кассеты стендов: Controls (намерения), Walk (ходьба)
-  stand_motion, dispenser, keyboard, look, grab, chase, net/   маленькие стенды, по одному механизму
+  stand_motion, dispenser, keyboard, look, grab, chase, editor, net/   маленькие стенды, по одному механизму
   bench/                   полигон: соло, хост, гость под нагрузкой, меню, отчёты
   tests/                   тесты (seed.tscn запускает все наборы)
 .sky/clouds/consensus.md   заметки исполнителя: решения, план, ловушки
@@ -157,5 +157,13 @@ class Arena:
 **Новая команда консоли.** Система с `needs [MT_Command]`, `owns [MT_ConsoleWire, MT_Usage, …]`, константой `MANUAL` (`[имя, синтаксис, описание]`) и методами `run_<имя>(client, words)`; открыть с `MT_Usage.new(MANUAL)` и общим `MT_ConsoleWire` (`deck.find(MT_ConsoleWire)`) в кассете, которой эта команда разрешена.
 
 **Новая механика из сегментов.** Найти в [REFERENCE.md](REFERENCE.md) куски, которые уже делают части работы; недостающий общий кусок — новая система библиотеки (не знающая соседей); связь — в кассете: общие компоненты сущности и данные систем (`MT_Subject`, `MT_Intents`, `MT_Offset`). Образец — `MT_ChaseCamera`.
+
+**Изменить готовую кассету в проекте (например, `MT_Editor`).** Кассета — данные и порядок, поэтому правка — это тоже кассета, без копирования кода:
+- данные — поля: `class_name GameEditor extends MT_Editor`, в `_init()` поменять `step.value`, `limits.value`, `distance.value`;
+- добавить своё — голова в блоке: переопределить `drivers(deck)` (или `providers`, `actuators`), вызвать `.drivers(deck)` и открыть свои системы после;
+- заменить поведение — `deck.swap(МояРеализация)` после `include`: позиция семейства та же, подписчики сохраняются;
+- убрать — `deck.close(Семейство)`;
+- на ходу — консоль (`param`, `swap`, `close`, `include`) или `MT_Workbench.setting`.
+Свои системы и компоненты проекта — головы над семействами библиотеки в его `source/`, свои кассеты — в его `content/cassettes/`.
 
 **Новая кассета.** Декларация в `content/cassettes/` (у игры — в её контенте): класс от `Cassette`, поля — данные, `pipeline(deck)` или блоки `providers`/`drivers`/`actuators`; подключение `deck.include(Кассета)`.

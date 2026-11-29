@@ -144,7 +144,7 @@ func _physics_process(delta: float) -> void:
 
 ## Редактор
 
-`content/editor/editor.tscn` — сцена-редактор деталей: у центрі одна деталь вкладки, камера навколо центру, праворуч інспектор сутності й дерево `res://`, консоль на Tab. Деталь — сирий меш (`.tres`) з матеріалами (`SpatialMaterial` або `ShaderMaterial` з готових файлів шейдерів), воксели її Area на сітці завширшки з пін і піни (клітинка + нормаль грані). Зберігає в `res://` blueprint деталі, колізію з вокселів (`.shape.tres`) і матеріали; піни, яких не можна торкнутися ззовні, під час збереження відкидаються. Запускати з проєкту на комп'ютері. Подробиці — [docs/REFERENCE.md](docs/REFERENCE.md#editor).
+`examples/editor/seed.tscn` — сцена-редактор деталей: у центрі одна деталь вкладки, камера навколо центру, праворуч інспектор сутності й дерево `res://`, консоль на Tab. Деталь — сирий меш (`.tres`) з матеріалами (`SpatialMaterial` або `ShaderMaterial` з готових файлів шейдерів), воксели її Area на сітці завширшки з пін і піни (клітинка + нормаль грані). Зберігає в `res://` blueprint деталі, колізію з вокселів (`.shape.tres`) і матеріали; піни, яких не можна торкнутися ззовні, під час збереження відкидаються. Запускати з проєкту на комп'ютері. Подробиці — [docs/REFERENCE.md](docs/REFERENCE.md#editor).
 
 ## Полігон
 
@@ -160,8 +160,8 @@ func _physics_process(delta: float) -> void:
 ```
 source/        ядро (Scheduler, Functor, Cassette… і його components/, drivers/)
 source/library/<модуль>/   базовий набір за модулями (time, measure, grid, editor, blueprint, journal, input, motion, life, pilot, render, grab, net, seats, console, netconsole), усередині: components/, adapters/, providers/, drivers/, actuators/
-content/       дані й склади: blueprints/, settings/, cassettes/ (MT_Console, MT_Debug, MT_NetConsole, MT_ChaseCamera, MT_Editor), editor/
-examples/      стенди (stand_motion, dispenser, keyboard, look, grab, chase, net, bench) і тести (examples/tests/seed.tscn)
+content/       дані й склади: blueprints/, settings/, cassettes/ (MT_Console, MT_Debug, MT_NetConsole, MT_ChaseCamera, MT_Editor), scenes/
+examples/      стенди (stand_motion, dispenser, keyboard, look, grab, chase, editor, net, bench) і тести (examples/tests/seed.tscn)
 ```
 
 ## Плани

@@ -7,4 +7,6 @@ extends Functor
 
 func needs() -> Array: return [MT_Axes, MT_Orientation]
 
-func owns() -> Array: return [MT_Trigger, MT_Sensitivity, MT_PitchLimits]
+func owns() -> Array: return [MT_Trigger, MT_Sensitivity, MT_PitchLimits, MT_Mask]
+
+func uses() -> Array: return [MT_Held]

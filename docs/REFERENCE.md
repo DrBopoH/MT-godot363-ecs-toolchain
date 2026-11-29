@@ -151,7 +151,7 @@
 | `MT_Thrust` / `MT_DirectThrust` | D | `MT_Direction`, `MT_Speed`, `MT_Velocity` | — | `MT_Orientation` | скорость = направление·скорость в мировых осях |
 | `MT_Thrust` / `MT_LocalThrust` | D | то же | — | `MT_Orientation` | то же в осях сущности по горизонтали |
 | `MT_Movement` / `MT_LinearMovement` | D | `MT_Position`, `MT_Velocity` | — | — | `MT_Position += MT_Velocity·dt` |
-| `MT_Look` / `MT_RelativeEuler` | D | `MT_Axes`, `MT_Orientation` | `MT_Trigger`, `MT_Sensitivity`, `MT_PitchLimits` | — | поворот по оси `MT_Trigger`, наклон в пределах |
+| `MT_Look` / `MT_RelativeEuler` | D | `MT_Axes`, `MT_Orientation` | `MT_Trigger`, `MT_Sensitivity`, `MT_PitchLimits`, `MT_Mask` (необязательно: намерения, которые должны быть зажаты) | `MT_Held` | поворот по оси `MT_Trigger`, наклон в пределах; с `MT_Mask` — только пока зажаты эти намерения |
 | `MT_Revolution` / `MT_CircleOrbit` | D | `MT_Orbit`, `MT_Speed`, `MT_Position`, `MT_Orientation` | — | — | движение по кругу вокруг центра лицом к нему |
 | `MT_Attachment` / `MT_AnchorFollow` | D | `MT_Position`, `MT_Target`, `MT_Offset` | — | `MT_Orientation`, `MT_Distance` | положение = цель + смещение |
 | `MT_Attachment` / `MT_OrbitLever` | D | то же | — | `MT_Orientation`, `MT_Distance` | положение = цель + смещение в осях цели (длина — `MT_Distance`, если есть), поворот = поворот цели |
@@ -192,23 +192,24 @@
 
 | Компонент | value | Смысл |
 |---|---|---|
-| `MT_Focus` | `int` (ссылка) | деталь открытой вкладки (у камеры) |
+| `MT_Focus` | `int` (ссылка) | деталь открытой вкладки (данные кисти) |
 | `MT_Tool` | `int` | что правит мышь: `MT_VoxelBrush.NONE`, `CELLS`, `PINS` (выбранная строка инспектора) |
 
 | Семейство / реализация | Роль | needs | owns | uses | Поведение |
 |---|---|---|---|---|---|
-| `MT_Sculpture` / `MT_VoxelBrush` | P | `MT_Pressed`, `MT_Released`, `Proxy`, `MT_Focus` | `MT_Intents` (add, remove), `MT_Step`, `MT_Symmetry`, `MT_Tool` | `MT_Cells`, `MT_Pins` | луч из камеры через курсор. `CELLS`: нажатие запоминает клетку, отпускание заполняет (add) или очищает (remove) прямоугольник от неё до клетки под курсором — щелчок даёт одну клетку; убранная клетка снимает свои пины, поставленная — пин закрытой грани. `PINS`: add ставит пин на грань, remove снимает. С `MT_Symmetry` — зеркально. Функции `hit`, `target`, `fill`, `mark` работают и без мыши |
+| `MT_Sculpture` / `MT_VoxelBrush` | P | `MT_Pressed`, `MT_Released`, `Proxy` | `MT_Intents` (add, remove), `MT_Step`, `MT_Symmetry`, `MT_Tool`, `MT_Focus` (деталь открытой вкладки) | `MT_Cells`, `MT_Pins` | луч из камеры через курсор. `CELLS`: нажатие запоминает клетку, отпускание заполняет (add) или очищает (remove) прямоугольник от неё до клетки под курсором — щелчок даёт одну клетку; убранная клетка снимает свои пины, поставленная — пин закрытой грани. `PINS`: add ставит пин на грань, remove снимает. С `MT_Symmetry` — зеркально. Функции `hit`, `target`, `fill`, `mark` работают и без мыши |
 
 Адаптеры (интерфейс, проекты заменяют своими):
 
 | Адаптер | Что делает |
 |---|---|
-| `MT_Workbench.new(deck, сцена, камера)` | вкладки: одна сущность-деталь на вкладку; `create()`, `open(путь)` (`.blueprint` или меш — деталь; кассета `.gd` — вкладка-песочница: свой `Scheduler` с узлом вкладки как `Root`, те же намерения, кассета включена, тик идёт, пока вкладка открыта), `tick(delta)` (тик песочницы и история: снимок постоянных компонентов детали при каждом изменении), `undo()`, `redo()`, `nudge(сдвиг, поворот)` (посадка меша), `setting(Компонент, значение)` (данные систем редактора), `inner()`, `focus(i)`, `close(i)`, `save(путь)` — blueprint из постоянных компонентов (узлы не пишутся, пины перед записью фильтруются), `collision(путь)` — `ConcavePolygonShape` из клеток; сигнал `focused` |
+| `MT_EditorView.new(deck, корень = "res://")` | весь интерфейс по умолчанию: верстак, вкладки, инспектор, дерево, консоль, подсказка, горячие клавиши (Tab, Ctrl+Z, Ctrl+Shift+Z/Ctrl+Y, Alt+N); `pump()` до тика, `tick(delta)` после |
+| `MT_Workbench.new(deck)` | вкладки: одна сущность-деталь на вкладку; узел вкладок — под `Root` deck; `create()`, `open(путь)`, `choose(путь)` (по типу: деталь, меш, кассета — вкладкой; материал и шейдер — сигнал `assigned`) (`.blueprint` или меш — деталь; кассета `.gd` — вкладка-песочница: свой `Scheduler` с узлом вкладки как `Root`, те же намерения, кассета включена, тик идёт, пока вкладка открыта), `tick(delta)` (тик песочницы и история: снимок постоянных компонентов детали при каждом изменении), `undo()`, `redo()`, `nudge(сдвиг, поворот)` (посадка меша), `setting(Компонент, значение)` (данные систем редактора), `inner()`, `focus(i)`, `close(i)`, `save(путь)` — blueprint из постоянных компонентов (узлы не пишутся, пины перед записью фильтруются), `collision(путь)` — `ConcavePolygonShape` из клеток; сигнал `focused` |
 | `MT_Inspector.new(верстак)` | строки `MT_Cells` и `MT_Pins` — переключатели: выбранная включает мышь для этого компонента, ни одной — мышь выключена; зеркало X/Y/Z, посадка меша кнопками (сдвиг на ¼ шага, поворот на 90°); компоненты детали строками (значение — JSON как в blueprint, тип проверяется; строки, которые сейчас не правятся, обновляются из мира 4 раза в секунду); у вкладки-кассеты — данные каждой её системы по заголовкам, добавить по списку компонентов, убрать; сохранить blueprint и коллизию (`<имя>.shape.tres`); материалы по поверхностям: загрузить, новый `SpatialMaterial`/`ShaderMaterial`, свойства и параметры шейдера строками с превью текстур, сохранить |
 | `MT_ContentTree.new(корень)` | дерево папок и файлов (`blueprint`, `tres`, `material`, `shader`, текстуры, сцены, `gd` — кассеты); двойной щелчок — сигнал `chosen(путь)` |
 | `MT_ConsoleView.new(wire)` | консоль в окне (клиент −1): история, ввод, стрелки — прошлые команды |
 
-Сцена `content/editor/editor.tscn`: 3D по центру, камера на рычаге вокруг центра (зажатое колесо — вращение, прокрутка — дистанция), вкладки сверху (щелчок или Alt+1…9, «+» — новая, × — закрыть), справа «Entity» (зеркало, посадка меша, компоненты, материалы) и «Content» (дерево `res://`), Tab — консоль слева (`MT_Debug`). Мышь правит только выбранную справа строку `MT_Cells` или `MT_Pins`: ЛКМ добавляет, ПКМ убирает, протяжка — прямоугольник. Ctrl+Z — отмена, Ctrl+Shift+Z или Ctrl+Y — возврат (вне полей ввода). Двойной щелчок в дереве: `.blueprint`, меш и кассета `.gd` открываются вкладкой, материал и шейдер — в выбранную поверхность. Привязки — `content/editor/bindings.blueprint`.
+Сцена `examples/editor/seed.tscn`: 3D по центру, камера на рычаге вокруг центра (зажатое колесо — вращение, прокрутка — дистанция), вкладки сверху (щелчок или Alt+1…9, «+» — новая, × — закрыть), справа «Entity» (зеркало, посадка меша, компоненты, материалы) и «Content» (дерево `res://`), Tab — консоль слева (`MT_Debug`). Мышь правит только выбранную справа строку `MT_Cells` или `MT_Pins`: ЛКМ добавляет, ПКМ убирает, протяжка — прямоугольник. Ctrl+Z — отмена, Ctrl+Shift+Z или Ctrl+Y — возврат (вне полей ввода). Двойной щелчок в дереве: `.blueprint`, меш и кассета `.gd` открываются вкладкой, материал и шейдер — в выбранную поверхность. Привязки — `content/settings/editor.blueprint`.
 
 ## Консоль
 
@@ -250,7 +251,7 @@
 | `MT_Console` | `MT_ConsoleCommands`, `MT_ConsoleSession`, `MT_ConsolePipeline`, `MT_ConsoleLog` и свой `MT_ConsoleWire` |
 | `MT_Debug` | `MT_Console` и `MT_ConsoleDebug` |
 | `MT_NetConsole` | `MT_Console` и `MT_ConsoleNet` |
-| `MT_Editor` | намерения редактора, `MT_Latch`, `MT_VoxelBrush`, обзор `orbit`, `MT_ChaseCamera`, `MT_VoxelMesh`, `MT_MeshSkin`, запись в узлы, `MT_Debug`, `OneTick` |
+| `MT_Editor` | намерения редактора, якорь и камера (сцена `content/scenes/editor_camera.tscn`), `MT_Latch`, `MT_VoxelBrush`, обзор `orbit` при зажатом `grip`, `MT_ChaseCamera`, `MT_Instancer`, `MT_ChaseCamera`, `MT_VoxelMesh`, `MT_MeshSkin`, запись в узлы, `MT_Debug`, `OneTick` |
 | `MT_ChaseCamera` | `MT_ScrollStep` (намерения `closer`, `farther`), `MT_ExponentialStep` (шаг 0.15, `MT_Subject` = `MT_Distance`), `MT_OrbitLever`, `MT_RaycastClamp` (отступ `(0, 0.2, 0.3)`) — блок `drivers`; ставить после ввода и движения цели, до записи в узлы |
 
 ### Команды

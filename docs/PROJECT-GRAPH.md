@@ -30,16 +30,16 @@
 | seats | места игроков: аватар на входе, учёт мест, снятие на выходе | blueprint, core, input, net |
 | netconsole | сетевые команды консоли: игроки, выгнать, сказать | console, core, net, seats |
 | cassettes | декларации составов библиотеки: консоль, отладка, сетевая консоль, камера от третьего лица, редактор | console, core, editor, grid, input, measure, motion, net, netconsole, render, seats |
-| grid | сетка вокселей: клетки, грани снаружи, луч по клеткам, меш и коллизия из вокселей, пины «клетка + нормаль» и фильтр недоступных | core, measure |
+| grid | сетка вокселей: клетки, грани снаружи, луч по клеткам, меш и коллизия из вокселей, пины «клетка + нормаль» и фильтр недоступных | core, measure, motion |
 | editor | механика редактора: кисть вокселей, фокус вкладки, верстак вкладок, инспектор компонентов и материалов, дерево `content/`, сохранение blueprint и коллизии | blueprint, console, core, grid, input, measure, render |
-| examples | зерно: стенды, полигон и тесты, общие кассеты `Controls` и `Walk` | blueprint, cassettes, console, core, grab, input, journal, life, measure, motion, net, pilot, render, seats, time |
+| examples | зерно: стенды, полигон и тесты, общие кассеты `Controls` и `Walk` | blueprint, cassettes, console, core, editor, grab, input, journal, life, measure, motion, net, pilot, render, seats, time |
 
 ```mermaid
 graph TD
   examples --> cassettes & grab & pilot & life & render
   cassettes --> netconsole & measure & editor
   editor --> grid & render & console
-  grid --> measure
+  grid --> measure & motion
   measure --> input
   netconsole --> console & net & seats
   seats --> net & blueprint
@@ -79,9 +79,9 @@ graph TD
 | console | `MT_ConsoleWire`, `MT_Command`, `MT_Usage`, `MT_Deck` | `MT_Interpretation`/`MT_ConsoleCommands` (provider), `MT_ConsoleSession`, `MT_ConsolePipeline`, `MT_ConsoleDebug` (driver), `MT_ConsoleLog` (actuator) | адаптеры `MT_ConsolePort`, `MT_ConsoleView` |
 | netconsole | — | `MT_ConsoleNet` (driver) | — |
 | grid | `MT_Cells` (статические функции сетки), `MT_Pins`, `MT_Symmetry` | `MT_Tessellation`/`MT_VoxelMesh` (actuator) | — |
-| editor | `MT_Focus`, `MT_Tool` | `MT_Sculpture`/`MT_VoxelBrush` (provider) | адаптеры `MT_Workbench`, `MT_Inspector`, `MT_ContentTree` |
+| editor | `MT_Focus`, `MT_Tool` | `MT_Sculpture`/`MT_VoxelBrush` (provider) | адаптеры `MT_EditorView`, `MT_Workbench`, `MT_Inspector`, `MT_ContentTree` |
 | cassettes | — | — | `MT_Console`, `MT_Debug`, `MT_NetConsole`, `MT_ChaseCamera`, `MT_Editor` |
-| examples | компоненты и системы стендов внутри их файлов | — | `examples/common`, `examples/<стенд>/seed.gd`, `examples/bench`, `examples/tests` |
+| examples | компоненты и системы стендов внутри их файлов | — | `examples/common`, `examples/<стенд>/seed.gd` (в том числе `editor`), `examples/bench`, `examples/tests` |
 
 ## 4. Уровни
 
@@ -100,7 +100,7 @@ graph TD
 
 ## 5. Зерно и сироты
 
-- Сцена редактора `content/editor/editor.tscn` с зерном `editor.gd` — вторая точка входа, тонкое зерно над кассетой `MT_Editor` и адаптерами `editor`; как и стенды, в реестр модулей не входит. Проект может взять её как есть или собрать свою над той же кассетой.
+- Редактор — кассета `MT_Editor` из стандартного набора (сама заводит камеру и якорь, данные — поля кассеты), интерфейс — адаптер `MT_EditorView`. `examples/editor/seed.tscn` — образец зерна над ними, а не вторая точка входа: в проекте зерно одно, редактор он подключает кассетой.
 - Зерно репозитория — `examples`: от него не зависит никто, оно собирает стенды, полигон и тесты. В игре зерном будет зерно Overlive, а `examples` в сабмодуле не участвует.
 - Сироты живут в файлах зёрен стендов: настройка пиров ENet, разбор аргументов командной строки, интерфейс меню, `Perf` полигона. Общее для нескольких стендов вынесено в `examples/common` (`Controls`, `Walk`).
 - Каждый модуль библиотеки достижим из зерна.

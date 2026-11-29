@@ -12,11 +12,11 @@ var anchors: Dictionary = {}
 func update(_delta: float) -> void:
 	var intents: Array = tables[MT_Intents][id]
 	var mode: int = tables[MT_Tool][id] if tables[MT_Tool][id] != null else NONE
+	var part = tables[MT_Focus][id]
 	for subscriber in subscribers:
-		if mode == NONE:
+		if mode == NONE or part == null:
 			anchors.erase(subscriber)
 			continue
-		var part: int = tables[MT_Focus][subscriber]
 		var camera = tables[Proxy][subscriber]
 		var body = tables[Proxy][part]
 		if not camera is Camera or body == null or tables[MT_Cells][part] == null: continue

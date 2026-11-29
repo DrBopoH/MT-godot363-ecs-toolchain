@@ -144,7 +144,7 @@ func _physics_process(delta: float) -> void:
 
 ## Editor
 
-`content/editor/editor.tscn` is an editor scene for parts: one part per tab in the middle, an orbiting camera, the entity inspector and the `res://` content tree on the right, the console on Tab. A part is a raw mesh (`.tres`) with materials (`SpatialMaterial` or `ShaderMaterial` from prepared shader files), voxels of its building area on a grid as wide as a pin, and pins (cell + face normal). It saves the part blueprint, the voxel collision (`.shape.tres`) and materials into `res://`; pins that cannot be touched from outside are dropped on save. Run it from the project on a computer. Details are in [docs/REFERENCE.md](docs/REFERENCE.md#editor).
+`examples/editor/seed.tscn` is an editor scene for parts: one part per tab in the middle, an orbiting camera, the entity inspector and the `res://` content tree on the right, the console on Tab. A part is a raw mesh (`.tres`) with materials (`SpatialMaterial` or `ShaderMaterial` from prepared shader files), voxels of its building area on a grid as wide as a pin, and pins (cell + face normal). It saves the part blueprint, the voxel collision (`.shape.tres`) and materials into `res://`; pins that cannot be touched from outside are dropped on save. Run it from the project on a computer. Details are in [docs/REFERENCE.md](docs/REFERENCE.md#editor).
 
 ## Proving ground
 
@@ -160,8 +160,8 @@ Architecture, module graph and full reference: [docs/ARCHITECTURE.md](docs/ARCHI
 ```
 source/        the core (Scheduler, Functor, Cassette… and its components/, drivers/)
 source/library/<module>/   the base set by module (time, measure, grid, editor, blueprint, journal, input, motion, life, pilot, render, grab, net, seats, console, netconsole), inside: components/, adapters/, providers/, drivers/, actuators/
-content/       data and compositions: blueprints/, settings/, cassettes/ (MT_Console, MT_Debug, MT_NetConsole, MT_ChaseCamera, MT_Editor), editor/
-examples/      stands (stand_motion, dispenser, keyboard, look, grab, chase, net, bench) and tests (examples/tests/seed.tscn)
+content/       data and compositions: blueprints/, settings/, cassettes/ (MT_Console, MT_Debug, MT_NetConsole, MT_ChaseCamera, MT_Editor), scenes/
+examples/      stands (stand_motion, dispenser, keyboard, look, grab, chase, editor, net, bench) and tests (examples/tests/seed.tscn)
 ```
 
 ## Roadmap
