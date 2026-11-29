@@ -85,7 +85,7 @@ func close(index: int) -> void:
 
 func chosen(path: String) -> void:
 	var resource: Resource = ResourceLoader.load(path, "", true)
-	if resource is MT_Blueprint or resource is Mesh: bench.open(path)
+	if resource is MT_Blueprint or resource is Mesh or resource is GDScript: bench.open(path)
 	elif resource is Material or resource is Shader: inspector.assign(path)
 
 
@@ -106,3 +106,4 @@ func _unhandled_input(event: InputEvent) -> void:
 func _physics_process(delta: float) -> void:
 	console.pump()
 	deck.update(delta)
+	bench.tick(delta)

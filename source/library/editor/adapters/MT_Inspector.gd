@@ -17,6 +17,8 @@ var properties: VBoxContainer = VBoxContainer.new()
 var status: Label = Label.new()
 var scripts: Array = []
 var opened: Dictionary = {}
+var fields: Array = []
+var since: float = 0.0
 
 
 func _init(_bench: MT_Workbench) -> void:
@@ -76,35 +78,58 @@ func tables() -> Dictionary: return bench.deck.composer.components.tables
 
 func show_entity(_entity: int = -1) -> void:
 	for child in rows.get_children(): child.queue_free()
+	fields = []
 	var target: int = bench.entity()
 	if target == -1: return
 	path.text = bench.tabs[bench.current].path
+	var sandbox: Scheduler = bench.inner()
+	if sandbox == null: rows_of(tables(), target, true)
+	else:
+		for system in sandbox.pipeline.systems:
+			rows.add_child(title(MT_ConsoleWire.title(system.get_script())))
+			rows_of(system.tables, system.id, false)
+	show_surfaces()
+
+func rows_of(source: Dictionary, target: int, removable: bool) -> void:
 	var titles: Dictionary = {}
-	for key in tables(): titles[MT_ConsoleWire.title(key) + "|" + str(key.get_instance_id())] = key
+	for key in source: titles[MT_ConsoleWire.title(key) + "|" + str(key.get_instance_id())] = key
 	var order: Array = titles.keys()
 	order.sort()
 	for entry in order:
 		var key: GDScript = titles[entry]
-		var value = tables()[key][target]
+		var value = source[key][target]
 		if value == null or not bench.persistent(value): continue
 		var field: LineEdit = LineEdit.new()
 		field.text = JSON.print(MT_BlueprintSaver.encode(value))
 		field.size_flags_horizontal = SIZE_EXPAND_FILL
-		field.connect("text_entered", self, "edit", [key])
+		field.connect("text_entered", self, "edit", [fields.size()])
+		fields.append([field, source, key, target])
 		var name: Label = Label.new()
 		name.text = MT_ConsoleWire.title(key)
 		name.rect_min_size.x = 140
-		rows.add_child(line([name, field, button("×", "remove_component", [key])]))
-	show_surfaces()
+		var parts: Array = [name, field]
+		if removable: parts.append(button("×", "remove_component", [key]))
+		rows.add_child(line(parts))
 
-func edit(text: String, key: GDScript) -> void:
-	var target: int = bench.entity()
+func _process(delta: float) -> void:
+	since+= delta
+	if since < 0.25: return
+	since = 0.0
+	for entry in fields:
+		if entry[0].has_focus() or entry[1][entry[2]][entry[3]] == null: continue
+		var text: String = JSON.print(MT_BlueprintSaver.encode(entry[1][entry[2]][entry[3]]))
+		if entry[0].text != text: entry[0].text = text
+
+func edit(text: String, index: int) -> void:
+	var entry: Array = fields[index]
+	var key: GDScript = entry[2]
 	var value = MT_ConsoleWire.decode(key, text)
-	var old = tables()[key][target]
+	var old = entry[1][key][entry[3]]
 	if typeof(old) != typeof(value) and not (typeof(old) in [TYPE_INT, TYPE_REAL] and typeof(value) in [TYPE_INT, TYPE_REAL]):
 		say("%s expects a value like %s" % [MT_ConsoleWire.title(key), JSON.print(MT_BlueprintSaver.encode(old))])
 		return
-	tables()[key][target] = value
+	entry[1][key][entry[3]] = value
+	entry[0].release_focus()
 	say("%s = %s" % [MT_ConsoleWire.title(key), text])
 	show_surfaces()
 

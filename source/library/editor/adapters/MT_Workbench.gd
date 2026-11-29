@@ -35,7 +35,7 @@ func part(name: String, components: Array, path: String = "") -> int:
 	for component in made:
 		if component is MT_Scene and component.value != null: proxy.add_child(component.value.instance())
 	var entity: int = deck.composer.spawn(made)
-	tabs.append({"name": name, "entity": entity, "path": path})
+	tabs.append({"name": name, "entity": entity, "path": path, "deck": null})
 	focus(tabs.size() - 1)
 	return entity
 
@@ -48,7 +48,29 @@ func open(path: String) -> int:
 		for carrier in resource: components.append(carrier)
 		return part(path.get_file().get_basename(), components, path)
 	if resource is Mesh: return part(path.get_file().get_basename(), [MT_Mesh.new(resource), MT_Materials.new([])])
+	if resource is GDScript and resource.can_instance() and resource.new() is Cassette: return sandbox(path, resource)
 	return -1
+
+func sandbox(path: String, cassette: GDScript) -> int:
+	var proxy: Spatial = Spatial.new()
+	proxy.name = path.get_file().get_basename()
+	stage.add_child(proxy)
+	var inner: Scheduler = Scheduler.new(proxy)
+	var names: Array = deck.intents.keys()
+	names.sort_custom(self, "by_number")
+	inner.declare(names)
+	inner.include(cassette)
+	var entity: int = deck.composer.spawn([Proxy.new(proxy)])
+	tabs.append({"name": proxy.name, "entity": entity, "path": path, "deck": inner})
+	focus(tabs.size() - 1)
+	return entity
+
+func by_number(a: String, b: String) -> bool: return deck.intents[a] < deck.intents[b]
+
+func tick(delta: float) -> void:
+	if current != -1 and tabs[current].deck != null: tabs[current].deck.update(delta)
+
+func inner() -> Scheduler: return tabs[current].deck if current != -1 else null
 
 func focus(index: int) -> void:
 	if index < 0 or index >= tabs.size(): return
