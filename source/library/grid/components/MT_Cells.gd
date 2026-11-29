@@ -106,19 +106,32 @@ static func quads(filled: Dictionary, step: float) -> Array:
 	return made
 
 static func mesh(cells: Array, step: float) -> ArrayMesh:
-	var tool: SurfaceTool = SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var surface: SurfaceTool = SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for quad in quads(occupied(cells), step):
-		tool.add_normal(quad[0])
-		for i in [0, 1, 2, 0, 2, 3]: tool.add_vertex(quad[1][i])
+		surface.add_normal(quad[0])
+		for i in [0, 2, 1, 0, 3, 2]: surface.add_vertex(quad[1][i])
 	var made: ArrayMesh = ArrayMesh.new()
-	if not cells.empty(): tool.commit(made)
+	if not cells.empty(): surface.commit(made)
+	return made
+
+static func outline(corners: Array, surface: SurfaceTool) -> void:
+	for i in 4:
+		surface.add_vertex(corners[i])
+		surface.add_vertex(corners[(i + 1)%4])
+
+static func edges(cells: Array, step: float) -> ArrayMesh:
+	var surface: SurfaceTool = SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_LINES)
+	for quad in quads(occupied(cells), step): outline(quad[1], surface)
+	var made: ArrayMesh = ArrayMesh.new()
+	if not cells.empty(): surface.commit(made)
 	return made
 
 static func shape(cells: Array, step: float) -> ConcavePolygonShape:
 	var points: PoolVector3Array = PoolVector3Array()
 	for quad in quads(occupied(cells), step):
-		for i in [0, 1, 2, 0, 2, 3]: points.append(quad[1][i])
+		for i in [0, 2, 1, 0, 3, 2]: points.append(quad[1][i])
 	var made: ConcavePolygonShape = ConcavePolygonShape.new()
 	made.set_faces(points)
 	return made

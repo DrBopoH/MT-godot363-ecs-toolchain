@@ -6,7 +6,7 @@ extends VBoxContainer
 
 signal chosen(path)
 
-const SHOWN: Array = ["blueprint", "tres", "res", "mesh", "material", "shader", "png", "jpg", "tscn", "obj"]
+const SHOWN: Array = ["blueprint", "tres", "res", "mesh", "material", "shader", "png", "jpg", "tscn", "obj", "gd"]
 
 var root: LineEdit = LineEdit.new()
 var tree: Tree = Tree.new()

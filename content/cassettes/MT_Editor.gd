@@ -15,7 +15,7 @@ func drivers(deck: Scheduler) -> void:
 	deck.include(MT_ChaseCamera)
 
 func actuators(deck: Scheduler) -> void:
-	deck.open(MT_VoxelMesh, [])
+	deck.open(MT_VoxelMesh, [MT_Distance.new(0.1)])
 	deck.open(MT_MeshSkin, [])
 	deck.open(MT_DirectTranslator, [])
 	deck.open(MT_DirectRotator, [])

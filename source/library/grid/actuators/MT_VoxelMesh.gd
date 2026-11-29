@@ -6,7 +6,8 @@ extends MT_Tessellation
 
 var built: Dictionary = {}
 var skin: SpatialMaterial = shell()
-var mark: SpatialMaterial = marker()
+var edge: SpatialMaterial = line(Color(0.1, 0.25, 0.4))
+var mark: SpatialMaterial = line(Color(0.36, 0.72, 0.2))
 
 
 static func shell() -> SpatialMaterial:
@@ -15,10 +16,10 @@ static func shell() -> SpatialMaterial:
 	made.albedo_color = Color(0.35, 0.75, 1.0, 0.35)
 	return made
 
-static func marker() -> SpatialMaterial:
+static func line(color: Color) -> SpatialMaterial:
 	var made: SpatialMaterial = SpatialMaterial.new()
 	made.flags_unshaded = true
-	made.albedo_color = Color(1.0, 0.55, 0.1)
+	made.albedo_color = color
 	return made
 
 
@@ -29,13 +30,16 @@ func update(_delta: float) -> void:
 		var cells: Array = tables[MT_Cells][subscriber]
 		var pins: Array = tables[MT_Pins][subscriber] if tables[MT_Pins][subscriber] != null else []
 		var step: float = tables[MT_Step][subscriber]
-		var stamp: int = [cells, pins, step].hash()
+		var margin: float = tables[MT_Distance][id] if tables[MT_Distance][id] != null else 0.1
+		var stamp: int = [cells, pins, step, margin].hash()
 		if built.get(subscriber) == stamp: continue
 		built[subscriber] = stamp
 		var proxy: Spatial = tables[Proxy][subscriber]
 		child(proxy, "voxels").mesh = MT_Cells.mesh(cells, step)
 		child(proxy, "voxels").material_override = skin
-		child(proxy, "pins").mesh = arrows(pins, step)
+		child(proxy, "edges").mesh = MT_Cells.edges(cells, step)
+		child(proxy, "edges").material_override = edge
+		child(proxy, "pins").mesh = arrows(pins, step, margin)
 		child(proxy, "pins").material_override = mark
 
 func child(proxy: Spatial, name: String) -> MeshInstance:
@@ -45,14 +49,17 @@ func child(proxy: Spatial, name: String) -> MeshInstance:
 		proxy.add_child(made)
 	return proxy.get_node(name) as MeshInstance
 
-func arrows(pins: Array, step: float) -> ArrayMesh:
-	var tool: SurfaceTool = SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_LINES)
+func arrows(pins: Array, step: float, margin: float) -> ArrayMesh:
+	var surface: SurfaceTool = SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_LINES)
 	for pin in pins:
 		var normal: Vector3 = MT_Cells.cell(pin[1])
-		var base: Vector3 = (MT_Cells.cell(pin[0]) + normal*0.5)*step
-		tool.add_vertex(base)
-		tool.add_vertex(base + normal*step*0.6)
+		var base: Vector3 = (MT_Cells.cell(pin[0]) + normal*0.5)*step + normal*0.002
+		surface.add_vertex(base)
+		surface.add_vertex(base + normal*step*0.6)
+		var u: Vector3 = (Vector3.UP if abs(normal.y) < 0.5 else Vector3.RIGHT).cross(normal)*(0.5 - margin)*step
+		var v: Vector3 = normal.cross(u)
+		MT_Cells.outline([base - u - v, base + u - v, base + u + v, base - u + v], surface)
 	var made: ArrayMesh = ArrayMesh.new()
-	if not pins.empty(): tool.commit(made)
+	if not pins.empty(): surface.commit(made)
 	return made
