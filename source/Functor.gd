@@ -16,6 +16,8 @@ func owns() -> Array: return []
 
 func uses() -> Array: return []
 
+func always() -> bool: return false
+
 func update(_delta: float) -> void: return
 
 func enter(_id: int) -> void: return

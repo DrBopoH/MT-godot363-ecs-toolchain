@@ -6,7 +6,6 @@ extends Reference
 
 signal refused(peer)
 signal departed(peer, reason)
-signal message(payload)
 
 var wire: Array
 var token: String
@@ -15,40 +14,49 @@ var heard: int = OS.get_ticks_msec()
 var pinged: int = OS.get_ticks_msec() - 1000
 var rtts: Array = []
 var seq: int = 0
+var limit: int = 3000
+var contact: bool = false
+var gone: bool = false
 
 
 func _init(_wire: Array, _token: String) -> void:
-	wire = _wire
+	wire = NetWire.fill(_wire)
 	token = _token
-	wire.resize(3)
-	wire[NetWire.CLOCK] = 0
 
 
 func joined(peer: int) -> void:
 	if peer == NetWire.HOST: wire[NetWire.OUTBOX].append([NetWire.HOST, true, [[NetWire.TICKET, token]]])
 
 func left(peer: int) -> void:
-	if peer == NetWire.HOST: emit_signal("departed", peer, "")
+	if peer == NetWire.HOST: depart("")
 
 
 func received(_peer: int, messages: Array) -> void:
 	heard = OS.get_ticks_msec()
+	contact = true
 	var rest: Array = []
 	for message in messages:
 		match message[0]:
 			NetWire.PONG: rtts.append(OS.get_ticks_usec() - message[1])
-			NetWire.MESSAGE: emit_signal("message", message[1])
-			NetWire.CLOSE: emit_signal("departed", NetWire.HOST, message[1])
+			NetWire.MESSAGE: wire[NetWire.EVENTS].append([NetWire.MESSAGE, NetWire.HOST, message[1]])
+			NetWire.CLOSE: depart(message[1])
 			_: rest.append(message)
 	if not rest.empty(): wire[NetWire.INBOX].append(rest)
 
 func silence() -> int: return OS.get_ticks_msec() - heard
+
+func depart(reason: String) -> void:
+	if gone: return
+	gone = true
+	wire[NetWire.EVENTS].append([NetWire.LEAVE, NetWire.HOST, reason])
+	emit_signal("departed", NetWire.HOST, reason)
 
 func send(payload) -> void: batch.append([NetWire.MESSAGE, payload])
 
 func input(_channel: int, intent: int, value) -> void: batch.append([NetWire.INPUT, intent, value])
 
 func commit() -> void:
+	if contact and silence() > limit: depart("silent")
 	if OS.get_ticks_msec() - pinged >= 1000:
 		pinged = OS.get_ticks_msec()
 		wire[NetWire.OUTBOX].append([NetWire.HOST, false, [[NetWire.PING, OS.get_ticks_usec()]]])

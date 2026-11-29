@@ -5,22 +5,24 @@ extends Spatial
 
 const FREECAM = preload("res://addons/MT-godot363-ecs-toolchain/content/blueprints/freecam.blueprint")
 const BINDINGS = preload("res://addons/MT-godot363-ecs-toolchain/content/settings/bindings.blueprint")
-const INTENTS: Dictionary = {"forward": 0, "back": 1, "left": 2, "right": 3, "fire": 4, "aim": 5, "look": 6, "up": 7, "down": 8}
+const Controls = preload("res://addons/MT-godot363-ecs-toolchain/examples/common/Controls.gd")
 const RATES: Array = [60, 30, 20]
 
-var scheduler: Scheduler = Scheduler.new()
-var inputs: IntentInputs = IntentInputs.new(scheduler, INTENTS, BINDINGS, "user://settings/bindings.blueprint")
+var scheduler: Scheduler = Scheduler.new(self)
+var inputs: IntentInputs
 var rate: int = 0
 
 
 func _ready() -> void:
-	scheduler.open(Intention, Latch.new(), [])
-	scheduler.open(Looking, RelativeEuler.new(), [Trigger.new(6), Sensitivity.new(0.005), PitchLimits.new(Vector2(-86, 86))])
-	scheduler.open(Conversion, DirectionFromIntents.new(), [Directions.new([3, 2, 7, 8, 0, 1])])
-	scheduler.open(Thrust, LocalThrust.new(), [])
-	scheduler.open(Movement, LinearMovement.new(), [])
-	scheduler.open(Translator, DirectTranslator.new(), [])
-	scheduler.open(Rotator, DirectRotator.new(), [])
+	scheduler.include(Controls)
+	inputs = IntentInputs.new(scheduler, scheduler.intents, BINDINGS, "user://settings/bindings.blueprint")
+	scheduler.open(Latch, [])
+	scheduler.open(RelativeEuler, [Trigger.new(scheduler.intent("look")), Sensitivity.new(0.005), PitchLimits.new(Vector2(-86, 86))])
+	scheduler.open(DirectionFromIntents, [Directions.new(scheduler.intent(["right", "left", "up", "down", "forward", "back"]))])
+	scheduler.open(LocalThrust, [])
+	scheduler.open(LinearMovement, [])
+	scheduler.open(DirectTranslator, [])
+	scheduler.open(DirectRotator, [])
 	var camera: int = scheduler.composer.spawn(FREECAM)
 	scheduler.composer.add(camera, Proxy.new($camera))
 	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)

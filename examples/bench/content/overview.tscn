@@ -1,0 +1,6 @@
+[gd_scene format=2]
+
+[node name="overview" type="Camera"]
+transform = Transform( 1, 0, 0, 0, 0.766044, 0.642788, 0, -0.642788, 0.766044, 0, 25, 30 )
+current = true
+far = 200.0

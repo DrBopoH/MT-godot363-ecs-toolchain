@@ -33,6 +33,7 @@ func pump() -> void:
 		end.received(sender, bytes2var(packet))
 	if peer.get_connection_status() != NetworkedMultiplayerPeer.CONNECTION_CONNECTED: return
 	end.commit()
+	if peer.get_connection_status() != NetworkedMultiplayerPeer.CONNECTION_CONNECTED: return
 	var outbox: Array = end.wire[NetWire.OUTBOX]
 	for packet in outbox:
 		var bytes: PoolByteArray = var2bytes(packet[NetWire.MESSAGES])

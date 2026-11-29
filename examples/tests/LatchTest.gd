@@ -10,7 +10,7 @@ const LOOK: int = 1
 
 func rig() -> Array:
 	var scheduler: Scheduler = Scheduler.new()
-	scheduler.open(Intention, Latch.new(), [])
+	scheduler.open(Latch, [])
 	var pilot: int = scheduler.composer.spawn([Controlled.new(0), Held.new(0), Pressed.new(0), Released.new(0), Axes.new({})])
 	var other: int = scheduler.composer.spawn([Controlled.new(1), Held.new(0), Pressed.new(0), Released.new(0), Axes.new({})])
 	return [scheduler, pilot, other]

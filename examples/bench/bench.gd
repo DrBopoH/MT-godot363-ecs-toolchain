@@ -123,14 +123,9 @@ func device() -> String:
 func scene() -> void:
 	scenery = Spatial.new()
 	add_child(scenery)
-	var polygon = Polygon.new()
-	polygon.arena(scenery)
-	backdrop = Scheduler.new()
-	backdrop.open(Orbiting, CircleOrbit.new(), [])
-	backdrop.open(Embodiment, Instancer.new(), [Root.new(scenery)])
-	backdrop.open(Translator, DirectTranslator.new(), [])
-	backdrop.open(Rotator, DirectRotator.new(), [])
-	backdrop.composer.spawn([Scene.new(polygon.scenes[Polygon.PILOT]), Orbit.new(Vector3.ZERO), Speed.new(15.0), Position.new(Vector3(0, 14, 30)), Orientation.new(Vector3.ZERO)])
+	scenery.add_child(Polygon.ARENA_SCENE.instance())
+	backdrop = Scheduler.new(scenery)
+	backdrop.include(Polygon.Backdrop)
 
 
 func remember() -> void:

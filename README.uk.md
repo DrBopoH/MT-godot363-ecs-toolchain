@@ -25,7 +25,8 @@ git submodule add https://github.com/DrBopoH/MT-godot363-ecs-toolchain addons/MT
 | сутність | номер |
 | компонент | клас із типізованим `value`; клас — ключ, прості значення лежать у масивах за номером сутності |
 | система | `Functor`; базовий клас сімейства оголошує `needs` (підписка), `owns` (параметри самої системи), `uses` (інші дані, яких вона торкається); реалізація пише лише поведінку |
-| `Scheduler` | оркестрація: один пайплайн на фізичному тіку, `open` і гаряча заміна `swap` систем |
+| `Scheduler` | оркестрація: один пайплайн на фізичному тіку; `open` відкриває систему з її даними, `include`/`exclude` підключають і знімають касети, `find` дістає спільні дані, гаряча заміна `swap`; `Scheduler.new(root)` дає `Instancer` кореневий вузол |
+| `Cassette` | збережений шматок пайплайна: `pipeline(deck)` або блоки `providers`, `drivers`, `actuators`; поля касети — її локальні дані, свіжі при кожному підключенні |
 | `Composer` | склад сутностей: `spawn`, `add`, `remove`, `kill`; підписує сутності на системи за їхніми компонентами |
 | `Requests` | черги, через які системи просять змін (`spawning`, `appearing`, `dying`); виконуються після фізичного тіку |
 | `Link` | база для компонентів-посилань на іншу сутність; посилання знімаються до смерті цілі |
@@ -34,29 +35,49 @@ git submodule add https://github.com/DrBopoH/MT-godot363-ecs-toolchain addons/MT
 
 Ролі систем: providers приносять зовнішній світ у компоненти, drivers — чиста математика над компонентами, actuators переносять компоненти в ноди.
 
-## Зерно
+## Зерно і касета
+
+Зерно — адаптер рушія: створює `Scheduler` зі своїм кореневим вузлом, підключає касету й пересилає фізичний тік. У зерні й у касеті пишуться ті самі рядки, тож зерно може відкривати системи й вручну.
+
+- `deck.open(Система, [дані])` — сімейство системи (її місце в пайплайні) береться з батьківського класу; дані — екземпляри компонентів.
+- `deck.include(Касета)` — системи касети стають у це місце, вглиб; одна касета монтується один раз, `exclude` знімає те, що вона відкрила.
+- `deck.declare([імена])` нумерує наміри в порядку оголошення, `deck.intent(ім'я)` і `deck.mask(імена)` їх читають; бінди й дані систем пишуться іменами, а не номерами.
+- `deck.find(Компонент)` — значення, яке тримає система, для адаптерів зерна (мережевий провід, буфер журналу).
+- `pipeline` за замовчуванням викликає `providers`, `drivers`, `actuators` по черзі — за напрямком даних у тіку. Маленька касета перевизначає сам `pipeline`.
 
 ```gdscript
 extends Spatial
 
 const CRATE = preload("res://content/blueprints/crate.blueprint")
 
-var scheduler: Scheduler = Scheduler.new()
+var deck: Scheduler
+
+
+class Dispenser:
+	extends Cassette
+
+	func drivers(deck: Scheduler) -> void:
+		deck.open(Periodic, [Interval.new(1.0), Countdown.new(0.0), Template.new(CRATE)])
+		deck.open(Expiry, [])
+
+	func actuators(deck: Scheduler) -> void:
+		deck.open(Instancer, [])
+		deck.open(DirectTranslator, [])
+
+
 
 
 func _ready() -> void:
-	scheduler.open(Translator, DirectTranslator.new(), [])
-	scheduler.open(Embodiment, Instancer.new(), [Root.new(self)])
-	scheduler.open(Aging, Expiry.new(), [])
-	scheduler.composer.spawn(CRATE)
+	deck = Scheduler.new(self)
+	deck.include(Dispenser)
 
-func _physics_process(delta: float) -> void: scheduler.update(delta)
+func _physics_process(delta: float) -> void: deck.update(delta)
 ```
 
 ```json
 {
-	"Position": [0, 0, -5],
 	"Scene": "res://crate.tscn",
+	"Position": [0, 0, -5],
 	"Lifetime": 0.8
 }
 ```
@@ -88,24 +109,55 @@ func update(delta: float) -> void:
 Сервер авторитетний; мережа стоїть за однією межею `NetWire` (вхідні й вихідні), тому ті самі системи працюють на петлі в тестах і на ENet у грі.
 `NetId` позначає сутність для реплікації, `NetFields` перелічує компоненти, що передаються. Поява і зникнення йдуть надійно; значення — лише коли клієнт не вгадає їх сам: `Position` — коли вона відходить від `Position + Velocity·dt`, решта — при зміні, кожна сутність повністю раз на секунду.
 Клієнт показує чужі сутності на кілька тіків позаду (`NetInterpolate`) і передбачає свою, звіряючи її із сервером на підтвердженому вводі (`NetReconcile`).
-Адаптери: `NetLink` опитує будь-який `NetworkedMultiplayerPeer`, `NetHost` допускає пірів за квитком (`NetTicket`, `HMACTicket`), `NetGuest` надсилає наміри й повідомляє про закритий, мовчазний або втрачений хост.
+Адаптери: `NetLink` опитує будь-який `NetworkedMultiplayerPeer`, `NetHost` допускає пірів за квитком (`NetTicket`, `HMACTicket`), `NetGuest` надсилає наміри й повідомляє інтерфейс про закритий або втрачений хост. Адаптери не викликають код гри: входи, виходи й повідомлення лягають у `NetWire` і стають сутностями на один тік (`NetJoined`, `NetLeft`, `NetMessage`), на які підписується будь-яка система; місця (`TemplateSeat`, `ControlledSeats`, `NetUnseat`) дають кожному піру аватар і забирають його.
+
+## Консоль
+
+Консоль живе окремо від логу запуску, як у screeps: гра пише журнал, команди йдуть із сусіднього термінала.
+
+```
+nc 127.0.0.1 19778
+```
+
+`ConsolePort` — адаптер: зерно створює його з портом і прокачує щотіку; рядки стають одноразовими подіями `Command`, відповідає будь-яка система з `needs [Command]` і таблицею `Usage` через `ConsoleWire.reply`. `help` перелічує саме змонтоване, тож склад касет і є розмежуванням доступу:
+
+| Касета | Команди |
+|---|---|
+| `Console` | `help`, `who`, `quit`, `log on [рівень]`/`log off`, `tail [n]`, `systems`, `cassettes`, `count`, `query <Компонент…>`, `inspect <id>`, `find <Компонент>` |
+| `Debug` | `Console` і `include`, `exclude`, `open`, `close`, `swap`, `param`, `pause`, `resume`, `step [n]`, `get`, `set`, `add`, `remove`, `spawn <шлях.blueprint>`, `kill` |
+| `NetConsole` | `Console` і `peers`, `kick <пир> [причина]`, `say <текст>` |
+
+Значення пишуться як у blueprints (JSON, інакше рядок). Зміни пайплайна чекають кінця тіку (`Scheduler.defer`); на паузі працюють лише системи з `always()` — консоль і `OneTick`.
+
+```gdscript
+var deck: Scheduler = Scheduler.new(self)
+var port: ConsolePort
+
+func _ready() -> void:
+	deck.include(Debug)
+	port = ConsolePort.new(deck.find(ConsoleWire), 19778)
+
+func _physics_process(delta: float) -> void:
+	port.pump()
+	deck.update(delta)
+```
 
 ## Полігон
 
 `examples/bench` поєднує всі системи під ступінчастим навантаженням (розминка, легка, середня, важка, спад) і звітує часом тіку за системами, кадрами, трафіком, пінгом і помилкою передбачення.
-`bench.tscn` — меню для соло і входу на сервер; `host.tscn` — сервер, краще запускати серверною збіркою Godot 3.6.3 без вікна; з консолі приймає `start`, `status`, `rate <гц>`, `kick <пір>`, `shutdown [причина]`.
+`bench.tscn` — меню для соло і входу на сервер; `host.tscn` — сервер, краще запускати серверною збіркою Godot 3.6.3 без вікна; його консоль (`--console=<порт>`, типово 19778) додає до `NetConsole` команди `start`, `status`, `rate <гц>`, `shutdown [причина]`; `--debug-console` монтує `Debug`.
 
 ## Структура
 
 ```
-source/        бібліотека: ядро і базовий набір (components/, systems/actuators|drivers)
+source/        бібліотека: ядро і базовий набір (components/, systems/providers|drivers|actuators, adapters/, cassettes/)
 content/       дані, blueprints
 examples/      стенди (stand_motion, dispenser, keyboard, look, grab, net, bench) і тести (examples/tests/seed.tscn)
 ```
 
 ## Плани
 
-Касети (декларативне монтування систем і сутностей), потім заморожування імен і структури перед підключенням фреймворку в Overlive сабмодулем.
+Заморожування імен і розкладка `source/` і `content/` за доменами перед підключенням фреймворку в Overlive сабмодулем; полірування мережі (ціна надсилання, сплески на старті прогону, наздоганяння вводу).
 
 ## Зміни
 

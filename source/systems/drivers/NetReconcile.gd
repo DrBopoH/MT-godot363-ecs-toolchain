@@ -4,7 +4,6 @@
 class_name NetReconcile
 extends Reconciliation
 
-var corrections: Array = []
 
 
 var step: float = 0.0
@@ -31,7 +30,7 @@ func correct(entity: int, trail: Dictionary, history: Dictionary, slots: Array) 
 	var mine: Array = trail[latest[1]]
 	var shift: Vector3 = server[0] - mine[0]
 	var turn: Vector3 = server[1] - mine[1] if server[1] != null else Vector3.ZERO
-	corrections.append(shift.length())
+	tables[Corrections][id].append(shift.length())
 	tables[Position][entity]+= shift
 	if tables[Orientation][entity] != null: tables[Orientation][entity]+= turn
 	for key in trail.keys():

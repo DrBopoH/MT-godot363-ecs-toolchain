@@ -4,6 +4,37 @@
 
 Versions follow the sky scheme `vR.sB.C`: `a` marks an alpha build, `B` is the build number, `C` the commit count.
 
+## Build 6 alpha — Cassettes and runtime console (v1.a6.7)
+
+Added
+- Cassettes: `Cassette` is a saved piece of pipeline — `pipeline(deck)` or the blocks `providers`, `drivers`, `actuators` it calls in that order; its fields are local data, fresh on every include. `Scheduler.include` mounts a cassette once (depth first), `exclude` takes back what it opened and the cassettes it brought in, counting shared ones; `close(position)` removes one system and lets its subscribers go; `find(Component)` returns the value a system holds, for adapters in the seed.
+- Intents by name: `Scheduler.declare(names)` numbers intents in declaration order (a host and a guest that declare the same list get the same numbers), `intent(name)` or `intent([names])` and `mask(names)` read them, `intents` goes to `IntentInputs`; an undeclared name is an error. Stands share the `examples/common/Controls.gd` cassette instead of their own tables.
+- `Template.instance(components)` copies a template with fresh arrays and dictionaries; `Periodic`, `HeldLauncher` and `TemplateSeat` use it.
+- `Journal.entry(level, text)` builds a note entity; `Echoing`/`PrintNotes` prints notes to the terminal.
+- `NetWire.message(wire, target, payload)` builds a project message.
+- `Corrections` collects the shifts of `NetReconcile`.
+- Network events: adapters put joins, leaves and project messages into `NetWire` (`EVENTS` slot), `NetEvents`/`NetTransientEvents` turns them into one-tick entities `NetJoined`, `NetLeft`, `NetMessage`; input acknowledgements go to the `ACKS` slot and `Acking`/`NetAcks` writes them into `Acked` of the peer's entities.
+- Runtime console: the `ConsolePort` adapter listens on a local TCP port (`nc 127.0.0.1 19778` from a second terminal) and talks to the core through `ConsoleWire`; `Commanding`/`ConsoleCommands` turns lines into one-tick `Command` events, any system with `needs [Command]` and a `Usage` table answers them, `help` lists what is mounted. Cassettes: `Console` (help, who, quit, log, tail, systems, cassettes, count, query, inspect, find — read only), `Debug` (adds include, exclude, open, close, swap, param, pause, resume, step, get, set, add, remove, spawn, kill), `NetConsole` (adds peers, kick, say).
+- `Functor.always()` keeps a system running while the deck is paused; `Scheduler.paused`, `steps` and `defer(target, method, arguments)` (structure changes after the tick). `OneTick` always runs.
+- `NetWire.close(wire, target, reason)`.
+- Seats: `Seating`/`TemplateSeat` spawns an avatar from a `Template` with `Controlled` and `Player` when a peer joins, `Seatkeeping`/`ControlledSeats` keeps `Seats` (peer → avatar), `Unseating`/`NetUnseat` removes the avatar when the peer leaves.
+
+Changed
+- `Scheduler.open(System, [data])` creates the system itself and takes its family from the parent class; it returns the system. `swap(System)` likewise. Breaking: `open(Family, System.new(), [...])` is gone.
+- `NetHost` no longer emits `admitted`, `departed` and `message`, `NetGuest` no longer emits `message`: the core reads them as events. `NetGuest.departed` stays for the interface. `NetWire.fill` completes a wire with all slots.
+- `IntentInputs` takes one sink or a list of sinks and `push(intent, value)` sends to all of them.
+- `NetGuest` departs by itself after `limit` ms of silence with the reason `silent` (once, also for a close or a loss); `NetLink` sends nothing after the link closed during a commit.
+- `FileJournal` keeps the last 256 entries in `Journal`.
+- `MeteredScheduler` is now `PerfScheduler`. Breaking.
+- `Scheduler.new(root)` gives the root node to every system that owns `Root` and got none — `Instancer` no longer needs `Root` in its data.
+- Stand `bench`: scenes are `.tscn` files in `content/`, seeds keep only adapters; joins, leaves, colors, reports, the own pilot and phases go through systems (`TemplateSeat`, `Paintjob`, `Reports`, `Announce`, `Hearing`, `Adopt`, `Greet`, `Farewell`); measuring probes are a separate cassette `Probes` (system `Watch`), so their cost now shows in the tick. Stand `net` seats players with the library seats.
+- Stands `keyboard`, `grab`, `net` share the `examples/common/Walk.gd` cassette. Stand `bench`: the overview camera is a scene, `Perf` saves reports and gathers traffic, seeds keep no input tee and no silence timer.
+- Stand `bench`: the host takes commands on the console port instead of stdin (`BenchCommands`: start, status, rate, shutdown; `--console=<port>`, `--debug-console` mounts `Debug`), `--autostart` and `--duration` issue the same commands; guests show `say`.
+- Stands use the new form; `dispenser` is a seed with a cassette, `bench` is built from cassettes (`Motion`, `Simulation`, `Render`, `Tail`, roles `Solo`, `Host`, `Guest`, menu `Backdrop`).
+
+Fixed
+- Stand `net`: the guest opens `NetClock` and `NetInterpolate` the receiver needs since Build 5.
+
 ## Build 5 alpha — Proving ground and lean replication (v1.a5.18)
 
 Added

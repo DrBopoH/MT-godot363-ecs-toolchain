@@ -5,12 +5,15 @@ class_name FileJournal
 extends Journaling
 
 const LEVELS: Array = ["INFO", "WARN", "ERROR"]
+const KEEP: int = 256
 
 
 func enter(entity: int) -> void:
 	var note: Array = tables[Note][entity]
 	var line: Array = [OS.get_ticks_msec(), note[0], note[1]]
-	tables[Journal][id].append(line)
+	var journal: Array = tables[Journal][id]
+	journal.append(line)
+	if journal.size() > KEEP: journal.pop_front()
 	var path: String = tables[JournalFile][id]
 	Directory.new().make_dir_recursive(path.get_base_dir())
 	var file: File = File.new()

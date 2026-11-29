@@ -5,5 +5,7 @@ class_name OneTick
 extends Transience
 
 
+func always() -> bool: return true
+
 func update(_delta: float) -> void:
 	for subscriber in subscribers: requests.dying.append(subscriber)

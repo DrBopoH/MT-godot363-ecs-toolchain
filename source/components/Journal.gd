@@ -8,3 +8,6 @@ var value: Array
 
 
 func _init(_value: Array) -> void: value = _value
+
+
+static func entry(level: int, text: String) -> Array: return [Note.new([level, text]), Transient.new(true)]

@@ -4,10 +4,7 @@
 class_name NetHost
 extends Reference
 
-signal admitted(peer, player)
 signal refused(peer)
-signal departed(peer)
-signal message(peer, payload)
 
 var sink: Object
 var wire: Array
@@ -15,12 +12,13 @@ var ticket: NetTicket
 var players: Dictionary = {}
 var held: Dictionary = {}
 var queues: Dictionary = {}
-var acks: Dictionary = {}
+var acks: Dictionary
 
 
 func _init(_sink: Object, _wire: Array, _ticket: NetTicket) -> void:
 	sink = _sink
-	wire = _wire
+	wire = NetWire.fill(_wire)
+	acks = wire[NetWire.ACKS]
 	ticket = _ticket
 
 
@@ -33,7 +31,7 @@ func left(peer: int) -> void:
 	players.erase(peer)
 	queues.erase(peer)
 	acks.erase(peer)
-	emit_signal("departed", peer)
+	wire[NetWire.EVENTS].append([NetWire.LEAVE, peer, ""])
 
 
 func received(peer: int, messages: Array) -> void:
@@ -45,7 +43,7 @@ func received(peer: int, messages: Array) -> void:
 	for message in messages:
 		match message[0]:
 			NetWire.PING: wire[NetWire.OUTBOX].append([peer, false, [[NetWire.PONG, message[1]]]])
-			NetWire.MESSAGE: emit_signal("message", peer, message[1])
+			NetWire.MESSAGE: wire[NetWire.EVENTS].append([NetWire.MESSAGE, peer, message[1]])
 			NetWire.SEQ: queue.append([message[1], []])
 			NetWire.INPUT: queue[-1][1].append(message)
 			_: rest.append(message)
@@ -78,12 +76,12 @@ func admit(peer: int, messages: Array) -> void:
 	queues[peer] = []
 	acks[peer] = 0
 	wire[NetWire.INBOX].append([[NetWire.JOIN, peer]])
-	emit_signal("admitted", peer, player)
+	wire[NetWire.EVENTS].append([NetWire.JOIN, peer, player])
 
 
-func send(peer: int, payload) -> void: wire[NetWire.OUTBOX].append([peer, true, [[NetWire.MESSAGE, payload]]])
+func send(peer: int, payload) -> void: NetWire.message(wire, peer, payload)
 
-func close(reason: String) -> void: wire[NetWire.OUTBOX].append([NetWire.EVERYONE, true, [[NetWire.CLOSE, reason]]])
+func close(reason: String) -> void: NetWire.close(wire, NetWire.EVERYONE, reason)
 
 
 func commit() -> void: return

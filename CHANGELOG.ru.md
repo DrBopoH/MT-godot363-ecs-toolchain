@@ -4,6 +4,37 @@
 
 Версии по схеме sky `vR.sB.C`: `a` — альфа-сборка, `B` — номер сборки, `C` — число коммитов.
 
+## Build 6 alpha — Кассеты и консоль рантайма (v1.a6.7)
+
+Добавлено
+- Кассеты: `Cassette` — сохранённый кусок пайплайна: `pipeline(deck)` или блоки `providers`, `drivers`, `actuators`, которые он вызывает по порядку; поля кассеты — её локальные данные, свежие при каждом подключении. `Scheduler.include` монтирует кассету один раз (в глубину), `exclude` снимает то, что она открыла, и подключённые ею кассеты с учётом общих; `close(position)` убирает одну систему и отпускает её подписчиков; `find(Component)` возвращает значение, которое держит система, — для адаптеров зерна.
+- Намерения по именам: `Scheduler.declare(names)` нумерует намерения в порядке объявления (хост и гость с одинаковым списком получают одинаковые номера), `intent(name)` или `intent([names])` и `mask(names)` их читают, `intents` отдаётся в `IntentInputs`; необъявленное имя — ошибка. Стенды используют общую кассету `examples/common/Controls.gd` вместо своих таблиц.
+- `Template.instance(components)` копирует шаблон со свежими массивами и словарями; им пользуются `Periodic`, `HeldLauncher` и `TemplateSeat`.
+- `Journal.entry(level, text)` собирает сущность-запись; `Echoing`/`PrintNotes` печатает записи в терминал.
+- `NetWire.message(wire, target, payload)` собирает сообщение проекта.
+- `Corrections` собирает сдвиги `NetReconcile`.
+- События сети: адаптеры кладут входы, выходы и сообщения проекта в `NetWire` (слот `EVENTS`), `NetEvents`/`NetTransientEvents` превращает их в сущности на один тик `NetJoined`, `NetLeft`, `NetMessage`; подтверждения ввода идут в слот `ACKS`, и `Acking`/`NetAcks` пишет их в `Acked` сущностей этого пира.
+- Консоль рантайма: адаптер `ConsolePort` слушает локальный TCP-порт (`nc 127.0.0.1 19778` из соседнего терминала) и говорит с ядром через `ConsoleWire`; `Commanding`/`ConsoleCommands` делает из строк одноразовые события `Command`, отвечает любая система с `needs [Command]` и таблицей `Usage`, `help` перечисляет смонтированное. Кассеты: `Console` (help, who, quit, log, tail, systems, cassettes, count, query, inspect, find — только чтение), `Debug` (плюс include, exclude, open, close, swap, param, pause, resume, step, get, set, add, remove, spawn, kill), `NetConsole` (плюс peers, kick, say).
+- `Functor.always()` — система работает и на паузе; `Scheduler.paused`, `steps` и `defer(цель, метод, аргументы)` (смена структуры после тика). `OneTick` работает всегда.
+- `NetWire.close(wire, target, reason)`.
+- Места: `Seating`/`TemplateSeat` по входу пира создаёт аватар из `Template` с `Controlled` и `Player`, `Seatkeeping`/`ControlledSeats` ведёт `Seats` (пир → аватар), `Unseating`/`NetUnseat` убирает аватар, когда пир уходит.
+
+Изменено
+- `Scheduler.open(System, [данные])` сам создаёт систему и берёт её семейство из родительского класса; возвращает систему. `swap(System)` так же. Ломающее: форма `open(Family, System.new(), [...])` убрана.
+- `NetHost` больше не шлёт сигналы `admitted`, `departed` и `message`, `NetGuest` — `message`: ядро читает их как события. `NetGuest.departed` остаётся для интерфейса. `NetWire.fill` дополняет провод всеми слотами.
+- `IntentInputs` принимает один приёмник или список, `push(intent, value)` шлёт во все.
+- `NetGuest` сам уходит после `limit` мс тишины с причиной `silent` (один раз, как и при закрытии или потере); `NetLink` ничего не шлёт, если связь закрылась во время commit.
+- `FileJournal` держит в `Journal` последние 256 записей.
+- `MeteredScheduler` теперь `PerfScheduler`. Ломающее.
+- `Scheduler.new(root)` отдаёт корневой узел каждой системе, которая владеет `Root` и не получила его, — `Instancer` больше не нужен `Root` в данных.
+- Стенд `bench`: сцены — файлы `.tscn` в `content/`, в зёрнах остались только адаптеры; входы, выходы, цвета, отчёты, свой пилот и фазы идут через системы (`TemplateSeat`, `Paintjob`, `Reports`, `Announce`, `Hearing`, `Adopt`, `Greet`, `Farewell`); пробы замера — отдельная кассета `Probes` (система `Watch`), поэтому их цена теперь видна в тике. Стенд `net` сажает игроков местами из библиотеки.
+- Стенды `keyboard`, `grab`, `net` используют общую кассету `examples/common/Walk.gd`. Стенд `bench`: обзорная камера — сцена, `Perf` сохраняет отчёты и собирает трафик, в зёрнах нет развилки ввода и таймера тишины.
+- Стенд `bench`: хост принимает команды на порту консоли вместо stdin (`BenchCommands`: start, status, rate, shutdown; `--console=<порт>`, `--debug-console` монтирует `Debug`), `--autostart` и `--duration` отдают те же команды; гости показывают `say`.
+- Стенды переведены на новую форму; `dispenser` — зерно с кассетой, `bench` собран из кассет (`Motion`, `Simulation`, `Render`, `Tail`, роли `Solo`, `Host`, `Guest`, меню `Backdrop`).
+
+Исправлено
+- Стенд `net`: гость открывает `NetClock` и `NetInterpolate`, нужные приёмнику с Build 5.
+
 ## Build 5 alpha — Полигон и экономная репликация (v1.a5.18)
 
 Добавлено
