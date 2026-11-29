@@ -20,7 +20,7 @@ var report: TextEdit
 var leaving: Button
 var modal: AcceptDialog
 var scenery: Spatial
-var eye: Camera
+var backdrop: Scheduler
 var run
 
 
@@ -123,9 +123,14 @@ func device() -> String:
 func scene() -> void:
 	scenery = Spatial.new()
 	add_child(scenery)
-	Polygon.new().arena(scenery)
-	eye = Camera.new()
-	scenery.add_child(eye)
+	var polygon = Polygon.new()
+	polygon.arena(scenery)
+	backdrop = Scheduler.new()
+	backdrop.open(Orbiting, CircleOrbit.new(), [])
+	backdrop.open(Embodiment, Instancer.new(), [Root.new(scenery)])
+	backdrop.open(Translator, DirectTranslator.new(), [])
+	backdrop.open(Rotator, DirectRotator.new(), [])
+	backdrop.composer.spawn([Scene.new(polygon.scenes[Polygon.PILOT]), Orbit.new(Vector3.ZERO), Speed.new(15.0), Position.new(Vector3(0, 14, 30)), Orientation.new(Vector3.ZERO)])
 
 
 func remember() -> void:
@@ -198,7 +203,5 @@ func _input(event: InputEvent) -> void:
 	Input.parse_input_event(mouse)
 	get_tree().set_input_as_handled()
 
-func _process(delta: float) -> void:
-	if run: return
-	var angle: float = OS.get_ticks_msec()/12000.0
-	eye.transform = Transform.IDENTITY.translated(Vector3(sin(angle)*30.0, 14.0, cos(angle)*30.0)).looking_at(Vector3.ZERO, Vector3.UP)
+func _physics_process(delta: float) -> void:
+	if not run: backdrop.update(delta)
